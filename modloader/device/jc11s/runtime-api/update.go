@@ -27,10 +27,10 @@ type updateResult struct {
 	RolledBack    bool   `json:"rolledBack"`
 }
 
-func installedFromCatalog(item mod, catalogID, root string, enabled bool) installedMod {
+func installedFromCatalog(item mod, catalogID, root string, enabled bool, tileSlot int) installedMod {
 	return installedMod{ID: item.ID, Version: item.Version, Revision: item.Revision, PackageSHA256: item.SHA256,
 		CatalogID: catalogID, Architecture: item.Architecture, ABI: item.ABI, Entrypoint: item.Entrypoint,
-		Overlay: item.Overlay, Service: item.Service, Root: root, Enabled: enabled, InstalledAt: time.Now().Unix(),
+		Overlay: item.Overlay, ControlCenter: item.ControlCenter, ControlCenterSlot: tileSlot, Service: item.Service, Root: root, Enabled: enabled, InstalledAt: time.Now().Unix(),
 		Dependencies: item.Dependencies, Conflicts: item.Conflicts}
 }
 
@@ -127,7 +127,14 @@ func updateDisabledMod(item mod, catalogID, cacheRoot, stagingRoot, root string)
 	for id, installed := range state.Mods {
 		next.Mods[id] = installed
 	}
-	next.Mods[item.ID] = installedFromCatalog(item, catalogID, newRoot, false)
+	tileSlot := 0
+	if item.ControlCenter != nil {
+		tileSlot = previous.ControlCenterSlot
+		if tileSlot < 1 {
+			tileSlot = nextControlCenterSlot(state)
+		}
+	}
+	next.Mods[item.ID] = installedFromCatalog(item, catalogID, newRoot, false, tileSlot)
 	if err = writeAtomicJSON(registryPath, next); err != nil {
 		return result, err
 	}

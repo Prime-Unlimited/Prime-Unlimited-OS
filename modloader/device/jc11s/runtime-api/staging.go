@@ -48,15 +48,16 @@ type stageMetadata struct {
 }
 
 type inspectionResult struct {
-	CatalogID    string `json:"catalogId"`
-	ID           string `json:"id"`
-	Version      string `json:"version"`
-	SHA256       string `json:"sha256"`
-	Architecture string `json:"architecture"`
-	ABI          string `json:"abi"`
-	Entrypoint   string `json:"entrypoint"`
-	Overlay      string `json:"overlay,omitempty"`
-	Eligible     bool   `json:"eligible"`
+	CatalogID     string             `json:"catalogId"`
+	ID            string             `json:"id"`
+	Version       string             `json:"version"`
+	SHA256        string             `json:"sha256"`
+	Architecture  string             `json:"architecture"`
+	ABI           string             `json:"abi"`
+	Entrypoint    string             `json:"entrypoint"`
+	Overlay       string             `json:"overlay,omitempty"`
+	ControlCenter *controlCenterSpec `json:"controlCenter,omitempty"`
+	Eligible      bool               `json:"eligible"`
 }
 
 const stageMarker = ".prime-unlimited-stage.json"
@@ -328,7 +329,7 @@ func readValidStage(root string, expected stageResult) (stageResult, error) {
 
 func inspectStagedPackage(item mod, catalogID, cacheRoot, stagingRoot string) (inspectionResult, error) {
 	result := inspectionResult{CatalogID: catalogID, ID: item.ID, Version: item.Version, SHA256: item.SHA256,
-		Architecture: item.Architecture, ABI: item.ABI, Entrypoint: item.Entrypoint, Overlay: item.Overlay}
+		Architecture: item.Architecture, ABI: item.ABI, Entrypoint: item.Entrypoint, Overlay: item.Overlay, ControlCenter: item.ControlCenter}
 	if len(item.Libraries) != 0 {
 		return result, errors.New("library installation is not available")
 	}
@@ -354,6 +355,15 @@ func inspectStagedPackage(item mod, catalogID, cacheRoot, stagingRoot string) (i
 		overlayInfo, overlayErr := os.Lstat(overlay)
 		if overlayErr != nil || validateOwnedRegularFile(overlayInfo, 0o600) != nil {
 			return result, errors.New("declared overlay is missing or unsafe")
+		}
+	}
+	if item.ControlCenter != nil {
+		for _, declared := range []string{item.ControlCenter.Tile, item.ControlCenter.Panel} {
+			asset := filepath.Join(stageRoot, filepath.FromSlash(declared))
+			assetInfo, assetErr := os.Lstat(asset)
+			if assetErr != nil || validateOwnedRegularFile(assetInfo, 0o600) != nil {
+				return result, errors.New("declared control center asset is missing or unsafe")
+			}
 		}
 	}
 	if item.Service != nil {

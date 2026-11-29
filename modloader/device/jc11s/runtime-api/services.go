@@ -30,10 +30,13 @@ type serviceSpec struct {
 }
 
 type serviceCredentials struct {
-	TLS         serviceTLS `json:"tls"`
-	BrokerURL   string     `json:"brokerUrl"`
-	BrokerToken string     `json:"brokerToken"`
-	WebToken    string     `json:"webToken"`
+	RuntimeSocket string     `json:"runtimeSocket,omitempty"`
+	RuntimeToken  string     `json:"runtimeToken,omitempty"`
+	RuntimeMod    string     `json:"runtimeMod,omitempty"`
+	TLS           serviceTLS `json:"tls"`
+	BrokerURL     string     `json:"brokerUrl"`
+	BrokerToken   string     `json:"brokerToken"`
+	WebToken      string     `json:"webToken"`
 }
 
 type serviceRecord struct {
@@ -178,7 +181,11 @@ func startManagedService(root string, item installedMod) error {
 		return err
 	}
 	capture := item.Service != nil && item.Service.Capability == captureMeterCapability
-	if capture {
+	runtimeCapture, err := serviceUsesRuntimeCapture(root, item)
+	if err != nil {
+		return err
+	}
+	if capture && !runtimeCapture {
 		if err := armCaptureMeter(root, item); err != nil {
 			return err
 		}
@@ -239,6 +246,15 @@ func startManagedService(root string, item installedMod) error {
 		return err
 	}
 	credentials := serviceCredentials{BrokerURL: "http://127.0.0.1:8098/api/v1/service-splash", BrokerToken: broker, WebToken: web, TLS: tlsConfig}
+	if runtimeCapture {
+		token, err := readOwnedFile(filepath.Join(root, "os", "broker.token"), 128, "broker token")
+		if err != nil || len(strings.TrimSpace(string(token))) != 64 {
+			return errors.New("runtime broker credentials unavailable")
+		}
+		credentials.RuntimeSocket = "/run/prime-unlimited/broker.sock"
+		credentials.RuntimeToken = strings.TrimSpace(string(token))
+		credentials.RuntimeMod = item.ID
+	}
 	record := serviceRecord{ID: item.ID, PackageSHA256: item.PackageSHA256, Credentials: credentials}
 	if err := writeAtomicJSON(serviceRecordPath(root, item.ID), record); err != nil {
 		return err
@@ -249,11 +265,13 @@ func startManagedService(root string, item installedMod) error {
 	}
 	stdinProperty := "--property=StandardInput=file:" + stdin
 	command := []string{executable, "--managed"}
-	if capture {
+	if capture && !runtimeCapture {
 		// The meter reads no broker token. PrivateDevices still bind-mounts the
 		// host /dev/shm, which is the object Engine maps.
 		stdinProperty = "--property=StandardInput=null"
 		command = []string{executable}
+	} else if runtimeCapture {
+		command = []string{executable, "--runtime-managed"}
 	}
 	args := []string{"--quiet", "--unit=" + serviceName(item.ID),
 		"--property=Type=exec", "--property=DynamicUser=yes",
@@ -271,12 +289,34 @@ func startManagedService(root string, item installedMod) error {
 	args = append(args, command...)
 	if err := serviceCommand("systemd-run", args...); err != nil {
 		// Keep the record so the reconciler can stop a partially started unit.
-		if capture {
+		if capture && !runtimeCapture {
 			_ = disarmCaptureMeter(root)
 		}
 		return err
 	}
 	return nil
+}
+
+func serviceUsesRuntimeCapture(root string, item installedMod) (bool, error) {
+	if item.Service == nil || item.Service.Capability != captureMeterCapability {
+		return false, nil
+	}
+	decl, err := loadRuntimeDeclaration(root, item)
+	if err != nil || decl == nil {
+		return false, err
+	}
+	for _, need := range decl.Capabilities {
+		if need.ID == "audio.capture.observe" || need.ID == "audio.capture.primary" {
+			if _, err := runtimeSession(root); err != nil {
+				if decl.Optional && errors.Is(err, errRuntimeDown) {
+					return false, nil
+				}
+				return false, err
+			}
+			return true, nil
+		}
+	}
+	return false, errors.New("capture meter runtime declaration lacks audio capture")
 }
 
 func reconcileServices(root string) error { return reconcileServicesPolicy(root, nil) }
@@ -321,29 +361,40 @@ func reconcileServicesPolicy(root string, approve func(installedMod) bool) error
 	}
 	sort.Strings(ids)
 	running := map[string]installedMod{}
+	var firstErr error
 	for _, id := range ids {
 		item := state.Mods[id]
 		if !item.Enabled || safety.SafeMode || safety.Mods[id].Quarantined || (approve != nil && !approve(item)) {
 			if err := stopManagedService(root, id); err != nil {
-				return err
+				if firstErr == nil {
+					firstErr = fmt.Errorf("%s: %w", id, err)
+				}
+				continue
 			}
 			if item.Service != nil && item.Service.Capability == captureMeterCapability {
-				if err := disarmCaptureMeter(root); err != nil {
-					return err
+				runtimeCapture, runtimeErr := serviceUsesRuntimeCapture(root, item)
+				if runtimeErr != nil {
+					if firstErr == nil {
+						firstErr = fmt.Errorf("%s: %w", id, runtimeErr)
+					}
+				} else if !runtimeCapture {
+					if err := disarmCaptureMeter(root); err != nil && firstErr == nil {
+						firstErr = fmt.Errorf("%s: %w", id, err)
+					}
 				}
 			}
 			continue
 		}
 		running[id] = item
 	}
-	var firstErr error
 	for _, id := range ids {
 		item, ok := running[id]
 		if !ok {
 			continue
 		}
 		if err := startManagedService(root, item); err != nil {
-			if item.Service != nil && item.Service.Capability == captureMeterCapability {
+			runtimeCapture, _ := serviceUsesRuntimeCapture(root, item)
+			if item.Service != nil && item.Service.Capability == captureMeterCapability && !runtimeCapture {
 				_ = disarmCaptureMeter(root)
 			}
 			stopErr := stopManagedService(root, id)
@@ -361,7 +412,7 @@ func reconcileServicesPolicy(root string, approve func(installedMod) bool) error
 				return stopErr
 			}
 			if firstErr == nil {
-				firstErr = err
+				firstErr = fmt.Errorf("%s: %w", id, err)
 			}
 		}
 	}

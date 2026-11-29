@@ -298,6 +298,7 @@ Item {
             anchors.fill: parent
             source: modelData.source
             onLoaded: {
+                if (modelData.system === true) return
                 var overlayId = modelData.id
                 if (overlayId === "usb-copy" && item) item.mediaImportBridge = mediaImportBridge
                 if (item && item.positionSaveRequested) item.positionSaveRequested.connect(function(x, y) { host.savePosition(overlayId, x, y) })

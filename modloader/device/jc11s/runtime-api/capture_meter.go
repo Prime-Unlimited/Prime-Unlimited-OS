@@ -13,6 +13,7 @@ import (
 
 const captureMeterCapability = "capture-meter"
 const captureTapFile = "libprime-analyzer-tap.so"
+const centralRuntimeFile = "libprime-runtime.so"
 
 // engineScriptPath is the Engine start script. On JC11S it is the same inode
 // as /data/prime-unlimited/bin/engine-hooked.sh. Tests point it at a hard link.
@@ -133,6 +134,13 @@ func armCaptureMeter(root string, item installedMod) error {
 	if err != nil {
 		return err
 	}
+	central, err := launcherUsesCentralRuntime(launcher)
+	if err != nil {
+		return err
+	}
+	if central {
+		return errors.New("capture meter requires a runtime capability declaration")
+	}
 	tapPath, err := installCaptureLibrary(root, payload)
 	if err != nil {
 		return err
@@ -145,7 +153,47 @@ func disarmCaptureMeter(root string) error {
 	if err != nil {
 		return err
 	}
+	central, err := launcherUsesCentralRuntime(launcher)
+	if err != nil {
+		return err
+	}
+	// The central runtime owns the Engine preload. Legacy cleanup must never
+	// rewrite, remove or reorder it, even for an old installed analyzer package.
+	if central {
+		return nil
+	}
 	return editLauncherPreload(launcher, filepath.Join(root, "lib", captureTapFile), false)
+}
+
+func launcherUsesCentralRuntime(path string) (bool, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return false, err
+	}
+	lines := strings.Split(string(data), "\n")
+	hits := 0
+	central := false
+	for _, line := range lines {
+		if !strings.Contains(line, "LD_PRELOAD=") {
+			continue
+		}
+		hits++
+		valueStart := strings.Index(line, "LD_PRELOAD=") + len("LD_PRELOAD=")
+		value := line[valueStart:]
+		if end := strings.IndexAny(value, " \t"); end >= 0 {
+			value = value[:end]
+		}
+		for _, part := range strings.Split(value, ":") {
+			base := filepath.Base(part)
+			if base == centralRuntimeFile || strings.HasPrefix(base, centralRuntimeFile+".") {
+				central = true
+			}
+		}
+	}
+	if hits != 1 {
+		return false, errors.New("launcher preload is not recognizable")
+	}
+	return central, nil
 }
 
 func editLauncherPreload(path, tapPath string, install bool) error {

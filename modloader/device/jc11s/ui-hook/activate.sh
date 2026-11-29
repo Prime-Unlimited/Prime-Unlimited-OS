@@ -4,6 +4,7 @@ set -eu
 BASE=/data/prime-ssh
 PU=/data/prime-unlimited
 LOG="$BASE/activation.log"
+UI_READY="$PU/bootstrap/ready"
 [ "$(id -u)" = 0 ] || exit 1
 [ -s "$BASE/authorized_keys" ] || exit 1
 
@@ -43,6 +44,13 @@ chmod 600 "$BASE/hostkeys/ssh_host_ed25519_key"
 /usr/sbin/sshd -t -f "$BASE/sshd_config" >>"$LOG" 2>&1 || exit 1
 printf "direct sshd start requested\n" >>"$LOG"
 
+# A factory image cannot copy launchers from the protected firmware while it is
+# built. Prepare the wrappers once, on the device, without changing the OFW.
+if [ -x "$PU/bin/bootstrap-first-start.sh" ]; then
+    "$PU/bin/bootstrap-first-start.sh" >>"$LOG" 2>&1 || \
+        printf "ui-hook: first-start preparation failed; stock Engine kept\n" >>"$LOG"
+fi
+
 # Install the preload path before engine.service executes on early ALSA activation.
 if [ -x "$PU/bin/runengine-hooked.sh" ] && [ -s "$PU/bin/runengine.real" ]; then
     if ! awk '$2 == "/usr/Engine/Scripts/runengine" { found=1 } END { exit !found }' /proc/mounts; then
@@ -61,7 +69,7 @@ if [ -x "$PU/bin/engine-hooked.sh" ]; then
 fi
 
 # Keep a systemd environment drop-in as a second path for later service starts.
-if [ -x "$PU/lib/libprime-ui-hook.so" ]; then
+if [ -e "$UI_READY" ] && [ -x "$PU/lib/libprime-ui-hook.so" ]; then
     mkdir -p /run/systemd/system/engine.service.d
     printf "[Service]\nEnvironment=LD_PRELOAD=$PU/lib/libprime-ui-hook.so\n" > /run/systemd/system/engine.service.d/99-prime-ui.conf
     systemctl daemon-reload || true
@@ -71,7 +79,7 @@ fi
 # ALSA activation happens inside the first EMain start. Schedule exactly one
 # systemd-managed restart so the prepared mounts/drop-in apply in this boot.
 RESTART_FLAG=/run/prime-unlimited-engine-restart-scheduled
-if [ ! -e "$RESTART_FLAG" ]; then
+if [ -e "$UI_READY" ] && [ ! -e "$RESTART_FLAG" ]; then
     : > "$RESTART_FLAG"
     systemd-run --quiet --unit=prime-unlimited-engine-restart --on-active=5s \
         /bin/systemctl restart engine.service || true
@@ -95,6 +103,30 @@ if [ -x "$PU/bin/modloader-updater-start.sh" ] && [ -x "$PU/bin/prime-unlimited-
             --property=Restart=on-failure --property=RestartSec=2s \
             "$PU/bin/modloader-updater-start.sh" || true
         printf "modloader: independent updater start requested\n" >>"$LOG"
+    fi
+fi
+
+if [ -x "$PU/bin/prime-os-updater-start.sh" ] && [ -x "$PU/bin/prime-os-updater" ]; then
+    if ! systemctl is-active --quiet prime-unlimited-os-updater.service; then
+        systemd-run --quiet --unit=prime-unlimited-os-updater \
+            --property=Restart=on-failure --property=RestartSec=2s \
+            "$PU/bin/prime-os-updater-start.sh" || true
+        printf "os-updater: start requested\n" >>"$LOG"
+    fi
+fi
+
+# The broker follows the active OS slot and takes no arguments.
+SLOT=$(cat "$PU/os/current" 2>/dev/null || true)
+case "$SLOT" in
+    a|b) ;;
+    *) SLOT="" ;;
+esac
+if [ -n "$SLOT" ] && [ -x "$PU/os/slots/$SLOT/bin/prime-runtime-broker" ]; then
+    if ! systemctl is-active --quiet prime-unlimited-runtime-broker.service; then
+        systemd-run --quiet --unit=prime-unlimited-runtime-broker \
+            --property=Restart=on-failure --property=RestartSec=2s \
+            "$PU/os/slots/$SLOT/bin/prime-runtime-broker" || true
+        printf "runtime: broker start requested\n" >>"$LOG"
     fi
 fi
 

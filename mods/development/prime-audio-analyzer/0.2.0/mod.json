@@ -2,7 +2,7 @@
   "id": "prime-audio-analyzer",
   "name": "Audio Analyzer",
   "version": "0.2.0",
-  "revision": 1,
+  "revision": 2,
   "firmware": [
     "5.3.0"
   ],
@@ -19,10 +19,10 @@
   "conflicts": [],
   "targets": {
     "jc11s": {
-      "description": "Read-only eight-channel capture meters for the Prime 4+. No level change and no Deck 4 DVS control. Enable installs libprime-analyzer-tap.so beside the existing preload and starts the meter on 127.0.0.1:9146. The running Engine keeps its old preload until the next Engine start.",
+      "description": "Read-only eight-channel capture meters for the Prime 4+. Uses the central Prime Runtime when available and retains the verified legacy tap only on devices without that runtime. Never loads a competing audio interposer beside the central runtime.",
       "service": {
         "binary": "prime-audio-analyzer/bin/prime-analyzer",
-        "sha256": "e8cd541f343e73fd4dfad3ac5eca002ea354bf692a863be349692127dff94071",
+        "sha256": "4357079e90bffa8289be3678b51cc384c0391e9636e24928d6fc32d0fd016d96",
         "capability": "capture-meter"
       }
     }

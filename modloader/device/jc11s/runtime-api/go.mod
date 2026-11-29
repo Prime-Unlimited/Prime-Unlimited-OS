@@ -2,7 +2,10 @@ module prime-unlimited.runtime-api
 
 go 1.24.0
 
-require prime-unlimited.usb-copy/worker v0.0.0
+require (
+	prime-unlimited.usb-copy/worker v0.0.0
+	prime-unlimited/runtime-client v0.0.0
+)
 
 require (
 	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8 // indirect
@@ -20,3 +23,5 @@ require (
 )
 
 replace prime-unlimited.usb-copy/worker => "../../../../mods/USB Copy/src/worker"
+
+replace prime-unlimited/runtime-client => "../../../../os/runtime/client"

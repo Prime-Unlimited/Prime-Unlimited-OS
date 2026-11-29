@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
@@ -121,6 +122,24 @@ func TestCaptureMeterInsertsWithoutDVS(t *testing.T) {
 	tapPath := filepath.Join(root, "lib", captureTapFile)
 	if !strings.Contains(string(text), "LD_PRELOAD="+tapPath+":/data/prime-unlimited/lib/libprime-ui-hook.so ") {
 		t.Fatalf("preload = %s", text)
+	}
+}
+
+func TestCentralRuntimeLauncherIsNeverChangedByLegacyCapture(t *testing.T) {
+	script := "#!/bin/sh\nLD_PRELOAD=/data/prime-unlimited/lib/libprime-runtime.so.1:/data/prime-unlimited/lib/libprime-ui-hook.so /usr/Engine/Engine -d0\n"
+	root := tTempCapture(t, script)
+	item := installedCapture(t, root)
+	launcher := filepath.Join(root, "bin", "engine-hooked.sh")
+	before, _ := os.ReadFile(launcher)
+	if err := armCaptureMeter(root, item); err == nil || !strings.Contains(err.Error(), "runtime capability declaration") {
+		t.Fatalf("legacy tap accepted with central runtime: %v", err)
+	}
+	if err := disarmCaptureMeter(root); err != nil {
+		t.Fatalf("legacy cleanup rejected central runtime: %v", err)
+	}
+	after, _ := os.ReadFile(launcher)
+	if !bytes.Equal(before, after) {
+		t.Fatal("central runtime launcher was changed")
 	}
 }
 

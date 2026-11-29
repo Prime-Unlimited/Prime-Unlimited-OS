@@ -129,6 +129,11 @@ Pflicht in jeder ZIP:
 - `example/ui/Example.qml`
 - weitere Dateien, die der Entrypoint braucht
 
+Optional für eine eigene Kachel im Control Center:
+
+- `<mod-id>/ui/tile.svg` (alternativ PNG oder JPEG)
+- `<mod-id>/ui/Panel.qml`
+
 Nur für eine native Service-Mod, zusätzlich pro Gerät eine ELF-Datei:
 
 - JC11S: 32-bit ARM, `armv7l` / `gnueabihf`
@@ -162,6 +167,10 @@ Beispiel für beide Geräte:
   "firmware": ["5.3.0"],
   "entrypoint": "example/start.sh",
   "overlay": "example/ui/Example.qml",
+  "controlCenter": {
+    "tile": "example/ui/tile.svg",
+    "panel": "example/ui/Panel.qml"
+  },
   "hardwareVerification": "not-performed",
   "approval": {
     "maintainer": "Prime Unlimited",
@@ -192,6 +201,7 @@ Felder:
 | `firmware` | exakte Engine-OS-Liste, aktuell `["5.3.0"]` |
 | `entrypoint` | Pfad in der ZIP |
 | `overlay` | optionaler QML-Pfad in der ZIP |
+| `controlCenter` | optional; Bild und Panel für eine dynamische Control-Center-Kachel |
 | `hardwareVerification` | `not-performed` oder `recorded-separately` |
 | `approval.maintainer` | `Prime Unlimited` |
 | `approval.devices` | `JC11S`, `JP24` oder beide, passend zu den ZIPs |
@@ -212,6 +222,28 @@ Service-Eintrag, SHA-256 ist die ELF-Datei in der ZIP, nicht die ZIP selbst:
 `capability` ist derzeit nur `splash-image`. Mehrere Service-Mods dürfen gleichzeitig aktiv sein.
 JC11S-Binary und JP24-Binary haben verschiedene Pfade und verschiedene SHA-256.
 Architektur und ABI schreibt der Workflow aus der Gerätezuordnung. Nicht in `mod.json` setzen.
+
+### Eigene Control-Center-Kachel
+
+`controlCenter.tile` akzeptiert SVG, PNG oder JPEG; `controlCenter.panel` muss
+auf eine QML-Datei zeigen. Beide Pfade sind relativ zur ZIP, dürfen kein `..`
+enthalten und müssen als reguläre Dateien im Paket vorhanden sein. Pro Datei
+gilt eine Grenze von 2 MiB. Die Veröffentlichungspipeline prüft diese Regeln
+für jedes Zielgerät und übernimmt die Deklaration in den signierten Katalog.
+
+Das Root-Element des Panels muss `signal closeRequested()` bereitstellen. Das
+Signal schließt den gemeinsamen Panel-Loader. Eine Mod wählt keine Position:
+Prime Unlimited OS weist beim Installieren automatisch den kleinsten freien
+Mod-Slot zu. Disable blendet die Kachel aus, reserviert den Slot aber weiter;
+Enable stellt sie an derselben Position wieder her. Update behält den Slot,
+Uninstall gibt ihn frei. Diese Lifecycle-Operationen brauchen keinen
+Engine-Neustart.
+
+Eine Mod darf höchstens eine Kachel deklarieren. Sie darf weder eine weitere
+Control-Center-Kachel erzeugen noch den Modloader-Status direkt schreiben.
+Mutationen laufen weiter über die authentifizierte Loopback-API. Unsichere,
+fehlende oder nachträglich veränderte Assets werden nicht veröffentlicht; ein
+Fehler einer Mod entfernt nicht die feste Modloader-Recovery-Kachel.
 
 | Datei | Modell | Architektur | ABI | Katalog-ID |
 | --- | --- | --- | --- | --- |

@@ -62,6 +62,8 @@ class QmlContractTests(unittest.TestCase):
         text = Path(__file__).with_name("ModLoader.qml").read_text(encoding="utf-8")
         self.assertIn('modelData.service.capability === "splash-image"', text)
         self.assertIn('text: "WEB ACCESS"', text)
+        self.assertIn("function installedMod(id)", text)
+        self.assertNotIn("enabled: !busy && installed[modelData.id] &&", text)
 
     def test_header_order_and_reduced_lifecycle_controls(self):
         text = Path(__file__).with_name("ModLoader.qml").read_text(encoding="utf-8")
@@ -98,10 +100,38 @@ class QmlContractTests(unittest.TestCase):
     def test_control_center_reloads_modloader_after_close(self):
         hook = Path(__file__).parents[1] / "device" / "jc11s" / "ui-hook" / "ControlCenterTab.qml"
         text = hook.read_text(encoding="utf-8")
-        self.assertIn('ModLoader.qml?"+Date.now()', text)
+        self.assertIn('file:///data/prime-unlimited/ui/ControlCenterTiles.qml', text)
         self.assertIn('l.active=false;l.source=""', text)
         self.assertLessEqual(len(text.encode("utf-8")), 1156)
 
+        tiles = Path(__file__).with_name("ControlCenterTiles.qml").read_text(encoding="utf-8")
+        self.assertIn('/api/v1/control-center-tiles', tiles)
+        self.assertIn('tileComponent.createObject(flow', tiles)
+        self.assertIn('prime_unlimited_mod_loader.svg', tiles)
+        self.assertIn('panelLoader.source = source + "?" + Date.now()', tiles)
+
+
+    def test_modloader_does_not_own_the_os_about_control(self):
+        text = Path(__file__).with_name("ModLoader.qml").read_text(encoding="utf-8")
+        self.assertNotIn("AboutExtras.qml", text)
+        self.assertNotIn("__PRIME_OS_AUTH_TOKEN__", text)
+        self.assertNotIn("id: osAbout", text)
+
+    def test_system_overlay_returns_before_mod_token_use(self):
+        text = Path(__file__).with_name("OverlayHost.qml").read_text(encoding="utf-8")
+        loaded = text[text.index("onLoaded:"):]
+        self.assertLess(loaded.index("modelData.system === true"), loaded.index("host.loadPosition"))
+        self.assertLess(loaded.index("modelData.system === true"), loaded.index("host.savePosition"))
+
+    def test_about_version_loader_stays_inside_budget(self):
+        qml = Path(__file__).parents[1] / "device" / "jc11s" / "ui-hook" / "Version.qml"
+        text = qml.read_text(encoding="utf-8")
+        self.assertLessEqual(len(text.encode("utf-8")), 930)
+        self.assertNotIn("Engine OS", text)
+        self.assertIn("controlCenter.tapSecret()", text)
+        self.assertIn("file:///data/prime-unlimited/os-version.qml", text)
+        about = qml.with_name("AboutTabContent.qml").read_text(encoding="utf-8")
+        self.assertIn("file:///data/prime-unlimited/os/ui/AboutExtras.qml", about)
 
 if __name__ == "__main__":
     unittest.main()
