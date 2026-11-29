@@ -90,3 +90,13 @@ func TestSignerOutputDoesNotEchoTheKey(t *testing.T) {
 		t.Fatal("signature file contains the private key")
 	}
 }
+
+func TestManifestRejectsUnversionedOrEmptyRelease(t *testing.T) {
+	for _, test := range []struct{ version, notes string }{
+		{"", "notes"}, {"0.1", "notes"}, {"0.1.x", "notes"}, {"0.1.2", ""},
+	} {
+		if _, _, _, err := buildManifest(test.version, test.notes, []byte("jc11s"), []byte("jp24")); err == nil {
+			t.Fatalf("accepted version %q notes %q", test.version, test.notes)
+		}
+	}
+}

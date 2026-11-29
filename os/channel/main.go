@@ -13,8 +13,11 @@ func main() {
 	out := flag.String("out", "", "output directory")
 	keyPath := flag.String("key", "", "OS private key file")
 	trustPath := flag.String("trust", "", "OS public trust file")
+	version := flag.String("version", "", "semantic OS release version")
+	notes := flag.String("notes", "", "release notes")
 	flag.Parse()
-	if *jc11s == "" || *jp24 == "" || *out == "" || *keyPath == "" || *trustPath == "" {
+	if *jc11s == "" || *jp24 == "" || *out == "" || *keyPath == "" || *trustPath == "" ||
+		!semver3(*version) || *notes == "" || len(*notes) > 16<<10 {
 		fmt.Fprintf(os.Stderr, "sign failed\n")
 		os.Exit(2)
 	}
@@ -31,8 +34,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "sign failed\n")
 		os.Exit(1)
 	}
-	notes := "Prime Unlimited OS 0.1.1 startet den Runtime-Broker. Audio, Buttons, Encoder, MIDI und Hardware lassen sich zur Laufzeit abonnieren. Die Engine wird nicht neu gestartet."
-	manifest, jcZip, jpZip, err := buildManifest("0.1.1", notes, jcBin, jpBin)
+	manifest, jcZip, jpZip, err := buildManifest(*version, *notes, jcBin, jpBin)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "sign failed\n")
 		os.Exit(1)

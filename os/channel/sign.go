@@ -60,6 +60,9 @@ type trustKey struct {
 }
 
 func buildManifest(version, notes string, jc11s, jp24 []byte) ([]byte, []byte, []byte, error) {
+	if !semver3(version) || notes == "" || len(notes) > 16<<10 {
+		return nil, nil, nil, errors.New("manifest invalid")
+	}
 	jcZip, err := zipBroker(jc11s)
 	if err != nil {
 		return nil, nil, nil, err
@@ -87,6 +90,24 @@ func buildManifest(version, notes string, jc11s, jp24 []byte) ([]byte, []byte, [
 		return nil, nil, nil, err
 	}
 	return raw, jcZip, jpZip, nil
+}
+
+func semver3(value string) bool {
+	parts := strings.Split(value, ".")
+	if len(parts) != 3 {
+		return false
+	}
+	for _, part := range parts {
+		if part == "" || len(part) > 6 {
+			return false
+		}
+		for _, r := range part {
+			if r < '0' || r > '9' {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func brokerArtifact(model, arch, abi, name string, binary, payload []byte) artifact {
