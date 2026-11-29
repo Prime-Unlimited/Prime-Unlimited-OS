@@ -159,6 +159,26 @@ func TestServiceLaunchFailureQuarantines(t *testing.T) {
 	}
 }
 
+func TestHealthyServiceClearsEarlierTransientFailure(t *testing.T) {
+	mockServices(t)
+	root, item := serviceFixture(t)
+	if err := writeSafetyState(root, safetyState{SchemaVersion: 1, Mods: map[string]modSafetyState{
+		item.ID: {FailureCount: 1, LastFailure: 1},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := reconcileServices(root); err != nil {
+		t.Fatal(err)
+	}
+	safety, err := loadSafetyState(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := safety.Mods[item.ID]; exists {
+		t.Fatal("healthy service retained a transient failure")
+	}
+}
+
 func serviceAPIFixture(t *testing.T) (*server, string, installedMod, serviceRecord) {
 	t.Helper()
 	mockServices(t)

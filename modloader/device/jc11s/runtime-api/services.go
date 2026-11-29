@@ -362,6 +362,7 @@ func reconcileServicesPolicy(root string, approve func(installedMod) bool) error
 	sort.Strings(ids)
 	running := map[string]installedMod{}
 	var firstErr error
+	safetyDirty := false
 	for _, id := range ids {
 		item := state.Mods[id]
 		if !item.Enabled || safety.SafeMode || safety.Mods[id].Quarantined || (approve != nil && !approve(item)) {
@@ -392,6 +393,10 @@ func reconcileServicesPolicy(root string, approve func(installedMod) bool) error
 		if !ok {
 			continue
 		}
+		// Only a service that survived since the previous reconciliation has
+		// demonstrated a healthy run. A freshly requested transient unit may
+		// still fail immediately after systemd-run returns.
+		wasActive := serviceCommand("systemctl", "is-active", "--quiet", serviceName(item.ID)+".service") == nil
 		if err := startManagedService(root, item); err != nil {
 			runtimeCapture, _ := serviceUsesRuntimeCapture(root, item)
 			if item.Service != nil && item.Service.Capability == captureMeterCapability && !runtimeCapture {
@@ -408,12 +413,25 @@ func reconcileServicesPolicy(root string, approve func(installedMod) bool) error
 			if writeErr := writeSafetyState(root, safety); writeErr != nil {
 				return writeErr
 			}
+			safetyDirty = false
 			if stopErr != nil {
 				return stopErr
 			}
 			if firstErr == nil {
 				firstErr = fmt.Errorf("%s: %w", id, err)
 			}
+		} else if failure, exists := safety.Mods[id]; wasActive && exists && !failure.Quarantined &&
+			time.Now().Unix()-failure.LastFailure >= 4 {
+			// A later healthy reconciliation is the successful run promised by
+			// the safety model. Do not let unrelated transient boot races add up
+			// across otherwise healthy service lifetimes.
+			delete(safety.Mods, id)
+			safetyDirty = true
+		}
+	}
+	if safetyDirty {
+		if err := writeSafetyState(root, safety); err != nil {
+			return err
 		}
 	}
 	return firstErr
