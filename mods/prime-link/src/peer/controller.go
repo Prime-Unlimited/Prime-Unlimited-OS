@@ -120,7 +120,7 @@ func (c *Controller) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Frames   int       `json:"frames"`
 		}{ready, updated, frame.Sequence, len(frame.PCM) / audio.StereoFrameBytes})
 		return
-	case "/v1/audio/stream":
+	case "/v1/audio/stream", "/v1/audio/wav":
 		if r.Method != http.MethodGet {
 			break
 		}
@@ -133,10 +133,21 @@ func (c *Controller) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		frames, unsubscribe := c.commonMix.Subscribe()
 		defer unsubscribe()
-		w.Header().Set("Content-Type", "application/vnd.prime-link.audio-frames")
+		wav := r.URL.Path == "/v1/audio/wav"
+		if wav {
+			w.Header().Set("Content-Type", "audio/wav")
+		} else {
+			w.Header().Set("Content-Type", "application/vnd.prime-link.audio-frames")
+		}
 		w.Header().Set("Cache-Control", "no-store")
 		controller := http.NewResponseController(w)
 		_ = controller.SetWriteDeadline(time.Time{})
+		if wav {
+			header := audio.StreamingWAVHeader()
+			if _, err := w.Write(header[:]); err != nil {
+				return
+			}
+		}
 		if err := controller.Flush(); err != nil {
 			return
 		}
@@ -148,8 +159,14 @@ func (c *Controller) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			case frame := <-frames:
 				_ = controller.SetWriteDeadline(time.Now().Add(3 * time.Second))
-				if err := audio.SendAudioFrame(w, frame); err != nil {
-					return
+				if wav {
+					if err := audio.WriteWAV16Block(w, frame.PCM); err != nil {
+						return
+					}
+				} else {
+					if err := audio.SendAudioFrame(w, frame); err != nil {
+						return
+					}
 				}
 				if err := controller.Flush(); err != nil {
 					return

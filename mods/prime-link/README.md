@@ -82,6 +82,11 @@ frames (`application/vnd.prime-link.audio-frames`, stereo S32_LE, 44.1 kHz).
 Each subscriber retains only the newest frame; slow readers lose old blocks
 without holding up the peer connection. This is a local PCM source for a future
 encoder or output service, not an Internet-facing listener.
+`GET /v1/audio/wav` exposes the same live common mix as stereo 16-bit PCM WAV
+at 44.1 kHz to an authenticated local player or encoder. Its RIFF length is a
+streaming placeholder; clients stop reading when the connection closes. Both
+HTTP streams require the scoped Bearer token and are available only on the
+daemon's loopback listener.
 The source currently selects JP24 channels 1/2, which hardware measurement identified as
 the strongest program-signal candidate. It does not yet feed the mix to the
 device's output or a public stream, and has no jitter buffer, codec or NAT

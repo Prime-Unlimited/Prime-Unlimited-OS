@@ -148,4 +148,36 @@ func TestAudioStreamRequiresTokenAndEmitsFramedPCM(t *testing.T) {
 	if frame.Kind != audio.AudioKindCommon || len(frame.PCM) != len(pcm) {
 		t.Fatalf("wrong stream frame: %+v", frame)
 	}
+	wavRequest, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/v1/audio/wav", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wavRequest.Header.Set("Authorization", "Bearer "+testToken)
+	wavResponse, err := http.DefaultClient.Do(wavRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer wavResponse.Body.Close()
+	if wavResponse.StatusCode != http.StatusOK || wavResponse.Header.Get("Content-Type") != "audio/wav" {
+		t.Fatalf("wav response: %d %s", wavResponse.StatusCode, wavResponse.Header.Get("Content-Type"))
+	}
+	wavHeader := make([]byte, 44)
+	if _, err := io.ReadFull(wavResponse.Body, wavHeader); err != nil {
+		t.Fatal(err)
+	}
+	if string(wavHeader[:4]) != "RIFF" || string(wavHeader[8:12]) != "WAVE" {
+		t.Fatalf("wrong wav header: %x", wavHeader)
+	}
+	wavSamples := make([]byte, 256*4)
+	if _, err := io.ReadFull(wavResponse.Body, wavSamples); err != nil {
+		t.Fatal(err)
+	}
+	binary.LittleEndian.PutUint32(pcm[:4], 0x12340000)
+	c.commonMix.Store(audio.AudioFrame{Kind: audio.AudioKindCommon, Sequence: 2, SampleStart: 256, PCM: pcm})
+	if _, err := io.ReadFull(wavResponse.Body, wavSamples); err != nil {
+		t.Fatal(err)
+	}
+	if binary.LittleEndian.Uint16(wavSamples[:2]) != 0x1234 {
+		t.Fatalf("wrong wav sample: %x", wavSamples[:4])
+	}
 }
