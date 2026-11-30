@@ -17,17 +17,52 @@ type FrameSource interface {
 // LatestMix holds one immutable common block for a future output or stream
 // consumer. This does not route audio to the device's master output.
 type LatestMix struct {
-	mu      sync.Mutex
-	frame   AudioFrame
-	updated time.Time
-	ready   bool
+	mu          sync.Mutex
+	frame       AudioFrame
+	updated     time.Time
+	ready       bool
+	subscribers map[chan AudioFrame]struct{}
 }
 
 func (m *LatestMix) Store(frame AudioFrame) {
 	m.mu.Lock()
 	frame.PCM = append([]byte(nil), frame.PCM...)
 	m.frame, m.updated, m.ready = frame, time.Now(), true
+	for subscriber := range m.subscribers {
+		select {
+		case subscriber <- frame:
+		default:
+			select {
+			case <-subscriber:
+			default:
+			}
+			select {
+			case subscriber <- frame:
+			default:
+			}
+		}
+	}
 	m.mu.Unlock()
+}
+
+// Subscribe delivers the newest common block without retaining a backlog.
+// Cancel must be called when the reader disconnects.
+func (m *LatestMix) Subscribe() (<-chan AudioFrame, func()) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	ch := make(chan AudioFrame, 1)
+	if m.subscribers == nil {
+		m.subscribers = make(map[chan AudioFrame]struct{})
+	}
+	m.subscribers[ch] = struct{}{}
+	if m.ready {
+		ch <- m.frame
+	}
+	return ch, func() {
+		m.mu.Lock()
+		delete(m.subscribers, ch)
+		m.mu.Unlock()
+	}
 }
 
 func (m *LatestMix) Load() (AudioFrame, time.Time, bool) {

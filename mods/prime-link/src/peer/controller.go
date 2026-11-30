@@ -27,6 +27,7 @@ type Controller struct {
 	audioListener net.Listener
 	audioSource   func() (audio.FrameSource, io.Closer, error)
 	commonMix     audio.LatestMix
+	streamDone    chan struct{}
 	phase         string
 	lastError     string
 }
@@ -119,6 +120,43 @@ func (c *Controller) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Frames   int       `json:"frames"`
 		}{ready, updated, frame.Sequence, len(frame.PCM) / audio.StereoFrameBytes})
 		return
+	case "/v1/audio/stream":
+		if r.Method != http.MethodGet {
+			break
+		}
+		c.mu.Lock()
+		done := c.streamDone
+		c.mu.Unlock()
+		if done == nil || c.audioSource == nil {
+			http.Error(w, "no active session", http.StatusConflict)
+			return
+		}
+		frames, unsubscribe := c.commonMix.Subscribe()
+		defer unsubscribe()
+		w.Header().Set("Content-Type", "application/vnd.prime-link.audio-frames")
+		w.Header().Set("Cache-Control", "no-store")
+		controller := http.NewResponseController(w)
+		_ = controller.SetWriteDeadline(time.Time{})
+		if err := controller.Flush(); err != nil {
+			return
+		}
+		for {
+			select {
+			case <-r.Context().Done():
+				return
+			case <-done:
+				return
+			case frame := <-frames:
+				_ = controller.SetWriteDeadline(time.Now().Add(3 * time.Second))
+				if err := audio.SendAudioFrame(w, frame); err != nil {
+					return
+				}
+				if err := controller.Flush(); err != nil {
+					return
+				}
+				_ = controller.SetWriteDeadline(time.Time{})
+			}
+		}
 	case "/v1/host", "/v1/join":
 		if r.Method != http.MethodPost {
 			break
@@ -213,6 +251,7 @@ func (c *Controller) start(host bool, address, audioAddress, pin string) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	session := new(DirectSession)
 	c.session, c.cancel, c.listener, c.audioListener = session, cancel, listener, audioListener
+	c.streamDone = make(chan struct{})
 	c.lastError = ""
 	if host {
 		c.phase = "listening"
@@ -309,6 +348,10 @@ func (c *Controller) stopLocked() {
 	}
 	if c.audioListener != nil {
 		_ = c.audioListener.Close()
+	}
+	if c.streamDone != nil {
+		close(c.streamDone)
+		c.streamDone = nil
 	}
 	c.commonMix.Reset()
 	c.session, c.cancel, c.listener, c.audioListener = nil, nil, nil, nil

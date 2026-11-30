@@ -1,6 +1,7 @@
 package peer
 
 import (
+	"context"
 	"encoding/binary"
 	"io"
 	"net"
@@ -97,5 +98,54 @@ func TestControllerDeckAndAudioSession(t *testing.T) {
 	}
 	if got := controllerRequest(guest, http.MethodGet, "/v1/audio/status", ""); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), `"frames":256`) {
 		t.Fatalf("audio status: %d %s", got.Code, got.Body.String())
+	}
+}
+
+func TestAudioStreamRequiresTokenAndEmitsFramedPCM(t *testing.T) {
+	bridge, err := NewLocalBridge(testToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := NewController(bridge)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.audioSource = func() (audio.FrameSource, io.Closer, error) { return nil, nil, nil }
+	c.streamDone = make(chan struct{})
+	defer close(c.streamDone)
+	server := httptest.NewServer(c)
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/v1/audio/stream", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("without token: %d", response.StatusCode)
+	}
+	request.Header.Set("Authorization", "Bearer "+testToken)
+	response, err = http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("stream: %d", response.StatusCode)
+	}
+	pcm := make([]byte, 256*audio.StereoFrameBytes)
+	c.commonMix.Store(audio.AudioFrame{Kind: audio.AudioKindCommon, Sequence: 1, PCM: pcm})
+	var gate audio.AudioGate
+	frame, err := audio.ReadAudioFrame(response.Body, &gate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if frame.Kind != audio.AudioKindCommon || len(frame.PCM) != len(pcm) {
+		t.Fatalf("wrong stream frame: %+v", frame)
 	}
 }

@@ -64,3 +64,27 @@ func TestContinuousCommonMix(t *testing.T) {
 	<-hostDone
 	<-guestDone
 }
+
+func TestLatestMixDropsOldBlocksForSlowSubscriber(t *testing.T) {
+	mix := new(LatestMix)
+	frames, unsubscribe := mix.Subscribe()
+	defer unsubscribe()
+	for sequence := uint64(1); sequence <= 3; sequence++ {
+		mix.Store(AudioFrame{Kind: AudioKindCommon, Sequence: sequence, PCM: make([]byte, StereoFrameBytes)})
+	}
+	select {
+	case frame := <-frames:
+		if frame.Sequence != 3 {
+			t.Fatalf("got sequence %d, want newest", frame.Sequence)
+		}
+	default:
+		t.Fatal("subscriber did not receive a frame")
+	}
+	if _, _, ready := mix.Load(); !ready {
+		t.Fatal("latest mix unavailable")
+	}
+	mix.Reset()
+	if _, _, ready := mix.Load(); ready {
+		t.Fatal("stale mix survived reset")
+	}
+}

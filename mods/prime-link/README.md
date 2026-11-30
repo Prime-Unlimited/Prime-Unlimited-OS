@@ -76,8 +76,13 @@ loop. Both `/v1/host` and `/v1/join` must then include a distinct literal-IP
 `audioAddress` with its own reachable TCP port alongside `address`. Both TLS
 connections use the same ephemeral identities and exact peer certificate pins.
 `GET /v1/audio/status` reports whether a recent common block exists, its
-sequence and frame count, without exposing PCM over loopback HTTP. This path
-currently selects JP24 channels 1/2, which hardware measurement identified as
+sequence and frame count. `GET /v1/audio/stream` exposes PCM to a local process with the same scoped
+Bearer token. The response is a continuous series of bounded `PLA1` common
+frames (`application/vnd.prime-link.audio-frames`, stereo S32_LE, 44.1 kHz).
+Each subscriber retains only the newest frame; slow readers lose old blocks
+without holding up the peer connection. This is a local PCM source for a future
+encoder or output service, not an Internet-facing listener.
+The source currently selects JP24 channels 1/2, which hardware measurement identified as
 the strongest program-signal candidate. It does not yet feed the mix to the
 device's output or a public stream, and has no jitter buffer, codec or NAT
 traversal. The existing `deck-telemetry` package has no audio capability.
