@@ -1,5 +1,26 @@
 # JP24 hardware trial gate
 
+## ARM64 media integration check (2026-11-30)
+
+A temporary cross-compiled `prime-link-peer-arm64.test` was transferred to
+`/tmp` on the JP24 and verified by SHA-256
+`e8477e17a94e5f68f5f4efbba83761d987eb6463ad5f7ed0310164b24a2abc28`.
+The following tests passed on the device using loopback TCP and synthetic PCM:
+
+- `TestPinnedTLSSyntheticCommonAudioMix`
+- `TestControllerDeckAndAudioSession`
+- `TestAudioStreamRequiresTokenAndEmitsFramedPCM`
+
+The temporary binary was removed. Engine remained `active`, and
+`/dev/shm/prime-link-output` was absent. This validates the ARM64 control and
+media code path, not live Engine capture, audible output, a remote network,
+or the WAV endpoint on device.
+
+A read-only encoder inventory found `libavcodec.so.58`, `libavformat.so.58`,
+`libavutil.so.56`, and `libswresample.so.3`, but no `ffmpeg`, `opusenc`,
+`gst-launch-1.0`, development headers, or unversioned linker libraries in the
+checked system paths. The current live WAV endpoint needs no device codec.
+
 Observed read-only on the owner's Prime 4 G2 (2026-11-23): `/data/O` exists,
 the UI hook logged the `EmbeddedMain.qml` overlay injection, and the Modloader
 runtime API is active. This verifies the generic host path, not this overlay.
