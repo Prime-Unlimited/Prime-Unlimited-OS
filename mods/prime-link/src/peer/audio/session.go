@@ -81,9 +81,9 @@ func (m *LatestMix) Reset() {
 
 // RunHostAudio mixes each authenticated guest block with fresh local frames.
 // Missing local samples are silence, preventing a stale block from repeating.
-func RunHostAudio(ctx context.Context, conn io.ReadWriteCloser, local FrameSource, mix *LatestMix) error {
-	if conn == nil || local == nil || mix == nil {
-		return errors.New("audio connection, source and mix required")
+func RunHostAudio(ctx context.Context, conn io.ReadWriteCloser, local FrameSource, mix, remoteMonitor *LatestMix) error {
+	if conn == nil || local == nil || mix == nil || remoteMonitor == nil {
+		return errors.New("audio connection, source, mix and remote monitor required")
 	}
 	defer conn.Close()
 	stopWatch := make(chan struct{})
@@ -114,11 +114,15 @@ func RunHostAudio(ctx context.Context, conn io.ReadWriteCloser, local FrameSourc
 		if localFrame != nil {
 			copy(localPCM, localFrame.PCM)
 		}
+		remoteMonitor.Store(AudioFrame{Kind: AudioKindRemote, Sequence: remote.Sequence, SampleStart: remote.SampleStart, PCM: remote.PCM})
 		pcm, err := MixStereoS32(localPCM, remote.PCM, 16384, 16384)
 		if err != nil {
 			return err
 		}
 		sequence++
+		if err := SendAudioFrame(conn, AudioFrame{Kind: AudioKindRemote, Sequence: sequence, SampleStart: remote.SampleStart, PCM: localPCM}); err != nil {
+			return err
+		}
 		common := AudioFrame{Kind: AudioKindCommon, Sequence: sequence, SampleStart: remote.SampleStart, PCM: pcm}
 		mix.Store(common)
 		if err := SendAudioFrame(conn, common); err != nil {
@@ -129,9 +133,9 @@ func RunHostAudio(ctx context.Context, conn io.ReadWriteCloser, local FrameSourc
 
 // RunGuestAudio sends fresh captured blocks and receives the common mix. A
 // bounded polling interval keeps idle capture from spinning or sending silence.
-func RunGuestAudio(ctx context.Context, conn io.ReadWriteCloser, local FrameSource, mix *LatestMix) error {
-	if conn == nil || local == nil || mix == nil {
-		return errors.New("audio connection, source and mix required")
+func RunGuestAudio(ctx context.Context, conn io.ReadWriteCloser, local FrameSource, mix, remoteMonitor *LatestMix) error {
+	if conn == nil || local == nil || mix == nil || remoteMonitor == nil {
+		return errors.New("audio connection, source, mix and remote monitor required")
 	}
 	defer conn.Close()
 	stopWatch := make(chan struct{})
@@ -165,6 +169,14 @@ func RunGuestAudio(ctx context.Context, conn io.ReadWriteCloser, local FrameSour
 		if err := SendAudioFrame(conn, *frame); err != nil {
 			return err
 		}
+		remote, err := ReadAudioFrame(conn, &gate)
+		if err != nil {
+			return err
+		}
+		if remote.Kind != AudioKindRemote || len(remote.PCM) != len(frame.PCM) {
+			return errors.New("guest expected remote audio")
+		}
+		remoteMonitor.Store(remote)
 		common, err := ReadAudioFrame(conn, &gate)
 		if err != nil {
 			return err

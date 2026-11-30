@@ -11,10 +11,14 @@ Item {
     property var remoteSnapshots: []
     property string remoteStatus: "Remote peer disconnected"
     property bool remoteBusy: false
+    property string remoteAudioStatus: "Remote audio unavailable"
+    property bool remoteAudioBusy: false
+    property int remoteMixerSlot: 4
 
     onBridgeTokenChanged: {
         remoteSnapshots = []
         remoteStatus = "Remote peer disconnected"
+        remoteAudioStatus = "Remote audio unavailable"
     }
 
     function value(path, field, fallback) {
@@ -109,6 +113,37 @@ Item {
         request.send()
     }
 
+    function readRemoteAudio() {
+        if (remoteAudioBusy || !/^[0-9a-f]{64}$/.test(bridgeToken)) return
+        var token = bridgeToken
+        var request = new XMLHttpRequest()
+        remoteAudioBusy = true
+        request.timeout = 1000
+        request.onreadystatechange = function() {
+            if (request.readyState !== XMLHttpRequest.DONE) return
+            remoteAudioBusy = false
+            if (token !== bridgeToken) return
+            if (request.status !== 200) {
+                remoteAudioStatus = "Remote audio unavailable"
+                return
+            }
+            try {
+                var reply = JSON.parse(request.responseText)
+                var age = Date.now() - Date.parse(reply.updated)
+                remoteAudioStatus = reply.ready && isFinite(age) && age >= 0 && age < 3000
+                    ? "Remote audio received · Deck " + remoteMixerSlot + " routing pending"
+                    : "Remote audio unavailable"
+            } catch (e) {
+                remoteAudioStatus = "Remote audio unavailable"
+            }
+        }
+        request.onerror = function() { remoteAudioBusy = false }
+        request.ontimeout = function() { remoteAudioBusy = false }
+        request.open("GET", "http://127.0.0.1:8788/v1/audio/remote/status")
+        request.setRequestHeader("Authorization", "Bearer " + token)
+        request.send()
+    }
+
     function refresh() {
         var active = []
         try {
@@ -148,7 +183,10 @@ Item {
         repeat: true
         running: root.visible && (typeof planckQuickView === "undefined" || planckQuickView.isMainScreen)
         triggeredOnStart: true
-        onTriggered: root.readRemote()
+        onTriggered: {
+            root.readRemote()
+            root.readRemoteAudio()
+        }
     }
 
     Rectangle {
@@ -183,7 +221,8 @@ Item {
                     }
                 }
             }
-            Text { text: root.remoteStatus; color: "#f2f4f5"; font.bold: true }
+            Text { text: "Remote DJ → Deck " + root.remoteMixerSlot + " (planned)"; color: "#f2f4f5"; font.bold: true }
+            Text { text: root.remoteStatus; color: "#9db0c5" }
             Repeater {
                 model: root.remoteSnapshots
                 delegate: Column {
@@ -192,7 +231,7 @@ Item {
                         width: parent.width
                         color: "#cbd6e3"
                         elide: Text.ElideRight
-                        text: "Deck " + modelData.deck + ": " + (modelData.artist || "?") + " — " + (modelData.title || "?")
+                        text: "Remote Deck " + modelData.deck + ": " + (modelData.artist || "?") + " — " + (modelData.title || "?")
                     }
                     Text {
                         color: "#9db0c5"
@@ -202,6 +241,7 @@ Item {
                     }
                 }
             }
+            Text { text: root.remoteAudioStatus; color: "#9db0c5"; width: parent.width; wrapMode: Text.Wrap }
         }
     }
 }

@@ -27,6 +27,7 @@ type Controller struct {
 	audioListener net.Listener
 	audioSource   func() (audio.FrameSource, io.Closer, error)
 	commonMix     audio.LatestMix
+	remoteAudio   audio.LatestMix
 	streamDone    chan struct{}
 	phase         string
 	lastError     string
@@ -107,11 +108,15 @@ func (c *Controller) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"phase": phase, "error": lastError})
 		return
-	case "/v1/audio/status":
+	case "/v1/audio/status", "/v1/audio/remote/status":
 		if r.Method != http.MethodGet {
 			break
 		}
-		frame, updated, ready := c.commonMix.Load()
+		selected := &c.commonMix
+		if r.URL.Path == "/v1/audio/remote/status" {
+			selected = &c.remoteAudio
+		}
+		frame, updated, ready := selected.Load()
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(struct {
 			Ready    bool      `json:"ready"`
@@ -120,7 +125,7 @@ func (c *Controller) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Frames   int       `json:"frames"`
 		}{ready, updated, frame.Sequence, len(frame.PCM) / audio.StereoFrameBytes})
 		return
-	case "/v1/audio/stream", "/v1/audio/wav":
+	case "/v1/audio/stream", "/v1/audio/wav", "/v1/audio/remote/stream", "/v1/audio/remote/wav":
 		if r.Method != http.MethodGet {
 			break
 		}
@@ -131,9 +136,13 @@ func (c *Controller) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "no active session", http.StatusConflict)
 			return
 		}
-		frames, unsubscribe := c.commonMix.Subscribe()
+		selected := &c.commonMix
+		if r.URL.Path == "/v1/audio/remote/stream" || r.URL.Path == "/v1/audio/remote/wav" {
+			selected = &c.remoteAudio
+		}
+		frames, unsubscribe := selected.Subscribe()
 		defer unsubscribe()
-		wav := r.URL.Path == "/v1/audio/wav"
+		wav := r.URL.Path == "/v1/audio/wav" || r.URL.Path == "/v1/audio/remote/wav"
 		if wav {
 			w.Header().Set("Content-Type", "audio/wav")
 		} else {
@@ -323,9 +332,9 @@ func (c *Controller) start(host bool, address, audioAddress, pin string) error {
 				}
 				if mediaErr == nil {
 					if host {
-						mediaErr = audio.RunHostAudio(ctx, media, source, &c.commonMix)
+						mediaErr = audio.RunHostAudio(ctx, media, source, &c.commonMix, &c.remoteAudio)
 					} else {
-						mediaErr = audio.RunGuestAudio(ctx, media, source, &c.commonMix)
+						mediaErr = audio.RunGuestAudio(ctx, media, source, &c.commonMix, &c.remoteAudio)
 					}
 				}
 				if media != nil {
@@ -371,6 +380,7 @@ func (c *Controller) stopLocked() {
 		c.streamDone = nil
 	}
 	c.commonMix.Reset()
+	c.remoteAudio.Reset()
 	c.session, c.cancel, c.listener, c.audioListener = nil, nil, nil, nil
 	c.phase = "idle"
 	c.lastError = ""

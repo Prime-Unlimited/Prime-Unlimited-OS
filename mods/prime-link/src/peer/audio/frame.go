@@ -9,6 +9,7 @@ import (
 const (
 	AudioKindLocal   uint8 = 1
 	AudioKindCommon  uint8 = 2
+	AudioKindRemote  uint8 = 3
 	MaxAudioFrames         = 1024
 	audioHeaderBytes       = 26
 	maxAudioMessage        = audioHeaderBytes + MaxAudioFrames*StereoFrameBytes
@@ -26,7 +27,7 @@ type AudioFrame struct {
 
 func (f AudioFrame) validate() error {
 	frames := len(f.PCM) / StereoFrameBytes
-	if (f.Kind != AudioKindLocal && f.Kind != AudioKindCommon) || f.Sequence == 0 ||
+	if (f.Kind != AudioKindLocal && f.Kind != AudioKindCommon && f.Kind != AudioKindRemote) || f.Sequence == 0 ||
 		len(f.PCM)%StereoFrameBytes != 0 || frames == 0 || frames > MaxAudioFrames ||
 		f.SampleStart > ^uint64(0)-uint64(frames) {
 		return errors.New("invalid audio frame")
@@ -90,8 +91,8 @@ func ReadAudioFrame(r io.Reader, gate *AudioGate) (AudioFrame, error) {
 // AudioGate rejects repeats and backwards sample positions independently for
 // local and common streams. New authenticated sessions use a new gate.
 type AudioGate struct {
-	lastSequence [3]uint64
-	lastEnd      [3]uint64
+	lastSequence [4]uint64
+	lastEnd      [4]uint64
 }
 
 func (g *AudioGate) Accept(frame AudioFrame) bool {

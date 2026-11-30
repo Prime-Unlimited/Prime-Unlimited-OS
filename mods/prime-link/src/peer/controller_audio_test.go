@@ -99,6 +99,14 @@ func TestControllerDeckAndAudioSession(t *testing.T) {
 	if got := controllerRequest(guest, http.MethodGet, "/v1/audio/status", ""); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), `"frames":256`) {
 		t.Fatalf("audio status: %d %s", got.Code, got.Body.String())
 	}
+	remote, _, ready := guest.remoteAudio.Load()
+	if !ready || remote.Kind != audio.AudioKindRemote || binary.LittleEndian.Uint32(remote.PCM[:4]) != 1000 {
+		t.Fatalf("guest remote stem: %+v ready=%t", remote, ready)
+	}
+	remote, _, ready = host.remoteAudio.Load()
+	if !ready || remote.Kind != audio.AudioKindRemote || binary.LittleEndian.Uint32(remote.PCM[:4]) != 3000 {
+		t.Fatalf("host remote stem: %+v ready=%t", remote, ready)
+	}
 }
 
 func TestAudioStreamRequiresTokenAndEmitsFramedPCM(t *testing.T) {
@@ -179,5 +187,24 @@ func TestAudioStreamRequiresTokenAndEmitsFramedPCM(t *testing.T) {
 	}
 	if binary.LittleEndian.Uint16(wavSamples[:2]) != 0x1234 {
 		t.Fatalf("wrong wav sample: %x", wavSamples[:4])
+	}
+	remoteRequest, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/v1/audio/remote/stream", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	remoteRequest.Header.Set("Authorization", "Bearer "+testToken)
+	remoteResponse, err := http.DefaultClient.Do(remoteRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer remoteResponse.Body.Close()
+	c.remoteAudio.Store(audio.AudioFrame{Kind: audio.AudioKindRemote, Sequence: 1, PCM: pcm})
+	var remoteGate audio.AudioGate
+	remoteFrame, err := audio.ReadAudioFrame(remoteResponse.Body, &remoteGate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if remoteFrame.Kind != audio.AudioKindRemote || binary.LittleEndian.Uint32(remoteFrame.PCM[:4]) != 0x12340000 {
+		t.Fatalf("wrong remote stream frame: %+v", remoteFrame)
 	}
 }

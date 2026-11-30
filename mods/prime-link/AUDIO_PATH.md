@@ -50,8 +50,8 @@ frame blocks, reports overwritten frames, and rejects an unstable write.
 The C writer exposes a generation guard so a reader cannot accept a frame
 block copied during a concurrent wrap. The device test cross-compiles the Go
 reader and verifies its ABI against the C tap's fake-ALSA output on JP24.
-The service still needs a trusted descriptor handoff; after that it must
-identify which of the eight output channels carry the master signal and send
+The draft Modloader now has a trusted descriptor handoff; after deployment it
+must identify which of the eight output channels carry the master signal and send
 stereo PCM on the dedicated encrypted media transport. Encoding for TikTok or
 YouTube belongs to the external streaming application, if one is used.
 
@@ -60,7 +60,8 @@ channels without assuming the master pair. It also mixes equal-sized stereo
 blocks using bounded Q15 gains and saturates on overflow. The lab-only
 `cmd/ringmeter` reports RMS and peak for all eight channels, plus ring
 overruns. The fake-ALSA JP24 run verified its output and the channel/mixer
-tests. These operations are not yet connected to a live stream or playback.
+tests. The Go source is connected to the direct TLS media session, but this
+combination has not yet been deployed for live Engine audio or playback.
 
 Before claiming a common stream, a reversible device test must establish the
 eight-channel map and verify that the tapped pair follows the actual master
@@ -91,7 +92,12 @@ bounded stereo `AudioFrame` values with explicit channel selection. Broker
 authorization, symlink and world-readable-ring rejection, the descriptor
 client, and frame conversion passed isolated tests on JP24. The new Modloader
 runtime and the playback tap have **not** been installed together. The daemon
-does not yet feed these frames into a continuous network audio session.
+feeds the source into a continuous network media session when the approved
+audio capability and distinct media address are supplied. Both devices retain
+the peer's separate program signal as well as the common mix. The separate
+signal is the candidate for a Deck 3/4 mixer input; see
+`REMOTE_DECK_ROUTE.md`. Synthetic PCM tests passed on JP24, but no live
+physical output route is confirmed.
 The existing `deck-telemetry` capability cannot obtain audio; a future
 Prime Link audio package must explicitly declare `deck-audio` in its signed
 catalog record.

@@ -87,6 +87,12 @@ at 44.1 kHz to an authenticated local consumer. Its RIFF length is a
 streaming placeholder; clients stop reading when the connection closes. Both
 HTTP streams require the scoped Bearer token and are available only on the
 daemon's loopback listener.
+The paired media connection now also carries each DJ's **separate remote
+program signal**. On both devices it is available through
+`/v1/audio/remote/status`, `/v1/audio/remote/stream`, and
+`/v1/audio/remote/wav` under the same loopback token. These endpoints are
+distinct from the common mix; the separate signal is what a future Deck 3/4
+input must consume for independent fader and headphone cue control.
 The source currently selects JP24 channels 1/2, which hardware measurement identified as
 the strongest program-signal candidate. It does not yet feed the mix to the
 device's output or a streaming application, and has no jitter buffer or NAT
