@@ -193,3 +193,39 @@ the fake-ALSA ring. The device test reported two expected frames, no overrun,
 and nonzero levels on all eight synthetic channels. It still cannot identify
 the master pair; that requires a short controlled test with Engine playback
 and fader changes. No Engine restart or launcher modification occurred here.
+
+## Supervised live output trial — 2026-11-30
+
+With the owner's confirmation that JP24 was free, the reviewed one-use
+launcher branch loaded the passive output tap for one Engine start. The tap
+was visible in the Engine process, its private ring appeared, the active
+playback PCM remained S32_LE/8 channels/44.1 kHz, and the restore timer was
+active. Three short measurements read about 44.1k frames per second but
+every sample in all eight channels was `-1` (effectively digital silence).
+The owner later clarified that a track was playing but its channel fader was
+down. The silent capture therefore matches that setup; it does **not** imply
+that the output path stays silent during audible playback.
+
+The trial was stopped manually before the timer fired. The original launcher
+SHA-256 `f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`
+and shared inode `391596` were verified. Engine was active, the tap was absent
+from its mappings, and the timer, trial files, and shared-memory ring were
+absent. The lab meter was then corrected to begin at the current write
+sequence, so a late attachment no longer counts old samples as new losses.
+
+## Audible-track repeat — 2026-11-30
+
+The owner kept JP24 free for a second supervised trial. With a playing track
+and the channel fader down, channels 1/2 had RMS levels around
+`0.000086/0.000060`. Once the owner confirmed audible output with the channel
+fader up, channels 1/2 rose to about `0.103/0.103`; channels 3/4 were about
+`0.019/0.019`, channels 5/6 about `0.00065/0.00066`, and channels 7/8 remained
+digital silence. The meter reported zero lost frames in these windows. The
+first stereo pair is therefore the strongest candidate for the local program
+signal. The owner lowered the master for about one second during a four-second
+measurement. That aggregate measurement cannot determine whether this digital
+signal is before or after the master level control.
+
+The original launcher SHA-256 and shared inode were verified again after the
+manual stop. Engine was active; the tap, trial directory, ring, and restore
+timer were absent. No Prime Link audio hook remains installed.

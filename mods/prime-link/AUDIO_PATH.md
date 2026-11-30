@@ -58,3 +58,10 @@ The direct TLS deck-data link has now been exercised between JP24 and a local
 test process over IPv4 using temporary binaries, test credentials, and fake
 deck snapshots. Both ends received the expected title and BPM. The test did
 not access Engine audio, and the temporary JP24 files and process were removed.
+
+A supervised JP24 playback trial then found a strong signal on output channels
+1/2 when a track was audible through an open channel fader. The other stereo
+pairs were much quieter or silent. Channels 1/2 are the current local
+program-signal candidate; see `JP24_HARDWARE_TRIAL.md` for levels and the
+remaining listening check. The original Engine launcher was restored after
+each trial.

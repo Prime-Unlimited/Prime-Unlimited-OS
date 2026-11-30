@@ -33,6 +33,16 @@ func main() {
 	var peaks [8]float64
 	var frames, lost uint64
 	var cursor uint64
+	for {
+		cursor, err = ring.CurrentSequence()
+		if err != audio.ErrBusy {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
 	deadline := time.Now().Add(*duration)
 	for time.Now().Before(deadline) {
 		block, next, dropped, readErr := ring.ReadSince(cursor, 1024)

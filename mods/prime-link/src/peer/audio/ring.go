@@ -55,6 +55,27 @@ func MapOutputRing(file *os.File) (*Ring, error) {
 	return &Ring{data: data}, nil
 }
 
+// CurrentSequence starts a new observer at the next frame, avoiding a false
+// overrun report for samples written before the observer attached.
+func (r *Ring) CurrentSequence() (uint64, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.data == nil {
+		return 0, errors.New("output ring closed")
+	}
+	for attempt := 0; attempt < 3; attempt++ {
+		guard := atomic.LoadUint64((*uint64)(unsafe.Pointer(&r.data[40])))
+		if guard&1 != 0 {
+			continue
+		}
+		seq := atomic.LoadUint64((*uint64)(unsafe.Pointer(&r.data[24])))
+		if atomic.LoadUint64((*uint64)(unsafe.Pointer(&r.data[40]))) == guard {
+			return seq, nil
+		}
+	}
+	return 0, ErrBusy
+}
+
 // ReadSince copies up to maxFrames. Lost counts overwritten frames skipped to
 // the oldest available position; a changed write guard yields ErrBusy.
 func (r *Ring) ReadSince(cursor uint64, maxFrames uint32) ([]byte, uint64, uint64, error) {

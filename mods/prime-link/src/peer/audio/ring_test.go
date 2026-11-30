@@ -73,10 +73,16 @@ func TestRingReadsWrapAndReportsOverrun(t *testing.T) {
 func TestRingRejectsUnstableWriterAndBadCursor(t *testing.T) {
 	ring, data := fixture(t)
 	atomic.StoreUint64((*uint64)(unsafe.Pointer(&data[40])), 1)
+	if _, err := ring.CurrentSequence(); !errors.Is(err, ErrBusy) {
+		t.Fatalf("odd guard sequence: %v", err)
+	}
 	if _, _, _, err := ring.ReadSince(0, 1); !errors.Is(err, ErrBusy) {
 		t.Fatalf("odd guard: %v", err)
 	}
 	atomic.StoreUint64((*uint64)(unsafe.Pointer(&data[40])), 2)
+	if seq, err := ring.CurrentSequence(); err != nil || seq != 0 {
+		t.Fatalf("current sequence: %d %v", seq, err)
+	}
 	if _, _, _, err := ring.ReadSince(1, 1); !errors.Is(err, ErrCursor) {
 		t.Fatalf("future cursor: %v", err)
 	}
