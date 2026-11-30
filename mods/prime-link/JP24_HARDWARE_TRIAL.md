@@ -118,3 +118,20 @@ paths or translator fields are correct. The repeat trial used the same signed
 catalog and normal transient API unit name, then disabled and uninstalled
 Prime Link. Original API and Engine were active and safety state was unchanged
 after cleanup.
+
+## Local daemon smoke test — 2026-11-30
+
+The Dev.3 JP24 package contains a static ARM64 Linux `prime-linkd` binary.
+Its ZIP was built twice byte-identically (2,485,794 bytes, SHA-256
+`e6efd242c92f45f909de72d7f8e0fe8237fd5b76398e0940f264034483e50582`).
+The packaged binary ran briefly from `/tmp` on the owner's JP24 using a
+nonproduction test token and a loopback listener. An unauthenticated deck POST
+returned 401; an authenticated bounded deck POST returned 204, and protected
+readback returned the expected sequence and BPM. The process and temporary
+files were removed. Engine and the installed Modloader were not restarted.
+
+The new managed `deck-telemetry` capability, scoped token delivery, and
+OverlayHost changes passed isolated ARM64 Linux tests on the device and local
+QML contract tests. The combined runtime/host/Dev.3 package has not been
+deployed as an enabled managed mod. No peer-to-peer or audio hardware path was
+exercised.

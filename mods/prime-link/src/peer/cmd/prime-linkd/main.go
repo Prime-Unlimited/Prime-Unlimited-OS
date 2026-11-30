@@ -1,0 +1,50 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"time"
+
+	peer "prime-unlimited/prime-link/peer"
+)
+
+func main() {
+	if len(os.Args) != 2 || os.Args[1] != "--managed" {
+		log.Fatal("Prime Link requires the managed Modloader service")
+	}
+	var credentials struct {
+		BrokerToken string `json:"brokerToken"`
+	}
+	decoder := json.NewDecoder(io.LimitReader(os.Stdin, 32769))
+	if err := decoder.Decode(&credentials); err != nil {
+		log.Fatal("invalid service credentials")
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		log.Fatal("trailing service credentials")
+	}
+	bridge, err := peer.NewLocalBridge(credentials.BrokerToken)
+	if err != nil {
+		log.Fatal("invalid scoped bridge token")
+	}
+	listener, err := net.Listen("tcp4", "127.0.0.1:8788")
+	if err != nil {
+		log.Fatal(err)
+	}
+	server := &http.Server{
+		Handler:           bridge,
+		ReadHeaderTimeout: 3 * time.Second,
+		ReadTimeout:       3 * time.Second,
+		WriteTimeout:      3 * time.Second,
+		IdleTimeout:       15 * time.Second,
+		MaxHeaderBytes:    4096,
+	}
+	log.Print("Prime Link local deck bridge listening on loopback")
+	if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+}

@@ -1,0 +1,57 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestOverlayBridgeTokenIsScopedAndAuthorized(t *testing.T) {
+	s, root, item, record := serviceAPIFixture(t)
+	item.Service = &serviceSpec{Binary: item.Service.Binary, SHA256: item.Service.SHA256, Capability: "deck-telemetry"}
+	item.Overlay = "ui/DeckTelemetry.qml"
+	saveServiceFixture(t, root, item)
+	s.catalog.Catalog.Mods[0].Service = item.Service
+	request := func(token string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodGet, "/api/v1/overlay-bridge/"+item.ID, nil)
+		if token != "" {
+			r.Header.Set("Authorization", "Bearer "+token)
+		}
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		return w
+	}
+	if got := request(""); got.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous token request: %d", got.Code)
+	}
+	if got := request(record.Credentials.BrokerToken); got.Code != http.StatusUnauthorized {
+		t.Fatalf("scoped token granted root access: %d", got.Code)
+	}
+	got := request(s.authToken)
+	if got.Code != http.StatusOK || !strings.Contains(got.Body.String(), record.Credentials.BrokerToken) || got.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("trusted host token request: %d %s", got.Code, got.Body.String())
+	}
+	item.Enabled = false
+	saveServiceFixture(t, root, item)
+	if got := request(s.authToken); got.Code != http.StatusForbidden {
+		t.Fatalf("disabled service leaked token: %d", got.Code)
+	}
+}
+
+func TestDeckTelemetryServiceAllowsIPv6OnlyForItsCapability(t *testing.T) {
+	calls := mockServices(t)
+	root, item := serviceFixture(t)
+	item.Service.Capability = "deck-telemetry"
+	saveServiceFixture(t, root, item)
+	if err := reconcileServices(root); err != nil {
+		t.Fatal(err)
+	}
+	commands := strings.Join(*calls, "\n")
+	if !strings.Contains(commands, "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX") {
+		t.Fatal("deck service missing IPv6")
+	}
+	if err := validateServiceSpec(&serviceSpec{Binary: item.Service.Binary, SHA256: item.Service.SHA256, Capability: "unrestricted"}); err == nil {
+		t.Fatal("unbounded service capability accepted")
+	}
+}

@@ -65,7 +65,7 @@ func validateServiceSpec(spec *serviceSpec) error {
 	}
 	path, err := safeArchivePath(spec.Binary, defaultStageLimits)
 	digest, decodeErr := hex.DecodeString(spec.SHA256)
-	if err != nil || path != spec.Binary || len(digest) != 32 || decodeErr != nil || strings.ToLower(spec.SHA256) != spec.SHA256 || (spec.Capability != "splash-image" && spec.Capability != "media-import") {
+	if err != nil || path != spec.Binary || len(digest) != 32 || decodeErr != nil || strings.ToLower(spec.SHA256) != spec.SHA256 || (spec.Capability != "splash-image" && spec.Capability != "media-import" && spec.Capability != "deck-telemetry") {
 		return errors.New("invalid native service declaration")
 	}
 	return nil
@@ -241,6 +241,10 @@ func startManagedService(root string, item installedMod) error {
 	if err := writeAtomicJSON(stdin, credentials); err != nil {
 		return err
 	}
+	addressFamilies := "AF_INET AF_UNIX"
+	if item.Service.Capability == "deck-telemetry" {
+		addressFamilies = "AF_INET AF_INET6 AF_UNIX"
+	}
 	args := []string{"--quiet", "--unit=" + serviceName(item.ID),
 		"--property=Type=exec", "--property=DynamicUser=yes",
 		"--property=StandardInput=file:" + stdin,
@@ -248,7 +252,7 @@ func startManagedService(root string, item installedMod) error {
 		"--property=PrivateTmp=yes", "--property=PrivateDevices=yes",
 		"--property=NoNewPrivileges=yes", "--property=RestrictSUIDSGID=yes",
 		"--property=CapabilityBoundingSet=", "--property=LockPersonality=yes",
-		"--property=RestrictAddressFamilies=AF_INET AF_UNIX",
+		"--property=RestrictAddressFamilies=" + addressFamilies,
 
 		"--property=MemoryMax=128M", "--property=TasksMax=32",
 		"--property=KillMode=control-group", "--property=TimeoutStopSec=10s",

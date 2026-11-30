@@ -2,7 +2,10 @@
 
 A service declaration in a verified schema-v2 catalog permits one native ELF
 binary and a bounded runtime capability. Current capabilities are
-`splash-image` and `media-import`. The latter exposes opaque USB insertion
+`splash-image`, `media-import`, and `deck-telemetry`. The latter exposes only
+a scoped token for a local deck snapshot bridge to the matching trusted
+overlay. Its managed service sandbox permits IPv4 and IPv6 sockets; it does
+not grant sound-device access or Engine mixer control. `media-import` exposes opaque USB insertion
 events, internal destination summaries, and a bounded USB import preparation
 flow to the trusted OverlayHost. Preparation reads audio tags, artwork and
 playlists in the runtime process and stores a short-lived private preview;
@@ -74,3 +77,18 @@ the root-private device certificate persists until explicitly rotated.
 
 Persistent splash data and the device TLS identity are retained on uninstall.
 Runtime executable copies and per-service credentials are removed on stop.
+
+## Deck telemetry bridge
+
+An enabled, signed service with capability `deck-telemetry` may receive its
+existing scoped broker token through the trusted OverlayHost. The host fetches
+`GET /api/v1/overlay-bridge/<mod-id>` with the root UI credential and assigns
+only the returned broker token to an overlay that declares `bridgeToken`.
+The runtime requires the matching enabled overlay and signed service record,
+and refuses access in Safe Mode or quarantine. It sends `Cache-Control:
+no-store`. The package QML never receives the root mutation token.
+
+The Prime Link native service binds `127.0.0.1:8788` and requires this token
+for bounded deck snapshots. The direct peer transport and audio path are
+separate. This capability's source tests and a standalone service smoke test
+on JP24 are not a complete managed-service installation test.

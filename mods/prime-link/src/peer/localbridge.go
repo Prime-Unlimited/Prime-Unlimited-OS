@@ -42,8 +42,12 @@ func NewLocalBridge(token string) (*LocalBridge, error) {
 }
 
 func (b *LocalBridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/v1/decks" || r.Method != http.MethodPost {
+	if r.URL.Path != "/v1/decks" && r.URL.Path != "/v1/status" {
 		http.NotFound(w, r)
+		return
+	}
+	if (r.URL.Path == "/v1/decks" && r.Method != http.MethodPost) || (r.URL.Path == "/v1/status" && r.Method != http.MethodGet) {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -54,6 +58,17 @@ func (b *LocalBridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	provided := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") || subtle.ConstantTimeCompare([]byte(provided), []byte(b.token)) != 1 {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if r.URL.Path == "/v1/status" {
+		status, ok := b.Latest()
+		if !ok {
+			http.Error(w, "no deck snapshot", http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(status)
 		return
 	}
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))

@@ -12,9 +12,12 @@ need a live deck check before catalog approval. Missing fields remain empty or n
 Position and play-state values are shown raw until their units and enum values
 are verified on the device.
 
-The package scripts follow the Prime Clock overlay layout. Build with
+The package scripts follow the Prime Clock overlay layout. JP24 packages now
+include a statically linked ARM64 `prime-linkd` local bridge service and require
+Go for cross compilation. JC11S packages remain overlay-only and unverified.
+Build with
 `python3 scripts/package.py --target jp24 --output dist`, then run
-`python3 scripts/validate_package.py dist/prime-link-v0.1.0-dev.2-jp24.zip --target jp24`.
+`python3 scripts/validate_package.py dist/prime-link-v0.1.0-dev.3-jp24.zip --target jp24`.
 No signed catalog record or device installation is included.
 The observed JP24 prerequisites and the remaining reversible device-test gate
 are recorded in `JP24_HARDWARE_TRIAL.md`.
@@ -28,6 +31,9 @@ only from loopback with a scoped random bearer token, assigns the session epoch
 and sequence numbers, and exposes the latest snapshot to the peer transport.
 The QML adapter can POST snapshots to the loopback bridge when its optional
 `bridgeToken` property contains that scoped token. It is empty by default.
-The Modloader does not yet provision the token or start a Prime Link service,
-so the bridge is not active on the device. NAT traversal, relay
+The draft Modloader source now has a `deck-telemetry` service capability and a
+trusted host endpoint that supplies only the matching service's scoped token.
+These runtime/host changes have not been deployed together on the device.
+The packaged daemon currently receives and stores local deck snapshots; it
+does not yet connect its update stream to a remote peer. NAT traversal, relay
 fallback, audio capture and mixer input remain separate integration work.

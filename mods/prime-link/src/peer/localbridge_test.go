@@ -32,6 +32,14 @@ func TestLocalBridgeAcceptsBoundedSnapshot(t *testing.T) {
 	if !ok || status.Sequence != 1 || status.Decks[0].Title != "Track" || len(status.SessionEpoch) != 32 {
 		t.Fatalf("unexpected first status: %+v", status)
 	}
+	request := httptest.NewRequest(http.MethodGet, "/v1/status", nil)
+	request.RemoteAddr = "127.0.0.1:55002"
+	request.Header.Set("Authorization", "Bearer "+testToken)
+	readback := httptest.NewRecorder()
+	bridge.ServeHTTP(readback, request)
+	if readback.Code != http.StatusOK || !strings.Contains(readback.Body.String(), `"sequence":1`) {
+		t.Fatalf("status readback: %d %s", readback.Code, readback.Body.String())
+	}
 	if second := postDecks(bridge, testToken, "[::1]:55001", `{"decks":[]}`); second.Code != http.StatusNoContent {
 		t.Fatalf("second POST: %d", second.Code)
 	}

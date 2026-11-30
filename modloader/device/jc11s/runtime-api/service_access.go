@@ -86,7 +86,7 @@ func (s *server) handleServiceAccess(w http.ResponseWriter, r *http.Request) {
 	}
 	item, ok := state.Mods[request.ID]
 	safety, err := loadSafetyState(s.root)
-	if err != nil || !ok || !item.Enabled || item.Service == nil || safety.SafeMode || safety.Mods[request.ID].Quarantined {
+	if err != nil || !ok || !item.Enabled || item.Service == nil || item.Service.Capability != "splash-image" || safety.SafeMode || safety.Mods[request.ID].Quarantined {
 		writeJSON(w, 409, map[string]string{"error": "service not enabled"})
 		return
 	}

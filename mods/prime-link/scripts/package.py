@@ -2,7 +2,10 @@
 import argparse
 import hashlib
 import json
+import os
 import stat
+import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -23,6 +26,16 @@ def main():
         "prime-link/ui/DeckTelemetry.qml": (ROOT / "src/ui/DeckTelemetry.qml").read_bytes(),
         "prime-link/platform.json": (json.dumps(profile, sort_keys=True, separators=(",", ":")) + "\n").encode(),
     }
+    if args.target == "jp24":
+        with tempfile.TemporaryDirectory(prefix="prime-link-build-") as temporary:
+            binary = Path(temporary) / "prime-linkd-aarch64"
+            environment = dict(os.environ, CGO_ENABLED="0", GOOS="linux", GOARCH="arm64")
+            environment.setdefault("GOCACHE", str(Path(temporary) / "go-cache"))
+            subprocess.run(
+                ["go", "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w -buildid=", "-o", str(binary), "./cmd/prime-linkd"],
+                cwd=ROOT / "src/peer", env=environment, check=True,
+            )
+            files["prime-link/bin/prime-linkd-aarch64"] = binary.read_bytes()
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path, data in sorted(files.items()):
             info = zipfile.ZipInfo(path, (2026, 1, 1, 0, 0, 0))

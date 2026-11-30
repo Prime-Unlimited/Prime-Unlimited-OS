@@ -6,6 +6,9 @@ import hashlib
 import json
 from pathlib import Path
 from urllib.parse import urlparse
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def prepare(source: Path, package: Path, output: Path, download_url: str):
@@ -20,14 +23,18 @@ def prepare(source: Path, package: Path, output: Path, download_url: str):
     if address.hostname not in {"api.github.com", "github.com"}:
         raise ValueError("unsupported package host")
     package_bytes = package.read_bytes()
+    version = (ROOT / "VERSION").read_text().strip()
+    with zipfile.ZipFile(package) as archive:
+        service_binary = archive.read("prime-link/bin/prime-linkd-aarch64")
     catalog["mods"].append({
         "id": "prime-link-jp24", "name": "Prime Link Deck Telemetry",
-        "version": "0.1.0-dev.1",
-        "description": "Local read-only deck telemetry hardware trial; no peer connection or audio.",
+        "version": version,
+        "description": "Local deck telemetry bridge hardware trial; no Internet peer session or audio.",
         "models": ["JP24"], "firmware": ["5.3.0"],
         "architecture": "aarch64", "abi": "gnu", "downloadUrl": download_url,
         "sha256": hashlib.sha256(package_bytes).hexdigest(), "size": len(package_bytes),
         "entrypoint": "prime-link/start.sh", "overlay": "prime-link/ui/DeckTelemetry.qml",
+        "service": {"binary": "prime-link/bin/prime-linkd-aarch64", "sha256": hashlib.sha256(service_binary).hexdigest(), "capability": "deck-telemetry"},
         "approval": {"maintainer": "Prime Unlimited", "devices": ["JP24"]},
     })
     if output.exists():

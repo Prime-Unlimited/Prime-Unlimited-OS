@@ -46,3 +46,9 @@ epoch and monotonic sequence numbers; QML cannot choose these fields. The
 trusted Modloader must provision the scoped token and service lifecycle before
 this handler can be enabled on hardware. It must never expose the Modloader's
 root mutation token to package QML.
+
+The Dev.3 JP24 package contains a managed ARM64 daemon that binds only
+`127.0.0.1:8788`. A temporary hardware smoke test sent a deck snapshot to
+that daemon and read it back with a test token; the unauthenticated POST was
+rejected. The daemon is not yet connected to the direct peer transport and
+the combined Modloader capability/OverlayHost package has not been installed.
