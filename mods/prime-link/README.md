@@ -65,3 +65,9 @@ local program-signal candidate.
 pinned TLS connection. The synthetic host/guest common-mix test passed on
 JP24. `AUDIO_TRANSPORT.md` lists the wire format and the remaining media
 integration work.
+
+The draft Modloader adds a scoped Unix descriptor broker for the root-owned
+playback ring. `src/peer/audio/fd.go` and `source.go` attach to that ring and
+convert new eight-channel blocks into bounded stereo transport frames. This
+runtime change passed isolated JP24 tests but is not deployed with the tap;
+`prime-linkd` does not yet run a continuous audio send/receive loop.

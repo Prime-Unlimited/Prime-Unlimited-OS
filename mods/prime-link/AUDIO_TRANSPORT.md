@@ -14,8 +14,14 @@ and verifies the common block received by the guest. The test passed locally
 with the race detector and on JP24 as an isolated ARM64 loopback test. It
 did not capture or play hardware audio.
 
+`src/peer/audio/source.go` can now convert newly written frames from the
+read-only output ring into these local transport frames. The Modloader source
+provides a scoped Unix descriptor broker for that ring. This source is not
+yet running inside `prime-linkd`, and the broker/tap combination has not been
+deployed on JP24.
+
 Raw stereo S32_LE needs about 2.82 Mbit/s per direction before framing and
 TLS overhead. This is a validation format, not the intended Internet codec.
 Opus encoding, jitter buffering, clock-drift handling, network fallback,
-secure ring descriptor handoff, and an audio output route still need to be
+deployment of the ring descriptor handoff, and an audio output route still need to be
 integrated before a usable remote DJ session or shared broadcast exists.

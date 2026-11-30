@@ -238,3 +238,15 @@ local synthetic block and the guest received the expected common samples.
 The test binary was removed. Engine and the audio hardware were not changed.
 This verifies frame parsing and the mix path on the device architecture; it
 is not a live audio stream. See `AUDIO_TRANSPORT.md`.
+
+## Scoped output-ring broker tests — 2026-11-30
+
+The draft Modloader's Unix descriptor broker passed isolated ARM64 tests on
+JP24. An enabled approved `deck-audio` service token received one
+read-only ring descriptor; a wrong token, disabled service, world-readable
+ring, symlinked ring, and deck-only service were rejected. The Prime Link
+client attached to a test descriptor and converted fresh ring frames into
+stereo transport frames.
+The tests used temporary files and sockets; no running Modloader service,
+Engine launcher, or installed mod was changed. Continuous network audio and
+receiver playback are not verified.

@@ -31,7 +31,7 @@ func (s *server) handleOverlayBridgeToken(w http.ResponseWriter, r *http.Request
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "safety state unavailable"})
 		return
 	}
-	if !ok || !item.Enabled || item.Overlay == "" || item.Service == nil || item.Service.Capability != "deck-telemetry" || safety.SafeMode || safety.Mods[id].Quarantined || !s.serviceApproved(item) {
+	if !ok || !item.Enabled || item.Overlay == "" || item.Service == nil || (item.Service.Capability != "deck-telemetry" && item.Service.Capability != "deck-audio") || safety.SafeMode || safety.Mods[id].Quarantined || !s.serviceApproved(item) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "bridge unavailable"})
 		return
 	}

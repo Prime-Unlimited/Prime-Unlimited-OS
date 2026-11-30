@@ -1752,6 +1752,14 @@ func main() {
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- httpServer.Serve(listener) }()
 	log.Printf("Prime Unlimited runtime API listening on http://%s (catalog: %s)", *listen, state.Status)
+	if *model == "JP24" {
+		audioListener, audioErr := startAudioRingBroker(runtimeServer)
+		if audioErr != nil {
+			log.Printf("Prime Link audio ring broker unavailable: %v", audioErr)
+		} else {
+			defer audioListener.Close()
+		}
+	}
 	if err := reconcileAbandonedMediaJobs(*root, time.Now()); err != nil {
 		log.Printf("import interruption check: %v", err)
 	}

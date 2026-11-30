@@ -2,7 +2,8 @@
 
 A service declaration in a verified schema-v2 catalog permits one native ELF
 binary and a bounded runtime capability. Current capabilities are
-`splash-image`, `media-import`, `capture-meter`, and `deck-telemetry`.
+`splash-image`, `media-import`, `capture-meter`, `deck-telemetry`, and
+`deck-audio`.
 `capture-meter` copies
 the sibling `libprime-analyzer-tap.so` from the verified package into
 `/data/prime-unlimited/lib/` and inserts only that library into the existing
@@ -98,3 +99,16 @@ The Prime Link native service binds `127.0.0.1:8788` and requires this token
 for bounded deck snapshots. The direct peer transport and audio path are
 separate. This capability's source tests and a standalone service smoke test
 on JP24 are not a complete managed-service installation test.
+
+## Prime Link output-ring access
+
+`deck-audio` includes the deck overlay token and IPv4/IPv6 service sockets,
+then adds one narrowly scoped audio permission. The root runtime exposes a
+local Unix socket under `/run/prime-unlimited-mod-services`. A matching
+enabled, catalog-approved, non-quarantined service sends its 256-bit broker
+token and receives one read-only descriptor for the root-owned JP24 playback
+ring via `SCM_RIGHTS`. The broker rejects unsafe ring ownership, permissions,
+size and symlinks. `deck-telemetry` alone cannot request this descriptor.
+No audio device or mixer write permission is added to the dynamic service.
+The broker and client passed isolated JP24 tests; the updated runtime and
+output tap have not been deployed together.

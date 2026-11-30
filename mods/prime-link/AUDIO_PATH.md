@@ -65,3 +65,18 @@ pairs were much quieter or silent. Channels 1/2 are the current local
 program-signal candidate; see `JP24_HARDWARE_TRIAL.md` for levels and the
 remaining listening check. The original Engine launcher was restored after
 each trial.
+
+The draft Modloader now has a local Unix descriptor broker for the output
+ring. It opens the root-owned 0600 ring only for an enabled, catalog-approved,
+non-quarantined `deck-audio` service whose scoped token matches. It sends
+one read-only descriptor with `SCM_RIGHTS`; a dynamic service does not get
+filesystem permission to the ring. The Prime Link Go client maps that
+descriptor and `Source` turns newly written eight-channel frames into
+bounded stereo `AudioFrame` values with explicit channel selection. Broker
+authorization, symlink and world-readable-ring rejection, the descriptor
+client, and frame conversion passed isolated tests on JP24. The new Modloader
+runtime and the playback tap have **not** been installed together. The daemon
+does not yet feed these frames into a continuous network audio session.
+The existing `deck-telemetry` capability cannot obtain audio; a future
+Prime Link audio package must explicitly declare `deck-audio` in its signed
+catalog record.

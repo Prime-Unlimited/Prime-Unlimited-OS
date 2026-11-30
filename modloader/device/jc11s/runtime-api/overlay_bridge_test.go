@@ -47,11 +47,44 @@ func TestDeckTelemetryServiceAllowsIPv6OnlyForItsCapability(t *testing.T) {
 	if err := reconcileServices(root); err != nil {
 		t.Fatal(err)
 	}
+	record, err := loadServiceRecord(root, item.ID)
+	if err != nil || record.Credentials.AudioSocket != "" {
+		t.Fatal("deck-only service received audio broker access")
+	}
 	commands := strings.Join(*calls, "\n")
 	if !strings.Contains(commands, "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX") {
 		t.Fatal("deck service missing IPv6")
 	}
 	if err := validateServiceSpec(&serviceSpec{Binary: item.Service.Binary, SHA256: item.Service.SHA256, Capability: "unrestricted"}); err == nil {
 		t.Fatal("unbounded service capability accepted")
+	}
+}
+
+func TestDeckAudioServiceGetsScopedSocket(t *testing.T) {
+	mockServices(t)
+	root, item := serviceFixture(t)
+	item.Service.Capability = "deck-audio"
+	saveServiceFixture(t, root, item)
+	if err := reconcileServices(root); err != nil {
+		t.Fatal(err)
+	}
+	record, err := loadServiceRecord(root, item.ID)
+	if err != nil || record.Credentials.AudioSocket != audioRingSocketPath() {
+		t.Fatal("deck-audio service missing broker socket")
+	}
+}
+
+func TestDeckAudioOverlayToken(t *testing.T) {
+	s, root, item, record := serviceAPIFixture(t)
+	item.Service = &serviceSpec{Binary: item.Service.Binary, SHA256: item.Service.SHA256, Capability: "deck-audio"}
+	item.Overlay = "ui/DeckTelemetry.qml"
+	saveServiceFixture(t, root, item)
+	s.catalog.Catalog.Mods[0].Service = item.Service
+	r := httptest.NewRequest(http.MethodGet, "/api/v1/overlay-bridge/"+item.ID, nil)
+	r.Header.Set("Authorization", "Bearer "+s.authToken)
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), record.Credentials.BrokerToken) {
+		t.Fatalf("deck-audio overlay token: %d", w.Code)
 	}
 }
