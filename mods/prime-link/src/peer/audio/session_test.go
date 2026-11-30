@@ -1,0 +1,66 @@
+package audio
+
+import (
+	"context"
+	"encoding/binary"
+	"net"
+	"sync"
+	"testing"
+	"time"
+)
+
+type testSource struct {
+	mu    sync.Mutex
+	frame *AudioFrame
+}
+
+func (s *testSource) Next(maxFrames uint32) (*AudioFrame, uint64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f := s.frame
+	s.frame = nil
+	return f, 0, nil
+}
+
+func constantFrame(kind uint8, value int32) *AudioFrame {
+	pcm := make([]byte, 256*StereoFrameBytes)
+	for i := 0; i < len(pcm); i += 4 {
+		binary.LittleEndian.PutUint32(pcm[i:], uint32(value))
+	}
+	return &AudioFrame{Kind: kind, Sequence: 1, PCM: pcm}
+}
+
+func TestContinuousCommonMix(t *testing.T) {
+	host, guest := net.Pipe()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	hostMix, guestMix := new(LatestMix), new(LatestMix)
+	hostDone := make(chan error, 1)
+	guestDone := make(chan error, 1)
+	go func() {
+		hostDone <- RunHostAudio(ctx, host, &testSource{frame: constantFrame(AudioKindLocal, 1000)}, hostMix)
+	}()
+	go func() {
+		guestDone <- RunGuestAudio(ctx, guest, &testSource{frame: constantFrame(AudioKindLocal, 3000)}, guestMix)
+	}()
+	for {
+		frame, _, ready := guestMix.Load()
+		if ready {
+			if frame.Kind != AudioKindCommon || binary.LittleEndian.Uint32(frame.PCM[:4]) != 2000 {
+				t.Fatalf("unexpected common mix: %+v", frame)
+			}
+			break
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal("common mix did not arrive")
+		case <-time.After(time.Millisecond):
+		}
+	}
+	if _, _, ready := hostMix.Load(); !ready {
+		t.Fatal("host did not retain common mix")
+	}
+	cancel()
+	<-hostDone
+	<-guestDone
+}
