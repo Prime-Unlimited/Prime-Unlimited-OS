@@ -19,6 +19,7 @@ func main() {
 	}
 	var credentials struct {
 		BrokerToken string `json:"brokerToken"`
+		AudioSocket string `json:"audioSocket"`
 	}
 	decoder := json.NewDecoder(io.LimitReader(os.Stdin, 32769))
 	if err := decoder.Decode(&credentials); err != nil {
@@ -34,6 +35,9 @@ func main() {
 	controller, err := peer.NewController(bridge)
 	if err != nil {
 		log.Fatal(err)
+	}
+	if credentials.AudioSocket != "" {
+		controller.EnableAudioBroker(credentials.AudioSocket, credentials.BrokerToken)
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/v1/decks", bridge)

@@ -38,6 +38,12 @@ func (m *LatestMix) Load() (AudioFrame, time.Time, bool) {
 	return frame, m.updated, m.ready
 }
 
+func (m *LatestMix) Reset() {
+	m.mu.Lock()
+	m.frame, m.updated, m.ready = AudioFrame{}, time.Time{}, false
+	m.mu.Unlock()
+}
+
 // RunHostAudio mixes each authenticated guest block with fresh local frames.
 // Missing local samples are silence, preventing a stale block from repeating.
 func RunHostAudio(ctx context.Context, conn io.ReadWriteCloser, local FrameSource, mix *LatestMix) error {

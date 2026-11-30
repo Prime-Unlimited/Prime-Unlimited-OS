@@ -10,20 +10,42 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"prime-unlimited/prime-link/peer/audio"
 )
 
 // Controller starts one direct session via authenticated loopback requests.
 // The peer fingerprint must be confirmed out of band before either request.
 type Controller struct {
-	bridge      *LocalBridge
-	identity    tls.Certificate
-	fingerprint string
-	mu          sync.Mutex
-	session     *DirectSession
-	cancel      context.CancelFunc
-	listener    net.Listener
-	phase       string
-	lastError   string
+	bridge        *LocalBridge
+	identity      tls.Certificate
+	fingerprint   string
+	mu            sync.Mutex
+	session       *DirectSession
+	cancel        context.CancelFunc
+	listener      net.Listener
+	audioListener net.Listener
+	audioSource   func() (audio.FrameSource, io.Closer, error)
+	commonMix     audio.LatestMix
+	phase         string
+	lastError     string
+}
+
+// EnableAudioBroker grants this daemon a read-only ring through its scoped
+// Modloader credentials. The ring is attached only when a session starts.
+func (c *Controller) EnableAudioBroker(socket, token string) {
+	c.audioSource = func() (audio.FrameSource, io.Closer, error) {
+		ring, err := audio.AttachOutputRing(socket, token)
+		if err != nil {
+			return nil, nil, err
+		}
+		source, err := audio.NewSource(ring, 0, 1)
+		if err != nil {
+			_ = ring.Close()
+			return nil, nil, err
+		}
+		return source, ring, nil
+	}
 }
 
 func NewController(bridge *LocalBridge) (*Controller, error) {
@@ -84,12 +106,26 @@ func (c *Controller) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"phase": phase, "error": lastError})
 		return
+	case "/v1/audio/status":
+		if r.Method != http.MethodGet {
+			break
+		}
+		frame, updated, ready := c.commonMix.Load()
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(struct {
+			Ready    bool      `json:"ready"`
+			Updated  time.Time `json:"updated"`
+			Sequence uint64    `json:"sequence"`
+			Frames   int       `json:"frames"`
+		}{ready, updated, frame.Sequence, len(frame.PCM) / audio.StereoFrameBytes})
+		return
 	case "/v1/host", "/v1/join":
 		if r.Method != http.MethodPost {
 			break
 		}
 		var input struct {
 			Address         string `json:"address"`
+			AudioAddress    string `json:"audioAddress"`
 			PeerFingerprint string `json:"peerFingerprint"`
 		}
 		decoder := json.NewDecoder(io.LimitReader(r.Body, 513))
@@ -106,7 +142,11 @@ func (c *Controller) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "IP address and port required", http.StatusBadRequest)
 			return
 		}
-		if err := c.start(r.URL.Path == "/v1/host", input.Address, input.PeerFingerprint); err != nil {
+		if input.AudioAddress != "" && (!validLiteralAddress(input.AudioAddress) || input.AudioAddress == input.Address) {
+			http.Error(w, "distinct audio IP address and port required", http.StatusBadRequest)
+			return
+		}
+		if err := c.start(r.URL.Path == "/v1/host", input.Address, input.AudioAddress, input.PeerFingerprint); err != nil {
 			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
@@ -131,23 +171,48 @@ func validLiteralAddress(address string) bool {
 	return net.ParseIP(host) != nil
 }
 
-func (c *Controller) start(host bool, address, pin string) error {
+func (c *Controller) start(host bool, address, audioAddress, pin string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.session != nil {
 		return errors.New("session already active")
 	}
 	var listener net.Listener
+	var audioListener net.Listener
+	var source audio.FrameSource
+	var sourceCloser io.Closer
 	var err error
+	if audioAddress != "" {
+		if c.audioSource == nil {
+			return errors.New("audio capability unavailable")
+		}
+		source, sourceCloser, err = c.audioSource()
+		if err != nil {
+			return err
+		}
+		if host {
+			audioListener, err = ListenDirect(audioAddress, c.identity, pin)
+			if err != nil {
+				_ = sourceCloser.Close()
+				return err
+			}
+		}
+	}
 	if host {
 		listener, err = ListenDirect(address, c.identity, pin)
 		if err != nil {
+			if audioListener != nil {
+				_ = audioListener.Close()
+			}
+			if sourceCloser != nil {
+				_ = sourceCloser.Close()
+			}
 			return err
 		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	session := new(DirectSession)
-	c.session, c.cancel, c.listener = session, cancel, listener
+	c.session, c.cancel, c.listener, c.audioListener = session, cancel, listener, audioListener
 	c.lastError = ""
 	if host {
 		c.phase = "listening"
@@ -155,6 +220,9 @@ func (c *Controller) start(host bool, address, pin string) error {
 		c.phase = "connecting"
 	}
 	go func() {
+		if sourceCloser != nil {
+			defer sourceCloser.Close()
+		}
 		var connection *tls.Conn
 		if host {
 			accepted, acceptErr := listener.Accept()
@@ -181,6 +249,35 @@ func (c *Controller) start(host bool, address, pin string) error {
 			c.phase = "connected"
 		}
 		c.mu.Unlock()
+		if source != nil {
+			go func() {
+				var media *tls.Conn
+				var mediaErr error
+				if host {
+					var accepted net.Conn
+					accepted, mediaErr = audioListener.Accept()
+					if mediaErr == nil {
+						media = accepted.(*tls.Conn)
+					}
+				} else {
+					media, mediaErr = DialDirect(ctx, audioAddress, c.identity, pin)
+				}
+				if mediaErr == nil {
+					mediaErr = media.HandshakeContext(ctx)
+				}
+				if mediaErr == nil {
+					if host {
+						mediaErr = audio.RunHostAudio(ctx, media, source, &c.commonMix)
+					} else {
+						mediaErr = audio.RunGuestAudio(ctx, media, source, &c.commonMix)
+					}
+				}
+				if media != nil {
+					_ = media.Close()
+				}
+				c.finishSession(session, mediaErr)
+			}()
+		}
 		c.finishSession(session, session.Run(ctx, connection, c.bridge.Updates()))
 	}()
 	return nil
@@ -210,7 +307,11 @@ func (c *Controller) stopLocked() {
 	if c.listener != nil {
 		_ = c.listener.Close()
 	}
-	c.session, c.cancel, c.listener = nil, nil, nil
+	if c.audioListener != nil {
+		_ = c.audioListener.Close()
+	}
+	c.commonMix.Reset()
+	c.session, c.cancel, c.listener, c.audioListener = nil, nil, nil, nil
 	c.phase = "idle"
 	c.lastError = ""
 }

@@ -70,4 +70,14 @@ The draft Modloader adds a scoped Unix descriptor broker for the root-owned
 playback ring. `src/peer/audio/fd.go` and `source.go` attach to that ring and
 convert new eight-channel blocks into bounded stereo transport frames. This
 runtime change passed isolated JP24 tests but is not deployed with the tap;
-`prime-linkd` does not yet run a continuous audio send/receive loop.
+When a managed `deck-audio` service receives `audioSocket`, `prime-linkd`
+can attach the scoped read-only output ring and run a continuous common-mix
+loop. Both `/v1/host` and `/v1/join` must then include a distinct literal-IP
+`audioAddress` with its own reachable TCP port alongside `address`. Both TLS
+connections use the same ephemeral identities and exact peer certificate pins.
+`GET /v1/audio/status` reports whether a recent common block exists, its
+sequence and frame count, without exposing PCM over loopback HTTP. This path
+currently selects JP24 channels 1/2, which hardware measurement identified as
+the strongest program-signal candidate. It does not yet feed the mix to the
+device's output or a public stream, and has no jitter buffer, codec or NAT
+traversal. The existing `deck-telemetry` package has no audio capability.
