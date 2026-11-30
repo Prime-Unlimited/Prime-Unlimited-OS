@@ -1,5 +1,19 @@
 # Prime Link audio path: verified constraints and next implementation gate
 
+## Remote output mix prototype (2026-11-30)
+
+`src/audio/output_mix.c` now provides a bounded, allocation-free S32 mixer
+for a copied eight-channel playback block. It adds stereo remote samples only
+to an explicit output pair, clamps overflow, and leaves the Engine-owned input
+buffer intact. Local AddressSanitizer/UndefinedBehaviorSanitizer checks and an
+isolated JP24 ARM64 run with synthetic samples passed. The test binary was
+removed from `/tmp` after the run. This function is not yet called from the
+ALSA hook and no remote samples have been fed to a physical output.
+
+The next step needs a bounded service-to-hook sample queue and a fail-closed
+enable switch. Capture must continue to copy only the original local block
+after playback, so the remote contribution cannot loop back to the peer.
+
 Read-only inspection of the running Prime 4 G2 (JP24, 2026-11-30) found one
 JP24 ALSA card with an active playback PCM configured as interleaved S32_LE,
 8 channels, 44,100 frames/s, period 256, buffer 512. Its active capture PCM
