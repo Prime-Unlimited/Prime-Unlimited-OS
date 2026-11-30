@@ -37,8 +37,9 @@ The C writer exposes a generation guard so a reader cannot accept a frame
 block copied during a concurrent wrap. The device test cross-compiles the Go
 reader and verifies its ABI against the C tap's fake-ALSA output on JP24.
 The service still needs a trusted descriptor handoff; after that it must
-identify which of the eight output channels carry the master signal, encode
-a stereo stream, and send it on a dedicated encrypted media transport.
+identify which of the eight output channels carry the master signal and send
+stereo PCM on the dedicated encrypted media transport. Encoding for TikTok or
+YouTube belongs to the external streaming application, if one is used.
 
 `src/peer/audio/pcm.go` can select any two of the eight raw S32_LE playback
 channels without assuming the master pair. It also mixes equal-sized stereo
