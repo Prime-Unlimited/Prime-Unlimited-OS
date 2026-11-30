@@ -49,8 +49,12 @@ def main():
                            cwd=PEER, check=True, timeout=90,
                            env=dict(os.environ, GOOS="linux", GOARCH="arm64", CGO_ENABLED="0",
                                     GOCACHE=str(output / "go-cache")))
+            subprocess.run(["go", "build", "-o", str(output / "ringmeter"), "./cmd/ringmeter"],
+                           cwd=PEER, check=True, timeout=90,
+                           env=dict(os.environ, GOOS="linux", GOARCH="arm64", CGO_ENABLED="0",
+                                    GOCACHE=str(output / "go-cache")))
             ssh("umask 077; mkdir " + remote_dir)
-            for binary in [recipe[0] for recipe in recipes] + ["output-ring-test"]:
+            for binary in [recipe[0] for recipe in recipes] + ["output-ring-test", "ringmeter"]:
                 ssh("cat > " + remote_dir + "/" + binary + "; chmod 700 " +
                     remote_dir + "/" + binary, (output / binary).read_bytes())
             result = ssh("PRIME_LINK_TAP_TEST=1 PRIME_LINK_TAP_SHM=" + shm_name +
@@ -58,8 +62,10 @@ def main():
                          " LD_PRELOAD=" + remote_dir + "/libprime-link-output.so " +
                          remote_dir + "/output-tap-test")
             print(result.strip())
+            result = ssh(remote_dir + "/ringmeter -path /dev/shm/" + shm_name[1:] + " -duration 100ms")
+            print("ringmeter:", result.strip())
             result = ssh("PRIME_LINK_TAP_DEVICE_SHM=/dev/shm/" + shm_name[1:] +
-                         " " + remote_dir + "/output-ring-test -test.run '^TestDeviceOutputTapFixture$' -test.v")
+                         " " + remote_dir + "/output-ring-test -test.v")
             print(result.strip())
     finally:
         ssh("rm -rf " + remote_dir + "; rm -f /dev/shm/" + shm_name[1:])

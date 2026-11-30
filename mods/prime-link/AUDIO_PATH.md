@@ -40,6 +40,13 @@ The service still needs a trusted descriptor handoff; after that it must
 identify which of the eight output channels carry the master signal, encode
 a stereo stream, and send it on a dedicated encrypted media transport.
 
+`src/peer/audio/pcm.go` can select any two of the eight raw S32_LE playback
+channels without assuming the master pair. It also mixes equal-sized stereo
+blocks using bounded Q15 gains and saturates on overflow. The lab-only
+`cmd/ringmeter` reports RMS and peak for all eight channels, plus ring
+overruns. The fake-ALSA JP24 run verified its output and the channel/mixer
+tests. These operations are not yet connected to a live stream or playback.
+
 Before claiming a common stream, a reversible device test must establish the
 eight-channel map and verify that the tapped pair follows the actual master
 output and crossfader. The receiver also needs a proven route into an Engine

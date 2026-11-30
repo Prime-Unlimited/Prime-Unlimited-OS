@@ -54,3 +54,6 @@ The passive output-tap prototype and its fake-ALSA hardware test live under
 `src/audio` and `scripts/test_output_tap_device.py`. The read-only ring reader
 is in `src/peer/audio`; the hardware test verifies C-to-Go frame transfer.
 The output tap is not installed by the current package.
+`src/peer/audio` also contains an explicit channel selector and saturating
+stereo mixer. `cmd/ringmeter` is a lab-only channel meter for a later live
+master-output mapping test.

@@ -184,3 +184,12 @@ object through the read-only ring API and verified both frame samples and
 sequence values. The test passed on JP24 and removed the files and ring. This
 checks the producer/reader memory layout, not live Engine playback, a master
 channel map, or network audio.
+
+## Channel and mixer preparation — 2026-11-30
+
+A configurable eight-channel-to-stereo selector, saturating stereo mixer, and
+eight-channel RMS/peak meter were cross-compiled and tested on JP24 against
+the fake-ALSA ring. The device test reported two expected frames, no overrun,
+and nonzero levels on all eight synthetic channels. It still cannot identify
+the master pair; that requires a short controlled test with Engine playback
+and fader changes. No Engine restart or launcher modification occurred here.
