@@ -2,8 +2,9 @@
 
 `src/ui/DeckTelemetry.qml` is a read-only overlay prototype for the JP24
 Engine QML context. It displays active deck title, artist, BPM, raw position
-and play state, and holds a bounded snapshot with length for a future local
-Prime Link service. It does not send data, control decks or touch audio.
+and play state, and sends bounded local snapshots to the managed bridge when
+the scoped token is available. It polls the bridge for the other peer's deck
+data and displays it separately. It does not control decks or touch audio.
 
 Property names were observed in the JP24 Engine binary and
 `/GUI/Decks/ActiveDecks` in the saved `EmbeddedMain.qml`. A reversible JP24
@@ -17,7 +18,7 @@ include a statically linked ARM64 `prime-linkd` local bridge service and require
 Go for cross compilation. JC11S packages remain overlay-only and unverified.
 Build with
 `python3 scripts/package.py --target jp24 --output dist`, then run
-`python3 scripts/validate_package.py dist/prime-link-v0.1.0-dev.3-jp24.zip --target jp24`.
+`python3 scripts/validate_package.py dist/prime-link-v0.1.0-dev.4-jp24.zip --target jp24`.
 No signed catalog record or device installation is included.
 The observed JP24 prerequisites and the remaining reversible device-test gate
 are recorded in `JP24_HARDWARE_TRIAL.md`.

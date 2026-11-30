@@ -135,3 +135,15 @@ OverlayHost changes passed isolated ARM64 Linux tests on the device and local
 QML contract tests. The combined runtime/host/Dev.3 package has not been
 deployed as an enabled managed mod. No peer-to-peer or audio hardware path was
 exercised.
+
+## Dev.4 package — 2026-11-30
+
+The JP24 Dev.4 ZIP contains the direct TLS session API and an overlay section
+for remote deck snapshots. It passed the package validator (2,628,989 bytes,
+SHA-256 `d98d201b0c43b680489d2bf307baccd5a011b968bf0d4179aa25d9ad374c287d`).
+The JC11S Dev.4 ZIP is overlay-only and also passed validation (2,547 bytes,
+SHA-256 `d0a08cf7064349f298b13200fd800530114d6ac36e9879549051ce5b32d976cf`).
+Two local instances exchanged deck snapshots through a mutually pinned TLS
+connection; Go tests with the race detector and `go vet` passed. The remote
+overlay section and peer session have not been observed on JP24. A second
+device, pairing UI, NAT traversal, and audio are still absent.

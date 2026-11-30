@@ -8,6 +8,14 @@ Item {
     property string status: "Deck data unavailable"
     property string bridgeToken: ""
     property bool bridgeBusy: false
+    property var remoteSnapshots: []
+    property string remoteStatus: "Remote peer disconnected"
+    property bool remoteBusy: false
+
+    onBridgeTokenChanged: {
+        remoteSnapshots = []
+        remoteStatus = "Remote peer disconnected"
+    }
 
     function value(path, field, fallback) {
         try {
@@ -60,6 +68,47 @@ Item {
         request.send(JSON.stringify({decks: bounded}))
     }
 
+    function readRemote() {
+        if (remoteBusy || !/^[0-9a-f]{64}$/.test(bridgeToken)) return
+        var token = bridgeToken
+        var request = new XMLHttpRequest()
+        remoteBusy = true
+        request.timeout = 1000
+        request.onreadystatechange = function() {
+            if (request.readyState !== XMLHttpRequest.DONE) return
+            remoteBusy = false
+            if (token !== bridgeToken) return
+            if (request.status !== 200) {
+                remoteSnapshots = []
+                remoteStatus = "Remote peer disconnected"
+                return
+            }
+            try {
+                var reply = JSON.parse(request.responseText)
+                var age = Date.now() - Date.parse(reply.updated)
+                if (!reply.status || reply.status.version !== 1 ||
+                        reply.status.type !== "deck_status" ||
+                        !Array.isArray(reply.status.decks) ||
+                        reply.status.decks.length > 4 ||
+                        !reply.updated || !isFinite(age) || age < 0 || age > 3000) {
+                    remoteSnapshots = []
+                    remoteStatus = "Remote deck data stale"
+                    return
+                }
+                remoteSnapshots = reply.status.decks
+                remoteStatus = "Remote deck status"
+            } catch (e) {
+                remoteSnapshots = []
+                remoteStatus = "Remote deck data unavailable"
+            }
+        }
+        request.onerror = function() { remoteBusy = false }
+        request.ontimeout = function() { remoteBusy = false }
+        request.open("GET", "http://127.0.0.1:8788/v1/remote")
+        request.setRequestHeader("Authorization", "Bearer " + token)
+        request.send()
+    }
+
     function refresh() {
         var active = []
         try {
@@ -94,9 +143,17 @@ Item {
         onTriggered: root.refresh()
     }
 
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.visible && (typeof planckQuickView === "undefined" || planckQuickView.isMainScreen)
+        triggeredOnStart: true
+        onTriggered: root.readRemote()
+    }
+
     Rectangle {
         width: 300
-        height: Math.min(220, 38 + column.implicitHeight)
+        height: Math.min(360, 38 + column.implicitHeight)
         x: Math.max(0, root.width - width - 8)
         y: 8
         radius: 6
@@ -110,6 +167,25 @@ Item {
             Text { text: root.status; color: "#f2f4f5"; font.bold: true }
             Repeater {
                 model: root.snapshots
+                delegate: Column {
+                    width: column.width
+                    Text {
+                        width: parent.width
+                        color: "#cbd6e3"
+                        elide: Text.ElideRight
+                        text: "Deck " + modelData.deck + ": " + (modelData.artist || "?") + " — " + (modelData.title || "?")
+                    }
+                    Text {
+                        color: "#9db0c5"
+                        text: "BPM " + root.displayNumber(modelData.bpm)
+                            + "   Position " + root.displayNumber(modelData.position)
+                            + "   State " + (modelData.playState === null ? "?" : String(modelData.playState))
+                    }
+                }
+            }
+            Text { text: root.remoteStatus; color: "#f2f4f5"; font.bold: true }
+            Repeater {
+                model: root.remoteSnapshots
                 delegate: Column {
                     width: column.width
                     Text {
