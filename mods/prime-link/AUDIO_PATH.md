@@ -30,9 +30,15 @@ runs the test on JP24 from `/tmp`, then removes all test files and shared
 memory. The test covers pass-through, a partial write, a failed write, a
 rejected six-channel format, and an unchanged source buffer. It passed on
 2026-11-30. The hook has **not** been inserted into the running Engine or
-shipped in the Prime Link package. A separate service must still read the
-ring, identify which of the eight output channels carry the master signal,
-encode a stereo stream, and send it on a dedicated encrypted media transport.
+shipped in the Prime Link package. `src/peer/audio` now contains a read-only
+Go ring reader that accepts a broker-supplied descriptor, copies bounded
+frame blocks, reports overwritten frames, and rejects an unstable write.
+The C writer exposes a generation guard so a reader cannot accept a frame
+block copied during a concurrent wrap. The device test cross-compiles the Go
+reader and verifies its ABI against the C tap's fake-ALSA output on JP24.
+The service still needs a trusted descriptor handoff; after that it must
+identify which of the eight output channels carry the master signal, encode
+a stereo stream, and send it on a dedicated encrypted media transport.
 
 Before claiming a common stream, a reversible device test must establish the
 eight-channel map and verify that the tapped pair follows the actual master

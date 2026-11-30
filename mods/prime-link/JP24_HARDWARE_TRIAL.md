@@ -175,3 +175,12 @@ the source buffer was unchanged. The test left Engine and Modloader untouched
 and removed its temporary files and shared-memory object. It does not prove
 which JP24 output channels carry the master signal or that Engine can safely
 load the hook. The output tap is not part of the installable ZIP.
+
+## C-to-Go output ring check — 2026-11-30
+
+The fake-ALSA test now leaves two successful frames in the private output
+ring. A separately compiled ARM64 Go test mapped that same shared-memory
+object through the read-only ring API and verified both frame samples and
+sequence values. The test passed on JP24 and removed the files and ring. This
+checks the producer/reader memory layout, not live Engine playback, a master
+channel map, or network audio.

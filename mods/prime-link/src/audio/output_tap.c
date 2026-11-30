@@ -107,6 +107,7 @@ snd_pcm_sframes_t snd_pcm_writei(snd_pcm_t *pcm, const void *buffer, snd_pcm_ufr
         return written;
     }
     count = (uint32_t)written;
+    atomic_fetch_add_explicit(&ring->write_guard, 1, memory_order_acq_rel);
     seq = atomic_load_explicit(&ring->write_seq, memory_order_relaxed);
     offset = (uint32_t)(seq & (PRIME_LINK_OUTPUT_FRAMES - 1u));
     first = PRIME_LINK_OUTPUT_FRAMES - offset;
@@ -120,6 +121,7 @@ snd_pcm_sframes_t snd_pcm_writei(snd_pcm_t *pcm, const void *buffer, snd_pcm_ufr
                (size_t)(count - first) * PRIME_LINK_OUTPUT_FRAME_BYTES);
     }
     atomic_store_explicit(&ring->write_seq, seq + count, memory_order_release);
+    atomic_fetch_add_explicit(&ring->write_guard, 1, memory_order_release);
     atomic_flag_clear_explicit(&writing, memory_order_release);
     return written;
 }

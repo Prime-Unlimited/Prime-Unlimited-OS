@@ -51,5 +51,6 @@ has not been deployed as a managed mod. NAT traversal, relay fallback, audio
 capture, common audio stream and mixer input remain separate integration work.
 `AUDIO_PATH.md` records the observed JP24 playback profile and audio gate.
 The passive output-tap prototype and its fake-ALSA hardware test live under
-`src/audio` and `scripts/test_output_tap_device.py`; neither is installed by
-the current package.
+`src/audio` and `scripts/test_output_tap_device.py`. The read-only ring reader
+is in `src/peer/audio`; the hardware test verifies C-to-Go frame transfer.
+The output tap is not installed by the current package.

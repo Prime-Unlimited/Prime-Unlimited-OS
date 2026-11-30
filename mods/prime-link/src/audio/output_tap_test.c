@@ -49,6 +49,7 @@ int main(void) {
     if (snd_pcm_writei(pcm, data, 4) != 2) return fail("partial write result");
     if (atomic_load(&header->write_seq) != 2 || memcmp(captured, data, 2 * 8 * sizeof(int32_t)) != 0)
         return fail("partial capture");
+    if (atomic_load(&header->write_guard) != 2) return fail("unstable write guard");
     if (memcmp(data, original, sizeof data) != 0) return fail("Engine buffer changed");
     fake_write_limit = -32;
     if (snd_pcm_writei(pcm, data, 4) != -32 || atomic_load(&header->write_seq) != 2)

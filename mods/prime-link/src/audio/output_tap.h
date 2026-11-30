@@ -20,7 +20,8 @@ struct prime_link_output_header {
     uint32_t reserved0;
     _Atomic uint64_t write_seq;
     _Atomic uint64_t drops;
-    uint8_t reserved[24];
+    _Atomic uint64_t write_guard;
+    uint8_t reserved[16];
 };
 
 _Static_assert(sizeof(struct prime_link_output_header) == 64, "output ring header");
