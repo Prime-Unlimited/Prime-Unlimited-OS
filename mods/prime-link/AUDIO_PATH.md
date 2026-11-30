@@ -14,11 +14,23 @@ playback signal needed for a shared DJ stream. The runtime's format guard is
 currently tied to the JC11S profile, so its capture implementation cannot be
 assumed to work on JP24.
 
-The next safe audio prototype is a passive playback tap after the real
-`snd_pcm_writei` call. It must check the JP24 PCM format and frame count,
-copy only successful output frames into a bounded nonblocking ring, and leave
-the original write result untouched. Nothing in the audio callback may wait
-for a network peer, encoder, lock, or disk. A separate service can read the
+`src/audio/output_tap.c` is now an isolated passive playback prototype. It
+checks the JP24 PCM format when ALSA parameters are configured. After the
+real `snd_pcm_writei`, it copies only successfully written frames into a
+bounded shared-memory ring and returns the original write result. The copy
+path uses no network, encoder, lock, or disk call; a concurrent write is
+dropped rather than waiting. It requires an explicit shared-memory name and
+loads only in Engine, apart from its opt-in fake-ALSA test mode. The ring is
+root-only. A managed service with `DynamicUser=yes` therefore cannot yet
+attach to it; the runtime needs a controlled descriptor handoff or equivalent
+capability before a stream reader can be deployed.
+
+`scripts/test_output_tap_device.py` cross-compiles the library and fake ALSA,
+runs the test on JP24 from `/tmp`, then removes all test files and shared
+memory. The test covers pass-through, a partial write, a failed write, a
+rejected six-channel format, and an unchanged source buffer. It passed on
+2026-11-30. The hook has **not** been inserted into the running Engine or
+shipped in the Prime Link package. A separate service must still read the
 ring, identify which of the eight output channels carry the master signal,
 encode a stereo stream, and send it on a dedicated encrypted media transport.
 

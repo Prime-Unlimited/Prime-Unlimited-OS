@@ -50,3 +50,6 @@ updated daemon was exercised temporarily on JP24 with fake deck data, but
 has not been deployed as a managed mod. NAT traversal, relay fallback, audio
 capture, common audio stream and mixer input remain separate integration work.
 `AUDIO_PATH.md` records the observed JP24 playback profile and audio gate.
+The passive output-tap prototype and its fake-ALSA hardware test live under
+`src/audio` and `scripts/test_output_tap_device.py`; neither is installed by
+the current package.

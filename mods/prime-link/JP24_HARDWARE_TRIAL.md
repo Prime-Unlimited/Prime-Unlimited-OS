@@ -164,3 +164,14 @@ S32_LE/44.1 kHz playback PCM and a six-channel capture PCM. Engine currently
 preloads only the UI hook. The existing runtime source copies capture reads,
 while playback writes pass through, so no master-output audio stream is
 available to Prime Link yet. See `AUDIO_PATH.md`.
+
+## Passive output tap test — 2026-11-30
+
+An ARM64 passive `snd_pcm_writei` tap was cross-compiled and tested on JP24
+against a fake ALSA library from `/tmp`. The test confirmed that only
+successful playback frames enter its bounded ring; partial writes and failed
+writes preserved their return values, a six-channel profile was rejected, and
+the source buffer was unchanged. The test left Engine and Modloader untouched
+and removed its temporary files and shared-memory object. It does not prove
+which JP24 output channels carry the master signal or that Engine can safely
+load the hook. The output tap is not part of the installable ZIP.
