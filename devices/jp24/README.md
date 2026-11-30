@@ -1,5 +1,10 @@
 # Prime 4 G2 (JP24)
 
+For the implementation and hardware acceptance work required to migrate an
+existing Prime Unlimited OS 0.0.1 installation to the current signed runtime,
+OS and Modloader releases, see
+[`docs/JP24_CURRENT_STATE_HANDOFF.md`](../../docs/JP24_CURRENT_STATE_HANDOFF.md).
+
 Status: Root SSH access works fully automatically on real hardware - flash,
 reboot, SSH in, no manual intervention. Confirmed end to end through the GUI
 installer itself, including the authenticated connection test built into
