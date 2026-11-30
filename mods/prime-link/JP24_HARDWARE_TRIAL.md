@@ -229,3 +229,12 @@ signal is before or after the master level control.
 The original launcher SHA-256 and shared inode were verified again after the
 manual stop. Engine was active; the tap, trial directory, ring, and restore
 timer were absent. No Prime Link audio hook remains installed.
+
+## Synthetic common audio over TLS — 2026-11-30
+
+An isolated ARM64 loopback test on JP24 sent a 256-frame synthetic stereo
+block through the mutually pinned TLS transport. The host mixed it with a
+local synthetic block and the guest received the expected common samples.
+The test binary was removed. Engine and the audio hardware were not changed.
+This verifies frame parsing and the mix path on the device architecture; it
+is not a live audio stream. See `AUDIO_TRANSPORT.md`.

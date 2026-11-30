@@ -57,6 +57,11 @@ The output tap is not installed by the current package.
 `src/peer/audio` also contains an explicit channel selector and saturating
 stereo mixer. `cmd/ringmeter` is a lab-only channel meter for a later live
 master-output mapping test.
-`LIVE_OUTPUT_TRIAL.md` records the reviewed, reversible JP24 live-test path;
-its read-only preflight passed, while the Engine-restarting trial remains to
-be run with the device free.
+`LIVE_OUTPUT_TRIAL.md` records the reversible JP24 live-test path and the
+completed, restored channel measurements. Output channels 1/2 are the leading
+local program-signal candidate.
+
+`src/peer/audio/frame.go` now carries bounded stereo PCM over a separately
+pinned TLS connection. The synthetic host/guest common-mix test passed on
+JP24. `AUDIO_TRANSPORT.md` lists the wire format and the remaining media
+integration work.
