@@ -38,3 +38,11 @@ SHA-256 certificate fingerprint exchanged during a separate authenticated
 pairing step. Local tests exercise IPv4 and IPv6 loopback and reject a wrong
 server pin. Direct TCP still requires a reachable address; NAT traversal,
 signaling and relay fallback are not implemented.
+
+`LocalBridge` is the intended adapter between QML and the peer transport. It
+accepts `{"decks":[...]}` on a loopback-only HTTP handler when the request
+carries a distinct 256-bit scoped token. The bridge generates a random session
+epoch and monotonic sequence numbers; QML cannot choose these fields. The
+trusted Modloader must provision the scoped token and service lifecycle before
+this handler can be enabled on hardware. It must never expose the Modloader's
+root mutation token to package QML.

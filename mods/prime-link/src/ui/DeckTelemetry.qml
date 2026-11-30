@@ -6,6 +6,8 @@ Item {
     anchors.fill: parent
     property var snapshots: []
     property string status: "Deck data unavailable"
+    property string bridgeToken: ""
+    property bool bridgeBusy: false
 
     function value(path, field, fallback) {
         try {
@@ -27,6 +29,35 @@ Item {
 
     function displayNumber(n) {
         return n === null ? "?" : Number(n).toFixed(1)
+    }
+
+    function sendSnapshot(decks) {
+        if (bridgeBusy || !/^[0-9a-f]{64}$/.test(bridgeToken)) return
+        var bounded = []
+        for (var i = 0; i < decks.length && i < 4; ++i) {
+            var d = decks[i]
+            bounded.push({
+                deck: d.deck,
+                title: String(d.title || "").slice(0, 96),
+                artist: String(d.artist || "").slice(0, 96),
+                bpm: d.bpm,
+                position: d.position,
+                length: d.length,
+                playState: d.playState === null ? null : String(d.playState)
+            })
+        }
+        var request = new XMLHttpRequest()
+        bridgeBusy = true
+        request.timeout = 1000
+        request.onreadystatechange = function() {
+            if (request.readyState === XMLHttpRequest.DONE) bridgeBusy = false
+        }
+        request.onerror = function() { bridgeBusy = false }
+        request.ontimeout = function() { bridgeBusy = false }
+        request.open("POST", "http://127.0.0.1:8788/v1/decks")
+        request.setRequestHeader("Content-Type", "application/json")
+        request.setRequestHeader("Authorization", "Bearer " + bridgeToken)
+        request.send(JSON.stringify({decks: bounded}))
     }
 
     function refresh() {
@@ -52,6 +83,7 @@ Item {
         }
         snapshots = next
         status = next.length ? "Local deck status" : "No active deck data"
+        sendSnapshot(next)
     }
 
     Timer {
