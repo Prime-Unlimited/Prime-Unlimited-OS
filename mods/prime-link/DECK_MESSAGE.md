@@ -31,3 +31,10 @@ trailing JSON. Null numeric/state values mean unavailable. Position/length
 units and Engine play-state values remain unverified. This schema carries no
 remote-control command. Media transport and authorization require separate
 protocols.
+
+The direct transport in `src/peer/transport.go` sends this JSON as a
+two-byte-length-prefixed frame over mutual TLS 1.3. Both peers pin the exact
+SHA-256 certificate fingerprint exchanged during a separate authenticated
+pairing step. Local tests exercise IPv4 and IPv6 loopback and reject a wrong
+server pin. Direct TCP still requires a reachable address; NAT traversal,
+signaling and relay fallback are not implemented.

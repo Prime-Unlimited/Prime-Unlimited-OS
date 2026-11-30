@@ -105,3 +105,16 @@ Cleanup disabled and uninstalled Prime Link, restarted the original API start
 script, and verified the unchanged original catalog hash, active Engine/API,
 installed USB Copy, absent Prime Link, and `{"safeMode":false,"mods":{}}`
 safety state. The original JP24 UI hook remained installed during this trial.
+
+## Photo evidence — 2026-11-24
+
+The owner supplied a display photo during a three-minute repeat trial. The
+Prime Link panel showed two active deck rows. Deck 1 displayed BPM `121.8`,
+position `0.0`, play state `false`; Deck 2 displayed BPM `117.4`, position
+`0.0`, play state `false`. Title and artist were `?` on both decks. This
+confirms numeric BPM translation and visible deck enumeration on JP24. The
+photo does not establish whether tracks were loaded, nor whether title/artist
+paths or translator fields are correct. The repeat trial used the same signed
+catalog and normal transient API unit name, then disabled and uninstalled
+Prime Link. Original API and Engine were active and safety state was unchanged
+after cleanup.

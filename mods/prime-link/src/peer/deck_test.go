@@ -6,12 +6,18 @@ const valid = `{"version":1,"type":"deck_status","sessionEpoch":"Abcdefgh1234567
 
 func TestDecodeAndSequence(t *testing.T) {
 	s, err := DecodeDeckStatus([]byte(valid))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	var gate SequenceGate
 	gate.Reset(s.SessionEpoch)
-	if !gate.Accept(s) || gate.Accept(s) { t.Fatal("sequence gate accepted repeat or rejected first message") }
+	if !gate.Accept(s) || gate.Accept(s) {
+		t.Fatal("sequence gate accepted repeat or rejected first message")
+	}
 	gate.Reset("OtherSession123456")
-	if gate.Accept(s) { t.Fatal("sequence gate accepted stale epoch") }
+	if gate.Accept(s) {
+		t.Fatal("sequence gate accepted stale epoch")
+	}
 }
 
 func TestRejectMalformed(t *testing.T) {
@@ -22,6 +28,8 @@ func TestRejectMalformed(t *testing.T) {
 		`{"version":1,"type":"deck_status","sessionEpoch":"Abcdefgh12345678","sequence":1,"decks":[{"deck":5}]}`,
 	}
 	for _, input := range cases {
-		if _, err := DecodeDeckStatus([]byte(input)); err == nil { t.Fatalf("accepted malformed message: %s", input) }
+		if _, err := DecodeDeckStatus([]byte(input)); err == nil {
+			t.Fatalf("accepted malformed message: %s", input)
+		}
 	}
 }

@@ -20,7 +20,9 @@ The observed JP24 prerequisites and the remaining reversible device-test gate
 are recorded in `JP24_HARDWARE_TRIAL.md`.
 
 `src/peer` contains the first transport-independent deck-status decoder and
-sequence gate. Run `go test ./...` from that directory. It validates untrusted
-peer messages but is not wired to the overlay or a network socket yet; peer
-authentication, NAT traversal, audio capture and mixer input remain separate
-integration work.
+sequence gate, plus a direct mutual-TLS TCP transport for reachable IPv4/IPv6
+addresses. Run `go test ./...` from that directory. Both peers pin each
+other's ephemeral certificate fingerprints; a separately authenticated pairing
+channel must exchange those pins. This is not yet wired to the overlay or a
+device service. NAT traversal, relay fallback, audio capture and mixer input
+remain separate integration work.
