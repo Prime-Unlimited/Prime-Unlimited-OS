@@ -31,3 +31,18 @@ any Engine hook injects remote samples.
 would place them directly on an output pair. It does not provide Deck 4
 fader, EQ, or cue control and is not the intended final route for interactive
 DJ mixing.
+
+## Prepared JP24 capture-channel test
+
+`src/audio/input_tap.c` is a passive six-channel S32_LE, 44.1 kHz ALSA
+capture observer. It copies only successfully read frames after `snd_pcm_readi`
+and leaves Engine's input buffer and return value unchanged. The separate
+`input_meter` reports six per-channel RMS/peak levels without saving audio.
+The fake-ALSA ARM64 test passed on JP24 without touching Engine.
+
+`scripts/live_input_trial.py` has a read-only `check`, then a supervised
+one-shot `start`, `measure`, and `stop` sequence. Its launcher hash and hard
+link preflight passed. `start` restarts Engine and arms an automatic
+180-second restore timer; it must run only while the unit is free. The test
+can compare capture channel levels while a known Line-In source or Deck 4
+source selection changes. No live capture trial has run yet.
