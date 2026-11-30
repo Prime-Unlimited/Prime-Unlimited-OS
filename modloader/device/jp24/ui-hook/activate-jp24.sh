@@ -47,9 +47,9 @@ fi
 # Keep a systemd environment drop-in as a second path for later service
 # starts - this is exactly the drop-in we placed by hand over SSH during
 # manual testing, now written automatically every boot instead.
-if [ -x "$PU/lib/libprime-ui-hook.so" ]; then
+if [ -s "$PU/lib/libprime-runtime.so.1" ] && [ -s "$PU/lib/libprime-ui-hook.so" ]; then
     mkdir -p /run/systemd/system/engine.service.d
-    printf "[Service]\nEnvironment=LD_PRELOAD=%s/lib/libprime-ui-hook.so\n" "$PU" \
+    printf "[Service]\nEnvironment=LD_PRELOAD=%s/lib/libprime-runtime.so.1:%s/lib/libprime-ui-hook.so\n" "$PU" "$PU" \
         > /run/systemd/system/engine.service.d/99-prime-ui.conf
     systemctl daemon-reload || true
     printf "ui-hook(jp24): drop-in written and daemon reloaded\n" >>"$LOG"
@@ -86,5 +86,31 @@ if [ -x "$PU/bin/modloader-updater-start.sh" ] && [ -x "$PU/bin/prime-unlimited-
             --property=Restart=on-failure --property=RestartSec=2s \
             "$PU/bin/modloader-updater-start.sh" || true
         printf "modloader(jp24): independent updater start requested\n" >>"$LOG"
+    fi
+fi
+
+if [ -x "$PU/bin/prime-os-updater-start.sh" ] && [ -x "$PU/bin/prime-os-updater" ]; then
+    if ! systemctl is-active --quiet prime-unlimited-os-updater.service; then
+        systemd-run --quiet --unit=prime-unlimited-os-updater \
+            --property=Restart=on-failure --property=RestartSec=2s \
+            "$PU/bin/prime-os-updater-start.sh" || true
+        printf "os-updater(jp24): start requested\n" >>"$LOG"
+    fi
+fi
+
+# The OS updater switches this one-byte pointer atomically. Starting the
+# selected broker is independent of Engine and remains idempotent on every
+# invocation of the JP24 activation hook.
+SLOT=$(cat "$PU/os/current" 2>/dev/null || true)
+case "$SLOT" in
+    a|b) ;;
+    *) SLOT="" ;;
+esac
+if [ -n "$SLOT" ] && [ -x "$PU/os/slots/$SLOT/bin/prime-runtime-broker" ]; then
+    if ! systemctl is-active --quiet prime-unlimited-runtime-broker.service; then
+        systemd-run --quiet --unit=prime-unlimited-runtime-broker \
+            --property=Restart=on-failure --property=RestartSec=2s \
+            "$PU/os/slots/$SLOT/bin/prime-runtime-broker" || true
+        printf "runtime(jp24): broker start requested from slot %s\n" "$SLOT" >>"$LOG"
     fi
 fi

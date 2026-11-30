@@ -76,19 +76,26 @@ oder pauschal ersetzen.
 Der Quellstand darf nicht blind vom JC11S übernommen werden. Insbesondere
 folgende Punkte sind auf dem JP24 zu prüfen beziehungsweise zu implementieren:
 
-1. `modloader/device/jp24/ui-hook/activate-jp24.sh` startet im aktuellen
-   Quellstand Modloader-API und Modloader-Updater, aber nicht den OS-Updater
-   und nicht den Broker aus dem aktiven OS-Slot. Die persistente JP24-
-   Aktivierung muss diese beiden Dienste idempotent und mit
-   `Restart=on-failure` starten.
+Der aktuelle Branch bereitet diese Migration bereits vor: Der JP24-Installer
+provisioniert die zentrale AArch64-Runtime, den JP24-OS-Updater, dessen
+öffentlichen Trust-Key und Startskript. `activate-jp24.sh` startet OS-Updater
+und Broker aus dem aktiven Slot persistent; beide Engine-Wrapper laden die
+zentrale Runtime genau einmal vor dem UI-Hook. Diese Änderungen sind lokal
+automatisiert getestet, aber noch nicht auf dem betroffenen JP24 abgenommen.
+
+1. Prüfen, dass das aktualisierte
+   `modloader/device/jp24/ui-hook/activate-jp24.sh` auf dem Gerät installiert
+   ist und OS-Updater sowie Broker aus dem aktiven Slot idempotent mit
+   `Restart=on-failure` startet.
 2. Die alte JP24-Installation kann keinen OS-Updater auf Port 8100 enthalten.
    Falls er fehlt, muss ein reproduzierbares, JP24-spezifisches und
    verifiziertes Bootstrap-/Migrationsartefakt bereitgestellt werden. Keine
    fremde JC11S-Binärdatei verwenden.
-3. Die zentrale AArch64-Runtime-Library muss reproduzierbar gebaut, geprüft
-   und kontrolliert installiert werden. OS 0.1.2 liefert sie nicht mit.
-4. JP24-Launcher und Wrapper referenzieren historisch nur den UI-Hook. Die
-   zentrale Runtime muss genau einmal vor dem UI-Hook geladen werden. Die
+3. Die vorbereitete zentrale AArch64-Runtime-Library muss reproduzierbar
+   gebaut, geprüft und kontrolliert installiert werden. OS 0.1.2 liefert sie
+   nicht mit.
+4. Die aktualisierten JP24-Launcher und Wrapper laden die zentrale Runtime
+   genau einmal vor dem UI-Hook. Das muss auf dem Gerät bestätigt werden. Die
    vorhandene OFW-Datei darf nicht dauerhaft verändert werden; vorhandene
    Bind-Mount-/Wrapper- und Recovery-Grenzen erhalten.
 5. Die zentrale Runtime darf niemals durch Modloader-Reconciliation entfernt,
@@ -132,6 +139,27 @@ Mindestens ausführen und dokumentieren:
   vorübergehend noch nicht verfügbaren Runtime-Capture-Pfad.
 - Nachweis, dass ein transienter Startfehler nach stabiler Reconciliation aus
   dem Safety-State entfernt wird und nicht zur späteren Quarantäne kumuliert.
+
+Bereits auf dem Entwicklungs-Pi bestanden:
+
+- Runtime-Client-, Broker-, OS-Updater-, Runtime-API- und
+  Modloader-Updater-Go-Suiten;
+- 13 QML-Contract-Tests;
+- 5 JP24-Aktivierungs-Contract-Tests;
+- Shell-Syntaxprüfung aller geänderten JP24-Skripte;
+- frische AArch64-Builds von Runtime, Broker, OS-Updater, Modloader-API,
+  Modloader-Updater und UI-Hook, jeweils als ELF64/AArch64 bestätigt.
+
+Die lokalen Build-Hashes dieser Vorbereitung sind nur Buildnachweise und
+ersetzen keine signierten Release-Hashes:
+
+| Artefakt | SHA-256 |
+|---|---|
+| zentrale Runtime | `1673e7eac8e92d4e2f90bfab9295f008b205520540741e800078877d58923153` |
+| OS-Updater | `8a983d7d650e54912548d3a33cda4234d72951c7c06b27a6fa07e6382dcde838` |
+| Modloader-API | `116618b8f9282cb9324c6e02a02f629a6d8de8174104b445cde20c9e2e70e55a` |
+| Modloader-Updater | `77d402b038b00fd80e25b9e9590025c5da4a9ef54b3d8cd25be81f59897971a4` |
+| UI-Hook | `5de2a96920ad79c78f2ad29c58cabe83d001774af07fecc2ae143747fd3dbe21` |
 
 ## Abnahme auf dem JP24
 

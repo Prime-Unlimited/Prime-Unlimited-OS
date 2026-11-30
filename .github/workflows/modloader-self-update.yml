@@ -25,6 +25,7 @@ jobs:
       - run: cd modloader/updater && go test ./...
       - run: cd modloader/device/jc11s/runtime-api && GO111MODULE=on go test ./...
       - run: python -m pytest -q modloader/ui
+      - run: python modloader/device/jp24/ui-hook/test_activation_contract.py
   package:
     needs: test
     runs-on: ubuntu-24.04
