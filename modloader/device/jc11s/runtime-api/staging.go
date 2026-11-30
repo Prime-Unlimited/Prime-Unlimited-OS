@@ -48,15 +48,16 @@ type stageMetadata struct {
 }
 
 type inspectionResult struct {
-	CatalogID    string `json:"catalogId"`
-	ID           string `json:"id"`
-	Version      string `json:"version"`
-	SHA256       string `json:"sha256"`
-	Architecture string `json:"architecture"`
-	ABI          string `json:"abi"`
-	Entrypoint   string `json:"entrypoint"`
-	Overlay      string `json:"overlay,omitempty"`
-	Eligible     bool   `json:"eligible"`
+	CatalogID     string             `json:"catalogId"`
+	ID            string             `json:"id"`
+	Version       string             `json:"version"`
+	SHA256        string             `json:"sha256"`
+	Architecture  string             `json:"architecture"`
+	ABI           string             `json:"abi"`
+	Entrypoint    string             `json:"entrypoint"`
+	Overlay       string             `json:"overlay,omitempty"`
+	ControlCenter *controlCenterSpec `json:"controlCenter,omitempty"`
+	Eligible      bool               `json:"eligible"`
 }
 
 const stageMarker = ".prime-unlimited-stage.json"
@@ -259,7 +260,10 @@ func stagePackage(item mod, cacheRoot, stagingRoot string, limits stageLimits) (
 func readValidStage(root string, expected stageResult) (stageResult, error) {
 	var metadata stageMetadata
 	data, err := readOwnedFile(filepath.Join(root, stageMarker), 2*1024*1024, "stage marker")
-	if err != nil || decodeStrictJSON(data, &metadata) != nil || !metadata.Staged || metadata.ID != expected.ID || metadata.Version != expected.Version || metadata.SHA256 != expected.SHA256 || len(metadata.Files) != metadata.FileCount {
+	// The extracted bytes are keyed by SHA-256. A release may promote the exact
+	// same verified payload from a prerelease version to a stable version, so the
+	// display version is deliberately not part of the reusable-stage identity.
+	if err != nil || decodeStrictJSON(data, &metadata) != nil || !metadata.Staged || metadata.ID != expected.ID || metadata.SHA256 != expected.SHA256 || len(metadata.Files) != metadata.FileCount {
 		return metadata.stageResult, errors.New("invalid stage marker")
 	}
 	expectedFiles := make(map[string]stagedFile, len(metadata.Files))
@@ -319,12 +323,13 @@ func readValidStage(root string, expected stageResult) (stageResult, error) {
 	if err != nil || count != metadata.FileCount || total != metadata.TotalBytes {
 		return metadata.stageResult, errors.New("stage inventory mismatch")
 	}
+	metadata.Version = expected.Version
 	return metadata.stageResult, nil
 }
 
 func inspectStagedPackage(item mod, catalogID, cacheRoot, stagingRoot string) (inspectionResult, error) {
 	result := inspectionResult{CatalogID: catalogID, ID: item.ID, Version: item.Version, SHA256: item.SHA256,
-		Architecture: item.Architecture, ABI: item.ABI, Entrypoint: item.Entrypoint, Overlay: item.Overlay}
+		Architecture: item.Architecture, ABI: item.ABI, Entrypoint: item.Entrypoint, Overlay: item.Overlay, ControlCenter: item.ControlCenter}
 	if len(item.Libraries) != 0 {
 		return result, errors.New("library installation is not available")
 	}
@@ -350,6 +355,15 @@ func inspectStagedPackage(item mod, catalogID, cacheRoot, stagingRoot string) (i
 		overlayInfo, overlayErr := os.Lstat(overlay)
 		if overlayErr != nil || validateOwnedRegularFile(overlayInfo, 0o600) != nil {
 			return result, errors.New("declared overlay is missing or unsafe")
+		}
+	}
+	if item.ControlCenter != nil {
+		for _, declared := range []string{item.ControlCenter.Tile, item.ControlCenter.Panel} {
+			asset := filepath.Join(stageRoot, filepath.FromSlash(declared))
+			assetInfo, assetErr := os.Lstat(asset)
+			if assetErr != nil || validateOwnedRegularFile(assetInfo, 0o600) != nil {
+				return result, errors.New("declared control center asset is missing or unsafe")
+			}
 		}
 	}
 	if item.Service != nil {

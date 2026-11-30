@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 3,
+  "model": "JP24",
+  "runtime": {
+    "abi": "1",
+    "min": "1.1.0",
+    "restart": "none",
+    "capabilities": [
+      { "id": "midi.observe", "mode": "shared" },
+      { "id": "hw.controls", "mode": "shared" }
+    ]
+  },
+  "mods": []
+}

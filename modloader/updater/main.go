@@ -94,8 +94,35 @@ var allowed = map[string]string{
 	"bin/modloader-updater-start.sh":   "bin/modloader-updater-start.sh",
 	"ui/ModLoader.template.qml":        "ui/ModLoader.template.qml",
 	"ui/OverlayHost.template.qml":      "ui/OverlayHost.template.qml",
+	"ui/ControlCenterTiles.qml":        "ui/ControlCenterTiles.qml",
 	"ui/patches/ControlCenterTab.qml":  "ui/patches/ControlCenterTab.qml",
 	"VERSION.json":                     "updater/version.json",
+}
+
+// updatePathForbidden reports paths owned by Prime Unlimited OS.
+// The modloader package must not replace them.
+func updatePathForbidden(path string) bool {
+	if path == "" || filepath.IsAbs(path) || strings.Contains(path, "\\") {
+		return true
+	}
+	clean := filepath.ToSlash(filepath.Clean(path))
+	if clean == ".." || strings.HasPrefix(clean, "../") {
+		return true
+	}
+	switch clean {
+	case "os", "os-version", "os-version.qml", "ui/patches/Version.qml", "bin/prime-os-updater", "bin/prime-os-updater-start.sh":
+		return true
+	}
+	return strings.HasPrefix(clean, "os/") || strings.HasPrefix(clean, "bin/prime-os-updater")
+}
+
+func guardAllowlist(allowlist map[string]string) error {
+	for name, target := range allowlist {
+		if updatePathForbidden(name) || updatePathForbidden(target) {
+			return errors.New("bundle targets os-owned path")
+		}
+	}
+	return nil
 }
 
 const controlCenterTarget = "ui/patches/ControlCenterTab.qml"
@@ -292,6 +319,9 @@ func (s *server) check(ctx context.Context) error {
 }
 func digest(data []byte) string { v := sha256.Sum256(data); return hex.EncodeToString(v[:]) }
 func extractWithAllowlist(data []byte, destination string, allowlist map[string]string) error {
+	if e := guardAllowlist(allowlist); e != nil {
+		return e
+	}
 	z, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if e != nil {
 		return e
@@ -375,6 +405,9 @@ func installControlCenterPatch(root, cachePath string) error {
 	return writeAtomic(marker, []byte("revision=8\n"), 0600)
 }
 func (s *server) backup() error {
+	if e := guardAllowlist(allowed); e != nil {
+		return e
+	}
 	base := filepath.Join(s.root, "updater/backup")
 	_ = os.RemoveAll(base)
 	for _, target := range allowed {
@@ -388,6 +421,9 @@ func (s *server) backup() error {
 	return nil
 }
 func (s *server) restore() error {
+	if e := guardAllowlist(allowed); e != nil {
+		return e
+	}
 	base := filepath.Join(s.root, "updater/backup")
 	for _, target := range allowed {
 		src := filepath.Join(base, target)
@@ -444,6 +480,9 @@ func (s *server) install(ctx context.Context) error {
 		return e
 	}
 	if e = s.backup(); e != nil {
+		return e
+	}
+	if e = guardAllowlist(allowed); e != nil {
 		return e
 	}
 	for _, target := range allowed {

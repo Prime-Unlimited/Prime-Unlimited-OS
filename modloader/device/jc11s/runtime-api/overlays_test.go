@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -73,6 +74,96 @@ func TestEnabledOverlaysReturnsValidatedEnabledSources(t *testing.T) {
 	overlays, err = enabledOverlays(root)
 	if err != nil || len(overlays) != 0 {
 		t.Fatalf("safe mode overlays: %#v %v", overlays, err)
+	}
+}
+
+func writeOSNotice(t *testing.T, root, body string, noticeMode, qmlMode os.FileMode) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(root, "os", "ui"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "os", "notice.json"), []byte(body), noticeMode); err != nil {
+		t.Fatal(err)
+	}
+	if qmlMode != 0 {
+		if err := os.WriteFile(filepath.Join(root, "os", "ui", "UpdateNotice.qml"), []byte("import QtQuick 2.12\nItem {}\n"), qmlMode); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func overlayIDs(t *testing.T, root string) (int, []string) {
+	t.Helper()
+	response := httptest.NewRecorder()
+	(&server{root: root}).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/overlays", nil))
+	if response.Code != http.StatusOK {
+		t.Fatalf("overlays status %d %s", response.Code, response.Body.String())
+	}
+	var payload struct {
+		Overlays []overlayRecord `json:"overlays"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	ids := make([]string, 0, len(payload.Overlays))
+	for _, item := range payload.Overlays {
+		ids = append(ids, item.ID)
+		if item.ID == "prime-os-notice" {
+			if !item.System || item.Version != "0.1.0" || item.Source != "file://"+filepath.Join(root, "os", "ui", "UpdateNotice.qml") {
+				t.Fatalf("system notice record: %#v", item)
+			}
+		}
+		if item.ID == "clock-test" && item.System {
+			t.Fatal("mod overlay was marked system")
+		}
+	}
+	return response.Code, ids
+}
+
+func TestSystemNoticeIsAppendedAndFailsSoft(t *testing.T) {
+	root, _ := overlayFixture(t)
+	body := `{"installed":"0.0.1","available":"0.1.0","channel":"stable","restart":"none","snoozed":false}` + "\n"
+	writeOSNotice(t, root, body, 0o600, 0o600)
+	_, ids := overlayIDs(t, root)
+	if strings.Join(ids, ",") != "clock-test,prime-os-notice" {
+		t.Fatalf("ids: %v", ids)
+	}
+
+	if _, err := setSafeMode(root, true); err != nil {
+		t.Fatal(err)
+	}
+	_, ids = overlayIDs(t, root)
+	if strings.Join(ids, ",") != "prime-os-notice" {
+		t.Fatalf("safe mode ids: %v", ids)
+	}
+	if _, err := setSafeMode(root, false); err != nil {
+		t.Fatal(err)
+	}
+
+	cases := []struct {
+		name       string
+		body       string
+		noticeMode os.FileMode
+		qmlMode    os.FileMode
+	}{
+		{"garbage", "{", 0o600, 0o600},
+		{"world-writable", body, 0o666, 0o600},
+		{"qml-writable", body, 0o600, 0o644},
+		{"snoozed", `{"installed":"0.0.1","available":"0.1.0","channel":"stable","restart":"none","snoozed":true}` + "\n", 0o600, 0o600},
+		{"unknown", `{"installed":"0.0.1","available":"0.1.0","channel":"stable","restart":"none","snoozed":false,"extra":1}` + "\n", 0o600, 0o600},
+		{"missing-qml", body, 0o600, 0},
+	}
+	for _, item := range cases {
+		t.Run(item.name, func(t *testing.T) {
+			if err := os.RemoveAll(filepath.Join(root, "os")); err != nil {
+				t.Fatal(err)
+			}
+			writeOSNotice(t, root, item.body, item.noticeMode, item.qmlMode)
+			_, ids := overlayIDs(t, root)
+			if strings.Join(ids, ",") != "clock-test" {
+				t.Fatalf("ids: %v", ids)
+			}
+		})
 	}
 }
 

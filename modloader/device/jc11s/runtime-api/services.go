@@ -30,10 +30,13 @@ type serviceSpec struct {
 }
 
 type serviceCredentials struct {
-	TLS         serviceTLS `json:"tls"`
-	BrokerURL   string     `json:"brokerUrl"`
-	BrokerToken string     `json:"brokerToken"`
-	WebToken    string     `json:"webToken"`
+	RuntimeSocket string     `json:"runtimeSocket,omitempty"`
+	RuntimeToken  string     `json:"runtimeToken,omitempty"`
+	RuntimeMod    string     `json:"runtimeMod,omitempty"`
+	TLS           serviceTLS `json:"tls"`
+	BrokerURL     string     `json:"brokerUrl"`
+	BrokerToken   string     `json:"brokerToken"`
+	WebToken      string     `json:"webToken"`
 }
 
 type serviceRecord struct {
@@ -65,7 +68,7 @@ func validateServiceSpec(spec *serviceSpec) error {
 	}
 	path, err := safeArchivePath(spec.Binary, defaultStageLimits)
 	digest, decodeErr := hex.DecodeString(spec.SHA256)
-	if err != nil || path != spec.Binary || len(digest) != 32 || decodeErr != nil || strings.ToLower(spec.SHA256) != spec.SHA256 || (spec.Capability != "splash-image" && spec.Capability != "media-import" && spec.Capability != "deck-telemetry") {
+	if err != nil || path != spec.Binary || len(digest) != 32 || decodeErr != nil || strings.ToLower(spec.SHA256) != spec.SHA256 || !knownServiceCapability(spec.Capability) {
 		return errors.New("invalid native service declaration")
 	}
 	return nil
@@ -177,6 +180,16 @@ func startManagedService(root string, item installedMod) error {
 	if err != nil {
 		return err
 	}
+	capture := item.Service != nil && item.Service.Capability == captureMeterCapability
+	runtimeCapture, err := serviceUsesRuntimeCapture(root, item)
+	if err != nil {
+		return err
+	}
+	if capture && !runtimeCapture {
+		if err := armCaptureMeter(root, item); err != nil {
+			return err
+		}
+	}
 	old, err := loadServiceRecord(root, item.ID)
 	if err == nil && old.PackageSHA256 == item.PackageSHA256 {
 		if serviceCommand("systemctl", "is-active", "--quiet", serviceName(item.ID)+".service") == nil {
@@ -233,6 +246,15 @@ func startManagedService(root string, item installedMod) error {
 		return err
 	}
 	credentials := serviceCredentials{BrokerURL: "http://127.0.0.1:8098/api/v1/service-splash", BrokerToken: broker, WebToken: web, TLS: tlsConfig}
+	if runtimeCapture {
+		token, err := readOwnedFile(filepath.Join(root, "os", "broker.token"), 128, "broker token")
+		if err != nil || len(strings.TrimSpace(string(token))) != 64 {
+			return errors.New("runtime broker credentials unavailable")
+		}
+		credentials.RuntimeSocket = "/run/prime-unlimited/broker.sock"
+		credentials.RuntimeToken = strings.TrimSpace(string(token))
+		credentials.RuntimeMod = item.ID
+	}
 	record := serviceRecord{ID: item.ID, PackageSHA256: item.PackageSHA256, Credentials: credentials}
 	if err := writeAtomicJSON(serviceRecordPath(root, item.ID), record); err != nil {
 		return err
@@ -241,13 +263,23 @@ func startManagedService(root string, item installedMod) error {
 	if err := writeAtomicJSON(stdin, credentials); err != nil {
 		return err
 	}
+	stdinProperty := "--property=StandardInput=file:" + stdin
+	command := []string{executable, "--managed"}
+	if capture && !runtimeCapture {
+		// The meter reads no broker token. PrivateDevices still bind-mounts the
+		// host /dev/shm, which is the object Engine maps.
+		stdinProperty = "--property=StandardInput=null"
+		command = []string{executable}
+	} else if runtimeCapture {
+		command = []string{executable, "--runtime-managed"}
+	}
 	addressFamilies := "AF_INET AF_UNIX"
 	if item.Service.Capability == "deck-telemetry" {
 		addressFamilies = "AF_INET AF_INET6 AF_UNIX"
 	}
 	args := []string{"--quiet", "--unit=" + serviceName(item.ID),
 		"--property=Type=exec", "--property=DynamicUser=yes",
-		"--property=StandardInput=file:" + stdin,
+		stdinProperty,
 		"--property=ProtectSystem=strict", "--property=ProtectHome=yes",
 		"--property=PrivateTmp=yes", "--property=PrivateDevices=yes",
 		"--property=NoNewPrivileges=yes", "--property=RestrictSUIDSGID=yes",
@@ -257,13 +289,38 @@ func startManagedService(root string, item installedMod) error {
 		"--property=MemoryMax=128M", "--property=TasksMax=32",
 		"--property=KillMode=control-group", "--property=TimeoutStopSec=10s",
 		"--property=BindsTo=prime-unlimited-modloader-api.service",
-		"--property=After=prime-unlimited-modloader-api.service",
-		executable, "--managed"}
+		"--property=After=prime-unlimited-modloader-api.service"}
+	args = append(args, command...)
 	if err := serviceCommand("systemd-run", args...); err != nil {
 		// Keep the record so the reconciler can stop a partially started unit.
+		if capture && !runtimeCapture {
+			_ = disarmCaptureMeter(root)
+		}
 		return err
 	}
 	return nil
+}
+
+func serviceUsesRuntimeCapture(root string, item installedMod) (bool, error) {
+	if item.Service == nil || item.Service.Capability != captureMeterCapability {
+		return false, nil
+	}
+	decl, err := loadRuntimeDeclaration(root, item)
+	if err != nil || decl == nil {
+		return false, err
+	}
+	for _, need := range decl.Capabilities {
+		if need.ID == "audio.capture.observe" || need.ID == "audio.capture.primary" {
+			if _, err := runtimeSession(root); err != nil {
+				if decl.Optional && errors.Is(err, errRuntimeDown) {
+					return false, nil
+				}
+				return false, err
+			}
+			return true, nil
+		}
+	}
+	return false, errors.New("capture meter runtime declaration lacks audio capture")
 }
 
 func reconcileServices(root string) error { return reconcileServicesPolicy(root, nil) }
@@ -308,23 +365,47 @@ func reconcileServicesPolicy(root string, approve func(installedMod) bool) error
 	}
 	sort.Strings(ids)
 	running := map[string]installedMod{}
+	var firstErr error
+	safetyDirty := false
 	for _, id := range ids {
 		item := state.Mods[id]
 		if !item.Enabled || safety.SafeMode || safety.Mods[id].Quarantined || (approve != nil && !approve(item)) {
 			if err := stopManagedService(root, id); err != nil {
-				return err
+				if firstErr == nil {
+					firstErr = fmt.Errorf("%s: %w", id, err)
+				}
+				continue
+			}
+			if item.Service != nil && item.Service.Capability == captureMeterCapability {
+				runtimeCapture, runtimeErr := serviceUsesRuntimeCapture(root, item)
+				if runtimeErr != nil {
+					if firstErr == nil {
+						firstErr = fmt.Errorf("%s: %w", id, runtimeErr)
+					}
+				} else if !runtimeCapture {
+					if err := disarmCaptureMeter(root); err != nil && firstErr == nil {
+						firstErr = fmt.Errorf("%s: %w", id, err)
+					}
+				}
 			}
 			continue
 		}
 		running[id] = item
 	}
-	var firstErr error
 	for _, id := range ids {
 		item, ok := running[id]
 		if !ok {
 			continue
 		}
+		// Only a service that survived since the previous reconciliation has
+		// demonstrated a healthy run. A freshly requested transient unit may
+		// still fail immediately after systemd-run returns.
+		wasActive := serviceCommand("systemctl", "is-active", "--quiet", serviceName(item.ID)+".service") == nil
 		if err := startManagedService(root, item); err != nil {
+			runtimeCapture, _ := serviceUsesRuntimeCapture(root, item)
+			if item.Service != nil && item.Service.Capability == captureMeterCapability && !runtimeCapture {
+				_ = disarmCaptureMeter(root)
+			}
 			stopErr := stopManagedService(root, id)
 			failure := safety.Mods[id]
 			if failure.FailureCount < failureQuarantineThreshold {
@@ -336,12 +417,25 @@ func reconcileServicesPolicy(root string, approve func(installedMod) bool) error
 			if writeErr := writeSafetyState(root, safety); writeErr != nil {
 				return writeErr
 			}
+			safetyDirty = false
 			if stopErr != nil {
 				return stopErr
 			}
 			if firstErr == nil {
-				firstErr = err
+				firstErr = fmt.Errorf("%s: %w", id, err)
 			}
+		} else if failure, exists := safety.Mods[id]; wasActive && exists && !failure.Quarantined &&
+			time.Now().Unix()-failure.LastFailure >= 4 {
+			// A later healthy reconciliation is the successful run promised by
+			// the safety model. Do not let unrelated transient boot races add up
+			// across otherwise healthy service lifetimes.
+			delete(safety.Mods, id)
+			safetyDirty = true
+		}
+	}
+	if safetyDirty {
+		if err := writeSafetyState(root, safety); err != nil {
+			return err
 		}
 	}
 	return firstErr

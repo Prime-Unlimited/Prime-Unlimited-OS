@@ -17,21 +17,23 @@ import (
 )
 
 type installedMod struct {
-	ID            string       `json:"id"`
-	Version       string       `json:"version"`
-	Revision      int          `json:"revision,omitempty"`
-	PackageSHA256 string       `json:"packageSha256"`
-	CatalogID     string       `json:"catalogId"`
-	Architecture  string       `json:"architecture"`
-	ABI           string       `json:"abi"`
-	Entrypoint    string       `json:"entrypoint"`
-	Overlay       string       `json:"overlay,omitempty"`
-	Service       *serviceSpec `json:"service,omitempty"`
-	Root          string       `json:"root"`
-	Enabled       bool         `json:"enabled"`
-	InstalledAt   int64        `json:"installedAt"`
-	Dependencies  []dependency `json:"dependencies,omitempty"`
-	Conflicts     []string     `json:"conflicts,omitempty"`
+	ID                string             `json:"id"`
+	Version           string             `json:"version"`
+	Revision          int                `json:"revision,omitempty"`
+	PackageSHA256     string             `json:"packageSha256"`
+	CatalogID         string             `json:"catalogId"`
+	Architecture      string             `json:"architecture"`
+	ABI               string             `json:"abi"`
+	Entrypoint        string             `json:"entrypoint"`
+	Overlay           string             `json:"overlay,omitempty"`
+	ControlCenter     *controlCenterSpec `json:"controlCenter,omitempty"`
+	ControlCenterSlot int                `json:"controlCenterSlot,omitempty"`
+	Service           *serviceSpec       `json:"service,omitempty"`
+	Root              string             `json:"root"`
+	Enabled           bool               `json:"enabled"`
+	InstalledAt       int64              `json:"installedAt"`
+	Dependencies      []dependency       `json:"dependencies,omitempty"`
+	Conflicts         []string           `json:"conflicts,omitempty"`
 }
 
 type registryState struct {
@@ -192,6 +194,7 @@ func validateRegistryState(state registryState) error {
 	if state.SchemaVersion != 1 || state.Mods == nil {
 		return errors.New("invalid installed registry")
 	}
+	controlCenterSlots := map[int]bool{}
 	for id, item := range state.Mods {
 		if id != item.ID || !modIDPattern.MatchString(id) || !versionPattern.MatchString(item.Version) || item.Revision < 0 || len(item.PackageSHA256) != 64 {
 			return errors.New("invalid installed registry entry")
@@ -211,6 +214,18 @@ func validateRegistryState(state registryState) error {
 			if err != nil || overlay != item.Overlay || !strings.HasSuffix(item.Overlay, ".qml") {
 				return errors.New("invalid installed overlay")
 			}
+		}
+		if err := validateControlCenterSpec(item.ControlCenter); err != nil {
+			return err
+		}
+		if (item.ControlCenter == nil && item.ControlCenterSlot != 0) || (item.ControlCenter != nil && item.ControlCenterSlot < 1) {
+			return errors.New("invalid installed control center slot")
+		}
+		if item.ControlCenter != nil {
+			if controlCenterSlots[item.ControlCenterSlot] {
+				return errors.New("duplicate installed control center slot")
+			}
+			controlCenterSlots[item.ControlCenterSlot] = true
 		}
 		for _, dep := range item.Dependencies {
 			if dep.Type != "" && dep.Type != "mod" {
@@ -279,6 +294,9 @@ func setModEnabled(id string, enabled bool, root string) (activationResult, erro
 		return result, err
 	}
 	result.Affected = affected
+	if err := applyRuntimeChange(root, state, affected, enabled); err != nil {
+		return result, err
+	}
 	if !enabled {
 		for _, affectedID := range affected {
 			if state.Mods[affectedID].Service != nil {
@@ -580,8 +598,12 @@ func installDisabledMod(item mod, catalogID, cacheRoot, stagingRoot, root string
 		next.Mods[id] = installed
 	}
 	relativeTarget := filepath.ToSlash(filepath.Join("mods", "installed", item.ID, item.Version))
+	tileSlot := 0
+	if item.ControlCenter != nil {
+		tileSlot = nextControlCenterSlot(state)
+	}
 	next.Mods[item.ID] = installedMod{ID: item.ID, Version: item.Version, Revision: item.Revision, PackageSHA256: item.SHA256, CatalogID: catalogID,
-		Architecture: item.Architecture, ABI: item.ABI, Entrypoint: item.Entrypoint, Overlay: item.Overlay, Service: item.Service, Root: relativeTarget, Enabled: false, InstalledAt: time.Now().Unix(), Dependencies: item.Dependencies, Conflicts: item.Conflicts}
+		Architecture: item.Architecture, ABI: item.ABI, Entrypoint: item.Entrypoint, Overlay: item.Overlay, ControlCenter: item.ControlCenter, ControlCenterSlot: tileSlot, Service: item.Service, Root: relativeTarget, Enabled: false, InstalledAt: time.Now().Unix(), Dependencies: item.Dependencies, Conflicts: item.Conflicts}
 	journal := installJournal{SchemaVersion: 1, Operation: "install", Phase: "prepared", TransactionID: txid, Target: relativeTarget, Previous: state, Next: next}
 	if err := writeAtomicJSON(journalPath, journal); err != nil {
 		return result, err
@@ -668,6 +690,11 @@ func uninstallDisabledMod(id, root string) (uninstallResult, error) {
 	if installed.Service != nil {
 		if err := stopManagedService(root, id); err != nil {
 			return result, err
+		}
+		if installed.Service.Capability == captureMeterCapability {
+			if err := disarmCaptureMeter(root); err != nil {
+				return result, err
+			}
 		}
 	}
 	quarantine := filepath.Join(versionRoot, ".uninstall-"+txid)

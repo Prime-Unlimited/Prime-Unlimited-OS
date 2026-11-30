@@ -47,28 +47,34 @@ type catalog struct {
 }
 
 type mod struct {
-	ID           string       `json:"id"`
-	Name         string       `json:"name"`
-	Version      string       `json:"version"`
-	Revision     int          `json:"revision,omitempty"`
-	Description  string       `json:"description,omitempty"`
-	Models       []string     `json:"models"`
-	Firmware     []string     `json:"firmware"`
-	DownloadURL  string       `json:"downloadUrl"`
-	SHA256       string       `json:"sha256"`
-	Size         int64        `json:"size"`
-	Architecture string       `json:"architecture,omitempty"`
-	ABI          string       `json:"abi,omitempty"`
-	Entrypoint   string       `json:"entrypoint,omitempty"`
-	Overlay      string       `json:"overlay,omitempty"`
-	Service      *serviceSpec `json:"service,omitempty"`
-	Approval     *approval    `json:"approval,omitempty"`
-	Dependencies []dependency `json:"dependencies,omitempty"`
-	Libraries    []dependency `json:"libraries,omitempty"`
-	Conflicts    []string     `json:"conflicts,omitempty"`
-	Revoked      bool         `json:"revoked,omitempty"`
-	Status       string       `json:"status,omitempty"`
-	Release      *releaseInfo `json:"release,omitempty"`
+	ID            string             `json:"id"`
+	Name          string             `json:"name"`
+	Version       string             `json:"version"`
+	Revision      int                `json:"revision,omitempty"`
+	Description   string             `json:"description,omitempty"`
+	Models        []string           `json:"models"`
+	Firmware      []string           `json:"firmware"`
+	DownloadURL   string             `json:"downloadUrl"`
+	SHA256        string             `json:"sha256"`
+	Size          int64              `json:"size"`
+	Architecture  string             `json:"architecture,omitempty"`
+	ABI           string             `json:"abi,omitempty"`
+	Entrypoint    string             `json:"entrypoint,omitempty"`
+	Overlay       string             `json:"overlay,omitempty"`
+	ControlCenter *controlCenterSpec `json:"controlCenter,omitempty"`
+	Service       *serviceSpec       `json:"service,omitempty"`
+	Approval      *approval          `json:"approval,omitempty"`
+	Dependencies  []dependency       `json:"dependencies,omitempty"`
+	Libraries     []dependency       `json:"libraries,omitempty"`
+	Conflicts     []string           `json:"conflicts,omitempty"`
+	Revoked       bool               `json:"revoked,omitempty"`
+	Status        string             `json:"status,omitempty"`
+	Release       *releaseInfo       `json:"release,omitempty"`
+}
+
+type controlCenterSpec struct {
+	Tile  string `json:"tile"`
+	Panel string `json:"panel"`
 }
 
 // releaseInfo records publication facts that are not hardware verification.
@@ -517,10 +523,32 @@ func (s *server) handleActivation(w http.ResponseWriter, r *http.Request, enable
 		return
 	}
 	if err != nil {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "activation state change failed"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": publicActivationError(err)})
 		return
 	}
 	writeJSON(w, http.StatusAccepted, result)
+}
+
+func publicActivationError(err error) string {
+	if err == nil {
+		return "activation state change failed"
+	}
+	switch err.Error() {
+	case "restart required":
+		return "Engine restart required to activate this capability"
+	case "runtime broker unavailable":
+		return "Prime Runtime broker is unavailable"
+	case "runtime version too old":
+		return "Prime Runtime is too old for this mod"
+	case "capability not implemented":
+		return "Required runtime capability is not implemented"
+	case "capability unknown":
+		return "Required runtime capability is unknown"
+	case "capability conflict":
+		return "Required runtime capability is already in use"
+	default:
+		return "activation state change failed"
+	}
 }
 
 func (s *server) handleResolve(w http.ResponseWriter, r *http.Request) {
@@ -976,7 +1004,17 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} else if enabled {
 			overlays = append(overlays, native)
 		}
+		if notice, ok := systemNoticeOverlay(s.root); ok {
+			overlays = append(overlays, notice)
+		}
 		writeJSON(w, http.StatusOK, map[string]any{"overlays": overlays})
+	case "/api/v1/control-center-tiles":
+		tiles, err := enabledControlCenterTiles(s.root)
+		if err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "control center tile state unavailable"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"tiles": tiles})
 	case "/api/v1/monotonic":
 		writeJSON(w, http.StatusOK, map[string]int64{"milliseconds": time.Since(runtimeStarted).Milliseconds()})
 	case "/api/v1/libraries":
@@ -1049,7 +1087,7 @@ func validateMod(item mod) error {
 	if len(item.Description) > 2000 {
 		return errors.New("description exceeds 2000 bytes")
 	}
-	if item.Architecture != "" || item.ABI != "" || item.Entrypoint != "" || item.Overlay != "" || item.Service != nil || item.Approval != nil || item.Dependencies != nil || item.Libraries != nil || item.Conflicts != nil || item.Revoked || item.Status != "" || item.Release != nil {
+	if item.Architecture != "" || item.ABI != "" || item.Entrypoint != "" || item.Overlay != "" || item.ControlCenter != nil || item.Service != nil || item.Approval != nil || item.Dependencies != nil || item.Libraries != nil || item.Conflicts != nil || item.Revoked || item.Status != "" || item.Release != nil {
 		return errors.New("schema v2 fields are not allowed in schema v1")
 	}
 	return nil
@@ -1108,6 +1146,9 @@ func validateV2Mod(item mod) error {
 		if overlayErr != nil || overlay != item.Overlay || !strings.HasSuffix(item.Overlay, ".qml") {
 			return errors.New("invalid overlay")
 		}
+	}
+	if err := validateControlCenterSpec(item.ControlCenter); err != nil {
+		return err
 	}
 	if err := validateApproval(item.Approval); err != nil {
 		return err
@@ -1724,6 +1765,9 @@ func main() {
 		}
 		cancel()
 	}
+	if err := reconcileRuntimeCaps(*root); err != nil {
+		log.Printf("runtime capabilities: %v", err)
+	}
 	if err := reconcileServicesPolicy(*root, runtimeServer.serviceApproved); err != nil {
 		log.Printf("service reconciliation: %v", err)
 	}
@@ -1735,6 +1779,9 @@ func main() {
 				log.Printf("import interruption check: %v", err)
 			}
 			runtimeServer.cacheMu.Lock()
+			if err := reconcileRuntimeCaps(*root); err != nil {
+				log.Printf("runtime capabilities: %v", err)
+			}
 			err := reconcileServicesPolicy(*root, runtimeServer.serviceApproved)
 			runtimeServer.cacheMu.Unlock()
 			if err != nil {

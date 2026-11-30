@@ -5,8 +5,28 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 )
+
+func uiDestinationForbidden(root, path string) bool {
+	if filepath.Base(path) == "O" && filepath.Dir(path) == filepath.Dir(root) {
+		return false
+	}
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		return true
+	}
+	rel = filepath.ToSlash(rel)
+	if rel == ".." || strings.HasPrefix(rel, "../") {
+		return true
+	}
+	switch rel {
+	case "os", "os-version", "os-version.qml", "ui/patches/Version.qml", "bin/prime-os-updater", "bin/prime-os-updater-start.sh":
+		return true
+	}
+	return strings.HasPrefix(rel, "os/") || strings.HasPrefix(rel, "bin/prime-os-updater")
+}
 
 var uiAuthorizationMarker = []byte("__PRIME_UNLIMITED_AUTH_TOKEN__")
 
@@ -62,6 +82,9 @@ func provisionAuthorizedUI(root, token string) error {
 		runtimePath := filepath.Join(root, "ui", runtimeName)
 		if name == "OverlayHost" {
 			runtimePath = filepath.Join(filepath.Dir(root), "O")
+		}
+		if uiDestinationForbidden(root, runtimePath) {
+			return errors.New(name + " UI destination is os-owned")
 		}
 		if err := writeAtomicPrivateFile(runtimePath, authorized); err != nil {
 			return err

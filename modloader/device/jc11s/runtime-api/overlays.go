@@ -19,6 +19,7 @@ type overlayRecord struct {
 	ID      string `json:"id"`
 	Version string `json:"version"`
 	Source  string `json:"source"`
+	System  bool   `json:"system,omitempty"`
 }
 
 func (s *server) handleOverlaySettings(w http.ResponseWriter, r *http.Request, id string) {

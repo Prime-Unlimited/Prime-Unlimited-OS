@@ -114,6 +114,50 @@ func TestBundleExtractionIsAllowlisted(t *testing.T) {
 	}
 }
 
+func TestModloaderUpdateCannotReplaceOSPaths(t *testing.T) {
+	if allowed["ui/ControlCenterTiles.qml"] != "ui/ControlCenterTiles.qml" {
+		t.Fatal("Control Center tile host is not update-allowlisted")
+	}
+	for _, target := range allowed {
+		if updatePathForbidden(target) {
+			t.Fatalf("allowlist owns an os path: %s", target)
+		}
+	}
+	if updatePathForbidden("bin/prime-unlimited-runtime-api") || updatePathForbidden("ui/patches/ControlCenterTab.qml") {
+		t.Fatal("modloader path was treated as os-owned")
+	}
+	for _, path := range []string{
+		"os/notice.json",
+		"os/ui/AboutExtras.qml",
+		"os-version",
+		"os-version.qml",
+		"bin/prime-os-updater",
+		"bin/prime-os-updater-start.sh",
+		"ui/patches/Version.qml",
+		"os/../os-version",
+		"../os/notice.json",
+	} {
+		if !updatePathForbidden(path) {
+			t.Fatalf("os path accepted: %s", path)
+		}
+	}
+	poison := map[string]string{"os/notice.json": "os/notice.json"}
+	var b bytes.Buffer
+	z := zip.NewWriter(&b)
+	w, _ := z.Create("os/notice.json")
+	_, _ = w.Write([]byte("notice"))
+	if e := z.Close(); e != nil {
+		t.Fatal(e)
+	}
+	destination := t.TempDir()
+	if e := extractWithAllowlist(b.Bytes(), destination, poison); e == nil || e.Error() != "bundle targets os-owned path" {
+		t.Fatal(e)
+	}
+	if _, e := os.Stat(filepath.Join(destination, "os", "notice.json")); !os.IsNotExist(e) {
+		t.Fatal("os notice was written")
+	}
+}
+
 func TestRevision8BridgeRemainsRevision7AllowlistCompatible(t *testing.T) {
 	legacy := map[string]string{
 		"bin/prime-unlimited-runtime-api":  "bin/prime-unlimited-runtime-api",

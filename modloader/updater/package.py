@@ -18,6 +18,7 @@ def build(target, output):
       ROOT/f"modloader/device/{target}/updater/start.sh": work/"bin/modloader-updater-start.sh",
       ROOT/"modloader/ui/ModLoader.qml": work/"ui/ModLoader.template.qml",
       ROOT/"modloader/ui/OverlayHost.qml": work/"ui/OverlayHost.template.qml",
+      ROOT/"modloader/ui/ControlCenterTiles.qml": work/"ui/ControlCenterTiles.qml",
       ROOT/"modloader/VERSION.json": work/"VERSION.json",
     }
     # Revision 8 is the compatibility bridge: revision 7 accepts exactly the

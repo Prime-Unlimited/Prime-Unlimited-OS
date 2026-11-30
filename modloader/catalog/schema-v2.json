@@ -64,7 +64,7 @@
         "revision": {"type": "integer", "minimum": 0},
         "description": {"type": "string"}, "models": {}, "firmware": {}, "firmwareConstraint": {}, "architecture": {}, "abi": {},
         "downloadUrl": {}, "sha256": {}, "size": {}, "entrypoint": {"type": "string", "pattern": "^[^/\\\\][^\\\\]*$"},
-        "service": {"$ref": "#/$defs/service"}, "approval": {"$ref": "#/$defs/approval"}, "overlay": {"type": "string", "pattern": "^[^/\\\\][^\\\\]*\\.qml$"}, "dependencies": {"type": "array", "items": {"$ref": "#/$defs/dependency"}},
+        "service": {"$ref": "#/$defs/service"}, "approval": {"$ref": "#/$defs/approval"}, "overlay": {"type": "string", "pattern": "^[^/\\\\][^\\\\]*\\.qml$"}, "controlCenter": {"$ref": "#/$defs/controlCenter"}, "dependencies": {"type": "array", "items": {"$ref": "#/$defs/dependency"}},
         "libraries": {"type": "array", "items": {"$ref": "#/$defs/dependency"}},
         "conflicts": {"type": "array", "items": {"$ref": "#/$defs/id"}}, "revoked": {"type": "boolean"},
         "status": {"enum": ["development", "ready"]},
@@ -80,13 +80,21 @@
         "artifactSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
       }
     },
+    "controlCenter": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tile", "panel"],
+      "properties": {
+        "tile": {"type": "string", "pattern": "^[^/\\\\][^\\\\]*\\.(svg|png|jpg|jpeg)$"},
+        "panel": {"type": "string", "pattern": "^[^/\\\\][^\\\\]*\\.qml$"}
+      }
+    },
     "service": {
       "type": "object", "additionalProperties": false,
       "required": ["binary", "sha256", "capability"],
       "properties": {
         "binary": {"type": "string", "minLength": 1},
         "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "capability": {"enum": ["splash-image", "media-import"]}
+        "capability": {"enum": ["splash-image", "media-import", "capture-meter"]}
       }
     },
     "library": {

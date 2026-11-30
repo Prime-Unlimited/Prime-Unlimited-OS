@@ -40,6 +40,22 @@ Rectangle {
             if (ok) { serviceAccess = payload; servicePairingSeconds = payload.expiresIn || 120 }
         })
     }
+    function installedMod(id) {
+        return installed && installed[id] !== undefined ? installed[id] : null
+    }
+    function isInstalled(id) {
+        return installedMod(id) !== null
+    }
+    function isEnabled(id) {
+        var item = installedMod(id)
+        return item !== null && item.enabled === true
+    }
+    function hasSplashService(modelData) {
+        return modelData !== null && modelData !== undefined
+            && modelData.service !== null && modelData.service !== undefined
+            && modelData.service.capability === "splash-image"
+            && isInstalled(modelData.id)
+    }
     Timer { interval: 1000; repeat: true; running: serviceAccess !== null && servicePairingSeconds > 0
         onTriggered: servicePairingSeconds-- }
 
@@ -197,7 +213,11 @@ Rectangle {
 
     function mutation(action, id, version, done) {
         if (!authToken) { statusText = "Changes disabled: local authorization unavailable"; return }
-        var request = new XMLHttpRequest(); request.timeout = 30000
+        var request = new XMLHttpRequest()
+        var longMutation = action === "cache" || action === "stage" || action === "inspect"
+            || action === "install" || action === "update" || action === "rollback"
+            || action === "uninstall"
+        request.timeout = longMutation ? 720000 : 30000
         request.onreadystatechange = function() {
             if (request.readyState !== XMLHttpRequest.DONE) return
             try {
@@ -208,6 +228,7 @@ Rectangle {
             } catch (e) { busy = false; statusText = "Invalid service response"; if (done) done(false, ({})) }
         }
         request.onerror = function() { busy = false; statusText = "Connection failed"; if (done) done(false, ({})) }
+        request.ontimeout = function() { busy = false; statusText = "Change timed out; checking device state"; refreshState(); if (done) done(false, ({"error":"timeout"})) }
         busy = true
         request.open("POST", apiBase + "/api/v1/" + action)
         request.setRequestHeader("Content-Type", "application/json")
@@ -220,7 +241,7 @@ Rectangle {
         var steps = ["cache", "stage", "inspect", "install"]
         operationModId = id; operationProgress = 0; operationLabel = "Download 0%"
         function next(index) {
-            if (index >= steps.length) { operationProgress = 100; operationLabel = "Installation 100%"; statusText = "Verified installation completed"; refreshState(); return }
+            if (index >= steps.length) { operationProgress = 100; operationLabel = "Installation 100%"; operationModId = ""; statusText = "Verified installation completed"; refreshState(); return }
             operationProgress = index * 25
             operationLabel = index === 0 ? "Download " + operationProgress + "%" : "Installation " + operationProgress + "%"
             statusText = "Installation: " + steps[index]
@@ -236,6 +257,9 @@ Rectangle {
             var steps = ["cache", "stage", "inspect", "update"]
             function next(index) {
                 if (index >= steps.length) {
+                    operationProgress = 100
+                    operationLabel = "Installation 100%"
+                    operationModId = ""
                     statusText = "Verified update completed"
                     if (wasEnabled) mutation("enable", id, "", function() { refresh() })
                     else refresh()
@@ -244,7 +268,10 @@ Rectangle {
                 statusText = "Update: " + steps[index]
                 operationProgress = index * 25
                 operationLabel = index === 0 ? "Download " + operationProgress + "%" : "Installation " + operationProgress + "%"
-                mutation(steps[index], id, "", function(ok) { if (ok) next(index + 1) })
+                mutation(steps[index], id, "", function(ok) {
+                    if (ok) next(index + 1)
+                    else { operationModId = ""; operationProgress = 0; refreshState() }
+                })
             }
             next(0)
         }
@@ -519,12 +546,12 @@ Rectangle {
                     }
                     Text {
                         x: 16; y: 75; width: 300
-                        visible: installed[modelData.id] !== undefined
-                        text: "Installed: v" + installed[modelData.id].version + " r" + (installed[modelData.id].revision || 0) + "  SHA " + installed[modelData.id].packageSha256.substring(0, 10) + "..."
+                        visible: installedMod(modelData.id) !== null
+                        text: { var item = installedMod(modelData.id); return item ? "Installed: v" + item.version + " r" + (item.revision || 0) + "  SHA " + (item.packageSha256 || "").substring(0, 10) + "..." : "" }
                         color: modelData.updateAvailable ? "#ffb15c" : "#aab0b8"; font.pixelSize: 12; elide: Text.ElideRight
                     }
                     Rectangle {
-                        visible: installed[modelData.id] !== undefined && modelData.updateAvailable
+                        visible: isInstalled(modelData.id) && modelData.updateAvailable === true
                         width: 104; height: 48; radius: 9; x: parent.width - 334; y: 19; color: "#d77921"
                         Text { anchors.centerIn: parent; text: "UPDATE"; color: "white"; font.bold: true }
                         MouseArea { anchors.fill: parent; enabled: !busy && modelData.compatible; onClicked: updateVerified(modelData.id) }
@@ -539,36 +566,43 @@ Rectangle {
                     }
                     Rectangle {
                         width: 104; height: 48; radius: 9; x: parent.width - (present ? 224 : 116); y: 19
-                        color: present && installed[modelData.id].enabled ? "#1f8a4c" : "#ff541c"
-                        property bool present: installed[modelData.id] !== undefined
+                        color: present && isEnabled(modelData.id) ? "#1f8a4c" : "#ff541c"
+                        property bool present: isInstalled(modelData.id)
                         Text { anchors.centerIn: parent; color: "white"; font.bold: true
-                            text: modelData.adminTestPreview ? "PENDING" : (parent.present ? (installed[modelData.id].enabled ? "DISABLE" : "ENABLE") : "INSTALL") }
+                            text: modelData.adminTestPreview ? "PENDING" : (parent.present ? (isEnabled(modelData.id) ? "DISABLE" : "ENABLE") : "INSTALL") }
                         MouseArea { anchors.fill: parent; enabled: !busy && !modelData.adminTestPreview && (parent.present || modelData.compatible); onClicked: {
                             if (!parent.present) installVerified(modelData.id)
-                            else mutation(installed[modelData.id].enabled ? "disable" : "enable", modelData.id, "", null)
+                            else mutation(isEnabled(modelData.id) ? "disable" : "enable", modelData.id, "", null)
                         }}
                     }
                     Rectangle {
-                        visible: installed[modelData.id] !== undefined
+                        visible: isInstalled(modelData.id)
                         width: 104; height: 48; radius: 9; x: parent.width - 110; y: 19
                         color: "#4a2a2a"
                         Text { anchors.centerIn: parent; text: "REMOVE"; color: "#ffb29a"; font.bold: true }
                         MouseArea { anchors.fill: parent; enabled: !busy; onClicked: pendingUninstall = modelData.id }
                     }
                     Rectangle {
-                        visible: modelData.service !== undefined && installed[modelData.id] !== undefined
+                        visible: hasSplashService(modelData)
                         x: 445; y: 91; width: 110; height: 28; radius: 7; color: "#ff541c"
                         Text { anchors.centerIn: parent; text: "WEB ACCESS"; color: "white"; font.bold: true }
-                        MouseArea { anchors.fill: parent; enabled: !busy && installed[modelData.id] && installed[modelData.id].enabled
+                        MouseArea { anchors.fill: parent; enabled: { var item = installedMod(modelData.id); return !busy && item !== null && item.enabled === true }
                             onClicked: showServiceAccess(modelData.id) }
                     }
                     Row {
-                        visible: installed[modelData.id] !== undefined
+                        visible: isInstalled(modelData.id)
                         x: 330; y: 91; spacing: 8
                         Rectangle {
                             width: 104; height: 28; radius: 7; color: "#5a456b"
                             Text { anchors.centerIn: parent; text: "ROLLBACK"; color: "white"; font.bold: true }
-                            MouseArea { anchors.fill: parent; enabled: installed[modelData.id] && !installed[modelData.id].enabled && !busy; onClicked: mutation("rollback", modelData.id, "", function() { refresh() }) }
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: {
+                                    var item = installedMod(modelData.id)
+                                    return item !== null && item.enabled !== true && !busy
+                                }
+                                onClicked: mutation("rollback", modelData.id, "", function() { refresh() })
+                            }
                         }
                     }
                     Rectangle {

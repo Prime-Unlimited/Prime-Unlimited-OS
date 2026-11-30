@@ -36,6 +36,29 @@ func TestProvisionAuthorizedUICreatesPrivateRuntimeCopy(t *testing.T) {
 	}
 }
 
+func TestUIPublishLeavesOSPathsAlone(t *testing.T) {
+	root := "/data/prime-unlimited"
+	if uiDestinationForbidden(root, filepath.Join(root, "ui", "ModLoader.qml")) {
+		t.Fatal("modloader ui was treated as os-owned")
+	}
+	if uiDestinationForbidden(root, filepath.Join(filepath.Dir(root), "O")) {
+		t.Fatal("overlay host was treated as os-owned")
+	}
+	for _, rel := range []string{
+		"os/ui/AboutExtras.qml",
+		"os/ui/UpdateNotice.qml",
+		"os-version",
+		"os-version.qml",
+		"ui/patches/Version.qml",
+		"bin/prime-os-updater",
+		"bin/prime-os-updater-start.sh",
+	} {
+		if !uiDestinationForbidden(root, filepath.Join(root, rel)) {
+			t.Fatalf("os path would be published: %s", rel)
+		}
+	}
+}
+
 func TestProvisionAuthorizedUIRejectsMissingOrDuplicateMarker(t *testing.T) {
 	for _, content := range []string{"no marker", string(uiAuthorizationMarker) + string(uiAuthorizationMarker)} {
 		root := t.TempDir()

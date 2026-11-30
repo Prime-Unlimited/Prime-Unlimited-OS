@@ -40,7 +40,7 @@ jobs:
           cmp dist/a/*.zip dist/b/*.zip
           python3 - <<'PY'
           import glob, json, zipfile
-          expected={"VERSION.json","bin/modloader-api-start.sh","bin/modloader-updater-start.sh","bin/prime-unlimited-runtime-api","bin/prime-unlimited-self-updater","ui/ModLoader.template.qml","ui/OverlayHost.template.qml"}
+          expected={"VERSION.json","bin/modloader-api-start.sh","bin/modloader-updater-start.sh","bin/prime-unlimited-runtime-api","bin/prime-unlimited-self-updater","ui/ControlCenterTiles.qml","ui/ModLoader.template.qml","ui/OverlayHost.template.qml"}
           revision=json.load(open("modloader/VERSION.json"))["revision"]
           if revision >= 9:
               expected.add("ui/patches/ControlCenterTab.qml")

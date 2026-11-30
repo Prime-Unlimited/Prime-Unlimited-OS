@@ -159,6 +159,26 @@ func TestServiceLaunchFailureQuarantines(t *testing.T) {
 	}
 }
 
+func TestHealthyServiceClearsEarlierTransientFailure(t *testing.T) {
+	mockServices(t)
+	root, item := serviceFixture(t)
+	if err := writeSafetyState(root, safetyState{SchemaVersion: 1, Mods: map[string]modSafetyState{
+		item.ID: {FailureCount: 1, LastFailure: 1},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := reconcileServices(root); err != nil {
+		t.Fatal(err)
+	}
+	safety, err := loadSafetyState(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := safety.Mods[item.ID]; exists {
+		t.Fatal("healthy service retained a transient failure")
+	}
+}
+
 func serviceAPIFixture(t *testing.T) (*server, string, installedMod, serviceRecord) {
 	t.Helper()
 	mockServices(t)
@@ -353,6 +373,67 @@ func TestServiceStartFailureDoesNotBlockTheOther(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(*calls, "\n"), "--unit="+serviceName(second.ID)) {
 		t.Fatal("the other service was not started")
+	}
+}
+
+func TestDisabledLegacyCaptureCannotBlockIndependentServiceOnCentralRuntime(t *testing.T) {
+	calls := mockServices(t)
+	root, splash := serviceFixture(t)
+	central := []byte("#!/bin/sh\nLD_PRELOAD=/data/prime-unlimited/lib/libprime-runtime.so.1:/data/prime-unlimited/lib/libprime-ui-hook.so /usr/Engine/Engine -d0\n")
+	launcher, _ := linkLauncher(t, root, string(central))
+	audio := splash
+	audio.ID = "aaa-disabled-audio"
+	audio.Root = "mods/installed/aaa-disabled-audio/1.0.0"
+	audio.Enabled = false
+	audio.Service = &serviceSpec{Binary: "mod/server", SHA256: splash.Service.SHA256, Capability: captureMeterCapability}
+	if err := writeAtomicJSON(filepath.Join(root, "registry/state.json"), registryState{SchemaVersion: 1, Mods: map[string]installedMod{audio.ID: audio, splash.ID: splash}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := reconcileServices(root); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(*calls, "\n"), "--unit="+serviceName(splash.ID)) {
+		t.Fatal("independent splash service was blocked")
+	}
+	got, _ := os.ReadFile(launcher)
+	if !bytes.Equal(got, central) {
+		t.Fatal("central launcher was changed")
+	}
+}
+
+func TestRuntimeCaptureServiceUsesBrokerWithoutPreload(t *testing.T) {
+	calls := mockServices(t)
+	root, item := serviceFixture(t)
+	item.Service.Capability = captureMeterCapability
+	saveServiceFixture(t, root, item)
+	decl, err := runtimeDeclarationPath(root, item)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(decl, []byte(`{"abi":"1","min":"0.1.1","restart":"engine","capabilities":[{"id":"audio.capture.observe","mode":"shared"}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "os"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "os", "broker.token"), []byte(strings.Repeat("a", 64)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	oldOpen := openRuntime
+	runtimeMu.Lock()
+	runtimeSess = &fakeCaps{}
+	runtimeMu.Unlock()
+	t.Cleanup(func() { runtimeMu.Lock(); runtimeSess = nil; openRuntime = oldOpen; runtimeMu.Unlock() })
+	if err := reconcileServices(root); err != nil {
+		t.Fatal(err)
+	}
+	command := strings.Join(*calls, "\n")
+	if !strings.Contains(command, "--runtime-managed") || strings.Contains(command, captureTapFile) {
+		t.Fatalf("runtime service command: %s", command)
+	}
+	record, err := loadServiceRecord(root, item.ID)
+	if err != nil || record.Credentials.RuntimeMod != item.ID || record.Credentials.RuntimeSocket == "" || len(record.Credentials.RuntimeToken) != 64 {
+		t.Fatalf("runtime credentials missing: %v", err)
 	}
 }
 

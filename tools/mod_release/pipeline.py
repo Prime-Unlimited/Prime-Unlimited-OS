@@ -178,6 +178,16 @@ def _safe_zip_name(name: str) -> str:
     return "/".join(parts)
 
 
+def _check_capture_tap(archive: zipfile.ZipFile, names: dict, binary: str, device: str) -> None:
+    sibling = str(Path(binary).parent / "libprime-analyzer-tap.so")
+    if sibling not in names or names[sibling].is_dir():
+        raise ModReleaseError("capture tap is missing")
+    payload = archive.read(sibling)
+    _check_elf(payload, device, sibling)
+    if int.from_bytes(payload[16:18], "little") != 3:
+        raise ModReleaseError("capture tap is not a shared library")
+
+
 def _check_elf(blob: bytes, device: str, label: str) -> None:
     spec = DEVICES[device]
     if len(blob) < 20 or blob[:4] != b"\x7fELF":
@@ -186,7 +196,28 @@ def _check_elf(blob: bytes, device: str, label: str) -> None:
         raise ModReleaseError(f"architecture is not compatible: {label}")
 
 
-def validate_zip(path: Path, entrypoint: str, service: dict | None, device: str) -> tuple[str, int]:
+def _validate_control_center(control_center: dict | None, names: dict) -> dict | None:
+    if control_center is None:
+        return None
+    if not isinstance(control_center, dict) or set(control_center) != {"tile", "panel"}:
+        raise ModReleaseError("control center declaration is invalid")
+    tile = control_center.get("tile")
+    panel = control_center.get("panel")
+    for value, label in ((tile, "tile"), (panel, "panel")):
+        if not isinstance(value, str) or not value or value.startswith("/") or ".." in value.split("/"):
+            raise ModReleaseError(f"control center {label} path is invalid")
+        if value not in names or names[value].is_dir():
+            raise ModReleaseError(f"control center {label} is missing")
+    if not tile.lower().endswith((".svg", ".png", ".jpg", ".jpeg")):
+        raise ModReleaseError("control center tile type is invalid")
+    if not panel.endswith(".qml") or tile == panel:
+        raise ModReleaseError("control center panel type is invalid")
+    if names[tile].file_size > 2 * 1024 * 1024 or names[panel].file_size > 2 * 1024 * 1024:
+        raise ModReleaseError("control center asset exceeds 2 MiB")
+    return {"tile": tile, "panel": panel}
+
+
+def validate_zip(path: Path, entrypoint: str, service: dict | None, control_center: dict | None, device: str) -> tuple[str, int, dict | None]:
     if device not in DEVICES:
         raise ModReleaseError(f"unknown target device {device}")
     try:
@@ -213,20 +244,23 @@ def validate_zip(path: Path, entrypoint: str, service: dict | None, device: str)
         names[name] = entry
     if entrypoint not in names or names[entrypoint].is_dir():
         raise ModReleaseError("entrypoint is missing")
+    control_center = _validate_control_center(control_center, names)
     if service:
         binary = service.get("binary")
         digest = service.get("sha256")
         capability = service.get("capability")
         if not isinstance(binary, str) or binary not in names or names[binary].is_dir():
             raise ModReleaseError("native service file is invalid")
-        if capability not in ("splash-image", "media-import") or not SHA_RE.fullmatch(str(digest or "")):
+        if capability not in ("splash-image", "media-import", "capture-meter") or not SHA_RE.fullmatch(str(digest or "")):
             raise ModReleaseError("native service file is invalid")
         payload = archive.read(binary)
         if _sha256(payload) != digest:
             raise ModReleaseError("service binary digest mismatch")
         _check_elf(payload, device, binary)
+        if capability == "capture-meter":
+            _check_capture_tap(archive, names, binary, device)
     archive.close()
-    return _sha256(blob), len(blob)
+    return _sha256(blob), len(blob), control_center
 
 
 def _require_text(value, label: str, limit: int = 2000) -> str:
@@ -277,7 +311,8 @@ def validate_mod_document(document: dict, directory: Path, channel: str) -> dict
         service = target.get("service", document.get("service"))
         if service is not None and not isinstance(service, dict):
             raise ModReleaseError("native service file is invalid")
-        digest, size = validate_zip(zip_path, target.get("entrypoint", entrypoint), service, device)
+        control_center = target.get("controlCenter", document.get("controlCenter"))
+        digest, size, control_center = validate_zip(zip_path, target.get("entrypoint", entrypoint), service, control_center, device)
         recorded = assets.get(device) or {}
         if recorded:
             if recorded.get("sha256") != digest or recorded.get("size") != size:
@@ -291,6 +326,7 @@ def validate_mod_document(document: dict, directory: Path, channel: str) -> dict
             "overlay": target.get("overlay", document.get("overlay", "")),
             "firmware": target.get("firmware", firmware),
             "service": service,
+            "controlCenter": control_center,
             "sha256": digest,
             "size": size,
             "asset": recorded,
@@ -412,6 +448,8 @@ def _entry(mod: dict, device: str) -> dict:
             "sha256": target["service"]["sha256"],
             "capability": target["service"]["capability"],
         }
+    if target["controlCenter"]:
+        entry["controlCenter"] = dict(target["controlCenter"])
     if mod["dependencies"]:
         entry["dependencies"] = mod["dependencies"]
     if mod["conflicts"]:
