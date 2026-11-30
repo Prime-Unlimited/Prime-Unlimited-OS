@@ -22,6 +22,8 @@ type Controller struct {
 	session     *DirectSession
 	cancel      context.CancelFunc
 	listener    net.Listener
+	phase       string
+	lastError   string
 }
 
 func NewController(bridge *LocalBridge) (*Controller, error) {
@@ -68,6 +70,19 @@ func (c *Controller) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Status  DeckStatus `json:"status"`
 			Updated time.Time  `json:"updated"`
 		}{status, updated})
+		return
+	case "/v1/session":
+		if r.Method != http.MethodGet {
+			break
+		}
+		c.mu.Lock()
+		phase, lastError := c.phase, c.lastError
+		c.mu.Unlock()
+		if phase == "" {
+			phase = "idle"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"phase": phase, "error": lastError})
 		return
 	case "/v1/host", "/v1/join":
 		if r.Method != http.MethodPost {
@@ -133,12 +148,18 @@ func (c *Controller) start(host bool, address, pin string) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	session := new(DirectSession)
 	c.session, c.cancel, c.listener = session, cancel, listener
+	c.lastError = ""
+	if host {
+		c.phase = "listening"
+	} else {
+		c.phase = "connecting"
+	}
 	go func() {
-		defer c.stopSession(session)
 		var connection *tls.Conn
 		if host {
 			accepted, acceptErr := listener.Accept()
 			if acceptErr != nil {
+				c.finishSession(session, acceptErr)
 				return
 			}
 			connection = accepted.(*tls.Conn)
@@ -146,10 +167,21 @@ func (c *Controller) start(host bool, address, pin string) error {
 			var dialErr error
 			connection, dialErr = DialDirect(ctx, address, c.identity, pin)
 			if dialErr != nil {
+				c.finishSession(session, dialErr)
 				return
 			}
 		}
-		_ = session.Run(ctx, connection, c.bridge.Updates())
+		if err := connection.HandshakeContext(ctx); err != nil {
+			_ = connection.Close()
+			c.finishSession(session, err)
+			return
+		}
+		c.mu.Lock()
+		if c.session == session {
+			c.phase = "connected"
+		}
+		c.mu.Unlock()
+		c.finishSession(session, session.Run(ctx, connection, c.bridge.Updates()))
 	}()
 	return nil
 }
@@ -160,11 +192,14 @@ func (c *Controller) Stop() {
 	c.stopLocked()
 }
 
-func (c *Controller) stopSession(session *DirectSession) {
+func (c *Controller) finishSession(session *DirectSession, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.session == session {
 		c.stopLocked()
+		if err != nil {
+			c.lastError = err.Error()
+		}
 	}
 }
 
@@ -176,4 +211,6 @@ func (c *Controller) stopLocked() {
 		_ = c.listener.Close()
 	}
 	c.session, c.cancel, c.listener = nil, nil, nil
+	c.phase = "idle"
+	c.lastError = ""
 }

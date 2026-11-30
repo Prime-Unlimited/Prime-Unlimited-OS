@@ -147,3 +147,20 @@ Two local instances exchanged deck snapshots through a mutually pinned TLS
 connection; Go tests with the race detector and `go vet` passed. The remote
 overlay section and peer session have not been observed on JP24. A second
 device, pairing UI, NAT traversal, and audio are still absent.
+
+## Direct IPv4 deck exchange and audio inspection — 2026-11-30
+
+Temporary Dev.4-derived daemons ran on JP24 and the development machine with
+nonproduction credentials. Each side pinned the other's fresh TLS certificate
+fingerprint. Both session endpoints reported `connected`; fake deck snapshots
+were received in both directions with their expected title and BPM. Engine,
+Modloader, and the installed mods were not changed. The temporary daemon,
+credentials, logs, and binary were removed from JP24 after the test. This
+checks direct same-network IPv4 transport, not Internet NAT traversal or a
+second DJ device. The repeatable test is `scripts/smoke_direct_device.py`.
+
+Read-only inspection of the active ALSA device found an eight-channel
+S32_LE/44.1 kHz playback PCM and a six-channel capture PCM. Engine currently
+preloads only the UI hook. The existing runtime source copies capture reads,
+while playback writes pass through, so no master-output audio stream is
+available to Prime Link yet. See `AUDIO_PATH.md`.

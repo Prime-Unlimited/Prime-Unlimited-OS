@@ -41,10 +41,12 @@ After exchanging and checking both fingerprints out of band, the host can
 `POST /v1/host` with `{"address":"0.0.0.0:8789","peerFingerprint":"<guest-pin>"}`;
 the other device can `POST /v1/join` with a reachable numeric IPv4 or IPv6
 address and the host pin. `GET /v1/remote` returns the latest received deck
-snapshot; `POST /v1/stop` ends the session. Each request needs the scoped
+snapshot; `GET /v1/session` reports the connection phase and last error;
+`POST /v1/stop` ends the session. Each request needs the scoped
 `Authorization: Bearer <broker-token>` header. This is a development API,
 not a pairing UI; do not expose the broker token on the network. Two local
 instances exchange bounded deck snapshots in the integration test. The
-updated daemon has not been packaged or deployed to JP24. NAT traversal,
-relay fallback, audio capture, common audio stream and mixer input remain
-separate integration work.
+updated daemon was exercised temporarily on JP24 with fake deck data, but
+has not been deployed as a managed mod. NAT traversal, relay fallback, audio
+capture, common audio stream and mixer input remain separate integration work.
+`AUDIO_PATH.md` records the observed JP24 playback profile and audio gate.
