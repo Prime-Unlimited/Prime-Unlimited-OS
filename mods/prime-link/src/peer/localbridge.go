@@ -50,17 +50,9 @@ func (b *LocalBridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil || !net.ParseIP(host).IsLoopback() {
-		http.Error(w, "loopback only", http.StatusForbidden)
+	if !b.Authorize(w, r) {
 		return
 	}
-	provided := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") || subtle.ConstantTimeCompare([]byte(provided), []byte(b.token)) != 1 {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	w.Header().Set("Cache-Control", "no-store")
 	if r.URL.Path == "/v1/status" {
 		status, ok := b.Latest()
 		if !ok {
@@ -114,6 +106,22 @@ func (b *LocalBridge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b.updates <- cloneStatus(status)
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// Authorize restricts local control endpoints to the scoped service token.
+func (b *LocalBridge) Authorize(w http.ResponseWriter, r *http.Request) bool {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil || !net.ParseIP(host).IsLoopback() {
+		http.Error(w, "loopback only", http.StatusForbidden)
+		return false
+	}
+	provided := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") || subtle.ConstantTimeCompare([]byte(provided), []byte(b.token)) != 1 {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return false
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	return true
 }
 
 func (b *LocalBridge) Updates() <-chan DeckStatus { return b.updates }

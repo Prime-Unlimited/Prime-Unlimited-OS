@@ -34,6 +34,16 @@ The QML adapter can POST snapshots to the loopback bridge when its optional
 The draft Modloader source now has a `deck-telemetry` service capability and a
 trusted host endpoint that supplies only the matching service's scoped token.
 These runtime/host changes have not been deployed together on the device.
-The packaged daemon currently receives and stores local deck snapshots; it
-does not yet connect its update stream to a remote peer. NAT traversal, relay
-fallback, audio capture and mixer input remain separate integration work.
+The daemon now has a direct session API on its token-protected loopback port
+8788. `GET /v1/identity` returns its ephemeral certificate fingerprint.
+After exchanging and checking both fingerprints out of band, the host can
+`POST /v1/host` with `{"address":"0.0.0.0:8789","peerFingerprint":"<guest-pin>"}`;
+the other device can `POST /v1/join` with a reachable numeric IPv4 or IPv6
+address and the host pin. `GET /v1/remote` returns the latest received deck
+snapshot; `POST /v1/stop` ends the session. Each request needs the scoped
+`Authorization: Bearer <broker-token>` header. This is a development API,
+not a pairing UI; do not expose the broker token on the network. Two local
+instances exchange bounded deck snapshots in the integration test. The
+updated daemon has not been packaged or deployed to JP24. NAT traversal,
+relay fallback, audio capture, common audio stream and mixer input remain
+separate integration work.

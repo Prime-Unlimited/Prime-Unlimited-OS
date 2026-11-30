@@ -31,12 +31,20 @@ func main() {
 	if err != nil {
 		log.Fatal("invalid scoped bridge token")
 	}
+	controller, err := peer.NewController(bridge)
+	if err != nil {
+		log.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/v1/decks", bridge)
+	mux.Handle("/v1/status", bridge)
+	mux.Handle("/v1/", controller)
 	listener, err := net.Listen("tcp4", "127.0.0.1:8788")
 	if err != nil {
 		log.Fatal(err)
 	}
 	server := &http.Server{
-		Handler:           bridge,
+		Handler:           mux,
 		ReadHeaderTimeout: 3 * time.Second,
 		ReadTimeout:       3 * time.Second,
 		WriteTimeout:      3 * time.Second,

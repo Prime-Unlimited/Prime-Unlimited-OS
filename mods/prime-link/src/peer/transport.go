@@ -129,6 +129,17 @@ func ReceiveStatus(r io.Reader, gate *SequenceGate) (DeckStatus, error) {
 	if gate == nil {
 		return DeckStatus{}, errors.New("sequence gate required")
 	}
+	status, err := readStatusFrame(r)
+	if err != nil {
+		return DeckStatus{}, err
+	}
+	if !gate.Accept(status) {
+		return DeckStatus{}, errors.New("stale deck status sequence or epoch")
+	}
+	return status, nil
+}
+
+func readStatusFrame(r io.Reader) (DeckStatus, error) {
 	var prefix [2]byte
 	if _, err := io.ReadFull(r, prefix[:]); err != nil {
 		return DeckStatus{}, err
@@ -144,9 +155,6 @@ func ReceiveStatus(r io.Reader, gate *SequenceGate) (DeckStatus, error) {
 	status, err := DecodeDeckStatus(data)
 	if err != nil {
 		return DeckStatus{}, err
-	}
-	if !gate.Accept(status) {
-		return DeckStatus{}, errors.New("stale deck status sequence or epoch")
 	}
 	return status, nil
 }
