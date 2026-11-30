@@ -45,4 +45,21 @@ one-shot `start`, `measure`, and `stop` sequence. Its launcher hash and hard
 link preflight passed. `start` restarts Engine and arms an automatic
 180-second restore timer; it must run only while the unit is free. The test
 can compare capture channel levels while a known Line-In source or Deck 4
-source selection changes. No live capture trial has run yet.
+source selection changes.
+
+## First live capture observation (2026-11-30)
+
+The supervised trial ran on JP24 with the owner's approval. Engine wrote about
+89,600 capture frames per two-second measurement with zero tap drops. All six
+channels stayed near the noise floor (roughly RMS 0.000013–0.000029) before
+and after Decks 3/4 were set to Line In. The playing track on channel 1 was
+an internal Prime track, not a cable connected to Line In. These measurements
+therefore do **not** identify which capture pair feeds Deck 3 or 4.
+
+The test was stopped before the timer fired. The original launcher SHA-256
+`f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`
+and hard-link inode `391596` were restored; Engine was `active`, and the
+temporary ring and trial directory were removed. The next controlled test
+can inject a quiet synthetic tone into one capture pair at a time while the
+owner checks Deck 4 headphone cue with its channel fader down. This avoids
+requiring an external audio source, but needs a separate reviewed test hook.
