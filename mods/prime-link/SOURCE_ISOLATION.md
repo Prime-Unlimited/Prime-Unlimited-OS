@@ -96,6 +96,17 @@ decks. The observer now has sixteen slots and a bounded read of the peak
 float sample per object, for a later separately supervised mapping test. It
 does not copy PCM into the network sender or change any Engine audio buffer.
 
+A second approved trial used that bounded peak read. With only Deck 1's
+internal track playing, the observer found exactly ten stable instances, each
+called with 2 channels and 256 frames per audio cycle. Nine reported zero
+peak; one reported nonzero peaks (for example 390702 and 59530 parts per
+million of full scale in successive snapshots). This supports that the
+observer sees actual per-track float audio before the downstream mix.
+Instance addresses are process-specific and cannot be reused after a restart.
+The trial was stopped early; Engine was active, original launcher SHA-256 and
+hard-link inode matched, and trial files were absent afterward. This does
+**not** yet prove that Deck 4 Line In is absent from every observed instance.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
