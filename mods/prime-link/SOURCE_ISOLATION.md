@@ -41,6 +41,21 @@ a code reference near virtual address `0xf09610` in this exact binary. That
 reference narrows future analysis; it is **not** a verified function entry,
 ABI, or safe patch point. No runtime tracing or internal hook was installed.
 
+Static control-flow inspection now narrows this further for the same SHA-256:
+the routine starts at `0xf09070`, and a relative relocation at `0x2cc7c78`
+places that address in a virtual function table. Its entry saves `x0` as the
+object and `x4` as a pointer used later for separate output-channel buffers;
+`w3` is checked as an output-channel count and `w5` is retained across the
+render path. At `0xf0939c` and `0xf093b4`, the code writes float samples to
+the first two channel buffers. This is stronger evidence of a per-deck PCM
+boundary, but it does not yet establish the complete calling convention,
+buffer lifetime, or whether the samples precede every mixer operation.
+The nearby `Mixer skipped a deck...` string instead belongs to a
+configuration/logging path and must not be used as a render-hook locator.
+These are static observations; no function was called or patched.
+`scripts/inspect_engine_render.py` reproduces the fingerprint and relocation
+checks against a read-only ELF copy. It rejects any other Engine build.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
