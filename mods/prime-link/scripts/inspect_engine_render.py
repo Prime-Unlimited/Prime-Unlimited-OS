@@ -14,6 +14,8 @@ ENGINE_SHA256 = "63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0e
 RELOCATION_OFFSET = 0xD6480
 VTABLE_ENTRY = 0x2CC7C78
 RENDER_ENTRY = 0xF09070
+MIXER_VTABLE_ENTRY = 0x2CB3798
+MIXER_ENTRY = 0x17E1CE0
 CHECK_WORDS = {
     RENDER_ENTRY: 0xD503233F,  # paciasp
     0xF0908C: 0xAA0003F4,    # mov x20, x0
@@ -26,6 +28,8 @@ CHECK_WORDS = {
     0xD67B5C: 0xF9401048,    # virtual method at vtable + 0x20
     0xD67B68: 0xD63F0100,    # call virtual method
     0xD67950: 0x1E212800,    # later float addition to a mix buffer
+    MIXER_ENTRY: 0xD503233F, # MixerChannel::audio prologue
+    0x17E1D08: 0xAA0403F8,   # MixerChannel output buffer argument
 }
 
 
@@ -39,13 +43,19 @@ def inspect(path: Path) -> None:
     )
     if (relocation_address, relocation_info, target) != (VTABLE_ENTRY, 0x403, RENDER_ENTRY):
         raise ValueError("TrackDeck virtual function relocation changed")
+    mixer_relocation = struct.unpack_from("<QQq", data, 0xA5418)
+    if mixer_relocation != (MIXER_VTABLE_ENTRY, 0x403, MIXER_ENTRY):
+        raise ValueError("MixerChannel virtual function relocation changed")
     if data[0x2422720:0x242272B] != b"9TrackDeck\0":
         raise ValueError("TrackDeck RTTI name changed")
+    if data[0x2421EB0:0x2421EBF] != b"12MixerChannel\0":
+        raise ValueError("MixerChannel RTTI name changed")
     for offset, expected in CHECK_WORDS.items():
         if struct.unpack_from("<I", data, offset)[0] != expected:
             raise ValueError(f"render signature changed at 0x{offset:x}")
     print(f"JP24 Engine {digest}")
     print(f"TrackDeck render candidate 0x{RENDER_ENTRY:x}; vtable entry 0x{VTABLE_ENTRY:x}")
+    print(f"MixerChannel render candidate 0x{MIXER_ENTRY:x}; vtable entry 0x{MIXER_VTABLE_ENTRY:x}")
     print("Render dispatch candidate 0xd67b5c; later float mix 0xd67950")
     print("Static fingerprint only; dispatch target and safe runtime tap remain unverified")
 

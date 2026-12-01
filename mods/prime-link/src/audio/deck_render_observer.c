@@ -16,6 +16,8 @@
  * This prototype reads bounded output samples after rendering; it never changes PCM. */
 #define RENDER_VTABLE_ENTRY 0x2cc7c78u
 #define RENDER_FUNCTION 0xf09070u
+#define MIXER_VTABLE_ENTRY 0x2cb3798u
+#define MIXER_FUNCTION 0x17e1ce0u
 
 typedef uintptr_t (*render_fn)(void *, uintptr_t, void *, uint32_t, void *,
                                uint32_t, void *, void *);
@@ -100,7 +102,7 @@ static int main_binary(struct dl_phdr_info *info, size_t size, void *data) {
     return 1;
 }
 
-static int valid_engine_file(void) {
+static int valid_engine_file(int mixer_channel) {
     static const unsigned char build_id[20] = {
         0x04, 0x03, 0x35, 0x91, 0x8d, 0xb1, 0x14, 0x4f, 0x0c, 0x34,
         0x52, 0xd6, 0xf2, 0x30, 0x88, 0xd3, 0xc3, 0xa9, 0x46, 0x13
@@ -113,10 +115,13 @@ static int valid_engine_file(void) {
     int valid = fstat(fd, &status) == 0 && status.st_size == 49089864 &&
                 pread(fd, actual, sizeof(actual), 0x2e0) == (ssize_t)sizeof(actual) &&
                 memcmp(actual, build_id, sizeof(actual)) == 0 &&
-                pread(fd, &words[0], sizeof(uint32_t), RENDER_FUNCTION) == sizeof(uint32_t) &&
-                pread(fd, &words[1], sizeof(uint32_t), 0xf0908c) == sizeof(uint32_t) &&
+                pread(fd, &words[0], sizeof(uint32_t),
+                      mixer_channel ? MIXER_FUNCTION : RENDER_FUNCTION) == sizeof(uint32_t) &&
+                pread(fd, &words[1], sizeof(uint32_t),
+                      mixer_channel ? 0x17e1d08 : 0xf0908c) == sizeof(uint32_t) &&
                 pread(fd, &words[2], sizeof(uint32_t), 0xd67b5c) == sizeof(uint32_t) &&
-                words[0] == 0xd503233f && words[1] == 0xaa0003f4 &&
+                words[0] == 0xd503233f &&
+                words[1] == (mixer_channel ? 0xaa0403f8u : 0xaa0003f4u) &&
                 words[2] == 0xf9401048;
     close(fd);
     return valid;
@@ -127,7 +132,10 @@ __attribute__((constructor)) static void observer_init(void) {
     ssize_t length = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
     if (length <= 0 || length >= (ssize_t)sizeof(exe)) return;
     exe[length] = '\0';
-    if (strcmp(exe, "/usr/Engine/Engine") != 0 || !valid_engine_file()) return;
+    const char *target = getenv("PRIME_LINK_OBSERVER_TARGET");
+    int mixer_channel = target != NULL && strcmp(target, "mixer-channel") == 0;
+    if (target != NULL && !mixer_channel && strcmp(target, "track-deck") != 0) return;
+    if (strcmp(exe, "/usr/Engine/Engine") != 0 || !valid_engine_file(mixer_channel)) return;
     const char *name = getenv("PRIME_LINK_DECK_SHM");
     if (name == NULL || strncmp(name, "/prime-link-deck-", 17) != 0 ||
         strchr(name + 1, '/') != NULL || strlen(name) > 80) return;
@@ -146,8 +154,8 @@ __attribute__((constructor)) static void observer_init(void) {
     record->version = 1;
     uintptr_t base = 0;
     dl_iterate_phdr(main_binary, &base);
-    void **entry = (void **)(base + RENDER_VTABLE_ENTRY);
-    render_fn expected = (render_fn)(base + RENDER_FUNCTION);
+    void **entry = (void **)(base + (mixer_channel ? MIXER_VTABLE_ENTRY : RENDER_VTABLE_ENTRY));
+    render_fn expected = (render_fn)(base + (mixer_channel ? MIXER_FUNCTION : RENDER_FUNCTION));
     if (install(entry, expected) != 0) {
         munmap(mapping, sizeof(struct observer_record));
         record = NULL;

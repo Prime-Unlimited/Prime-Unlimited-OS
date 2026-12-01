@@ -143,6 +143,21 @@ source now needs to be found after local fader/EQ processing but before Deck
 4 Line In is added, or local channel controls must be applied explicitly to
 the isolated deck stems.
 
+## Candidate mixer-channel boundary
+
+The exact JP24 Engine ELF also carries separate RTTI names for
+`MixerChannel` (`0x2421eb0`) and `LineInChannel` (`0x2421f00`). Their distinct
+virtual tables both point at the same audio routine (`0x17e1ce0`), but at
+different entries: `0x2cb3798` for `MixerChannel` and `0x2cb3288` for
+`LineInChannel`. Static inspection shows that this routine receives an
+output-buffer argument in `x4`. The guarded observer can now select only the
+`MixerChannel` table with `PRIME_LINK_OBSERVER_TARGET=mixer-channel`; it
+leaves the `LineInChannel` table untouched. This creates a testable candidate
+for a post-channel local stem, **not proof** that the observed samples already
+include fader/EQ processing or exclude Line In. Those properties require a
+supervised fader and Deck 4 tone comparison. The exact ELF and table entries
+are checked by `inspect_engine_render.py` before a live test.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the

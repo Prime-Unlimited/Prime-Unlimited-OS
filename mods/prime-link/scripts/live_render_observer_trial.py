@@ -28,7 +28,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def transformed(original, line_in_probe=False):
+def transformed(original, line_in_probe=False, observer_target="track-deck"):
     text = original.decode("utf-8")
     lines = text.splitlines(keepends=True)
     matches = [i for i, line in enumerate(lines) if PRELOAD in line and ENGINE in line]
@@ -38,7 +38,8 @@ def transformed(original, line_in_probe=False):
     line = lines[index]
     indent = line[:len(line) - len(line.lstrip())]
     preload = TRIAL + "/libprime-link-deck-observer.so:"
-    environment = "PRIME_LINK_DECK_SHM=" + SHM + " "
+    environment = ("PRIME_LINK_DECK_SHM=" + SHM + " " +
+                   "PRIME_LINK_OBSERVER_TARGET=" + observer_target + " ")
     if line_in_probe:
         preload += TRIAL + "/libprime-link-probe.so:" + TRIAL + "/libprime-link-output.so:"
         environment += ("PRIME_LINK_PROBE_SHM=" + PROBE_SHM + " " +
@@ -57,6 +58,8 @@ def main():
     parser.add_argument("--device", required=True)
     parser.add_argument("--ssh-port", type=int, default=2222)
     parser.add_argument("--line-in-probe", action="store_true")
+    parser.add_argument("--observer-target", choices=("track-deck", "mixer-channel"),
+                        default="track-deck")
     parser.add_argument("--pair", type=int, choices=(0, 1, 2, 3))
     args = parser.parse_args()
     ssh_base = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
@@ -76,7 +79,7 @@ def main():
             raise RuntimeError("Engine launcher SHA-256 changed")
         if ssh("sha256sum " + ENGINE).decode().split()[0] != ENGINE_SHA:
             raise RuntimeError("Engine ELF SHA-256 changed")
-        modified = transformed(original, args.line_in_probe)
+        modified = transformed(original, args.line_in_probe, args.observer_target)
         ssh("sh -n", modified)
         inodes = ssh("stat -c '%i' " + LAUNCHER + " " + LINK).decode().split()
         if len(inodes) != 2 or inodes[0] != inodes[1]:
