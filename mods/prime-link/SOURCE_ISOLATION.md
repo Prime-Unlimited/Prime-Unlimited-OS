@@ -107,6 +107,15 @@ The trial was stopped early; Engine was active, original launcher SHA-256 and
 hard-link inode matched, and trial files were absent afterward. This does
 **not** yet prove that Deck 4 Line In is absent from every observed instance.
 
+The next controlled trial is prepared in `live_render_observer_trial.py` with
+`--line-in-probe`. It combines the already tested Deck 4 capture-pair tone
+probe, passive ALSA playback tap, and per-instance TrackDeck observer under
+one 180-second rollback. The probe starts off. With Deck 1 silent and Deck 4
+set to Line In, measure the 440 Hz floor on playback channels, select capture
+pair 5/6, and verify that playback channels 1/2 contain the tone while all
+TrackDeck instance peaks remain at baseline. Selecting pair 0 switches the
+tone off before restoration. The combined live trial has not yet been run.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the

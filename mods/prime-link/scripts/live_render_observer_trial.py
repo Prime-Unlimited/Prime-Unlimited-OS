@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guarded JP24 TrackDeck call-count trial; start restarts Engine once."""
+"""Guarded JP24 TrackDeck trial; optional Deck 4 Line In tone probe."""
 
 import argparse
 import hashlib
@@ -16,6 +16,8 @@ ENGINE = "/usr/Engine/Engine"
 TRIAL = "/data/prime-unlimited/prime-link-render-trial"
 MARKER = "/tmp/prime-link-render-trial-once"
 SHM = "/prime-link-deck-trial"
+PROBE_SHM = "/prime-link-probe-render"
+OUTPUT_SHM = "/prime-link-output-render"
 TIMER = "prime-link-render-restore"
 LAUNCHER_SHA = "f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d"
 ENGINE_SHA = "63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed"
@@ -26,7 +28,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def transformed(original):
+def transformed(original, line_in_probe=False):
     text = original.decode("utf-8")
     lines = text.splitlines(keepends=True)
     matches = [i for i, line in enumerate(lines) if PRELOAD in line and ENGINE in line]
@@ -35,10 +37,14 @@ def transformed(original):
     index = matches[0]
     line = lines[index]
     indent = line[:len(line) - len(line.lstrip())]
-    observed = line.replace(
-        PRELOAD, "PRIME_LINK_DECK_SHM=" + SHM + " LD_PRELOAD=" + TRIAL +
-        "/libprime-link-deck-observer.so:/data/prime-unlimited/lib/libprime-ui-hook.so"
-    )
+    preload = TRIAL + "/libprime-link-deck-observer.so:"
+    environment = "PRIME_LINK_DECK_SHM=" + SHM + " "
+    if line_in_probe:
+        preload += TRIAL + "/libprime-link-probe.so:" + TRIAL + "/libprime-link-output.so:"
+        environment += ("PRIME_LINK_PROBE_SHM=" + PROBE_SHM + " " +
+                        "PRIME_LINK_TAP_SHM=" + OUTPUT_SHM + " ")
+    observed = line.replace(PRELOAD, environment + "LD_PRELOAD=" + preload +
+                            "/data/prime-unlimited/lib/libprime-ui-hook.so")
     lines[index] = (indent + "if test -e " + MARKER + "; then\n" +
                     indent + "    rm -f " + MARKER + "\n" + observed +
                     indent + "else\n" + line + indent + "fi\n")
@@ -47,9 +53,11 @@ def transformed(original):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check", "start", "status", "stop"))
+    parser.add_argument("action", choices=("check", "start", "status", "select", "measure", "stop"))
     parser.add_argument("--device", required=True)
     parser.add_argument("--ssh-port", type=int, default=2222)
+    parser.add_argument("--line-in-probe", action="store_true")
+    parser.add_argument("--pair", type=int, choices=(0, 1, 2, 3))
     args = parser.parse_args()
     ssh_base = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
                 "-p", str(args.ssh_port), "root@" + args.device]
@@ -68,7 +76,7 @@ def main():
             raise RuntimeError("Engine launcher SHA-256 changed")
         if ssh("sha256sum " + ENGINE).decode().split()[0] != ENGINE_SHA:
             raise RuntimeError("Engine ELF SHA-256 changed")
-        modified = transformed(original)
+        modified = transformed(original, args.line_in_probe)
         ssh("sh -n", modified)
         inodes = ssh("stat -c '%i' " + LAUNCHER + " " + LINK).decode().split()
         if len(inodes) != 2 or inodes[0] != inodes[1]:
@@ -77,6 +85,12 @@ def main():
             raise RuntimeError("render trial already exists")
         if ssh("test -e /dev/shm/" + SHM[1:] + " && echo exists || true").strip():
             raise RuntimeError("render observer ring already exists")
+        if args.line_in_probe and ssh("test -e /dev/shm/" + PROBE_SHM[1:] +
+                                      " && echo exists || true").strip():
+            raise RuntimeError("line-in probe control already exists")
+        if args.line_in_probe and ssh("test -e /dev/shm/" + OUTPUT_SHM[1:] +
+                                      " && echo exists || true").strip():
+            raise RuntimeError("output tap ring already exists")
         if ssh("systemctl is-active engine.service").strip() != b"active":
             raise RuntimeError("Engine is not active")
         if args.action == "check":
@@ -89,22 +103,40 @@ def main():
             env = dict(os.environ, ZIG_LOCAL_CACHE_DIR=str(output / "zig-cache"),
                        ZIG_GLOBAL_CACHE_DIR=str(output / "zig-cache"))
             source = ROOT / "src/audio"
-            recipes = (
+            recipes = [
                 ("libprime-link-deck-observer.so", "deck_render_observer.c",
                  ["-shared", "-fPIC", "-ldl", "-lrt"]),
                 ("deck-render-observer-meter", "deck_render_observer_meter.c", ["-lrt"]),
-            )
+            ]
+            if args.line_in_probe:
+                recipes.extend([
+                    ("libprime-link-probe.so", "input_probe.c",
+                     ["-shared", "-fPIC", "-ldl", "-lrt"]),
+                    ("libprime-link-output.so", "output_tap.c",
+                     ["-shared", "-fPIC", "-ldl", "-lrt"]),
+                    ("probe-select", "probe_select.c", ["-lrt"]),
+                ])
             for name, code, options in recipes:
                 subprocess.run(["zig", "cc", "-target", "aarch64-linux-gnu", "-O2",
                                 "-Wall", "-Wextra", "-Werror", "-o", str(output / name),
                                 str(source / code)] + options,
                                check=True, env=env, timeout=90)
+            if args.line_in_probe:
+                subprocess.run(["go", "build", "-trimpath", "-o", str(output / "tonemeter"),
+                                "./cmd/tonemeter"], cwd=ROOT / "src/peer", check=True,
+                               timeout=90, env=dict(os.environ, GOOS="linux", GOARCH="arm64",
+                                                    CGO_ENABLED="0", GOCACHE=str(output / "go-cache")))
             restore = ("#!/bin/sh\nset -eu\n"
                        "test \"$(sha256sum " + TRIAL + "/original | cut -d' ' -f1)\" = " + LAUNCHER_SHA + "\n"
                        "rm -f " + MARKER + "\n"
+                       "if test -x " + TRIAL + "/probe-select && test -e /dev/shm/" +
+                       PROBE_SHM[1:] + "; then " + TRIAL + "/probe-select /dev/shm/" +
+                       PROBE_SHM[1:] + " 0 || true; fi\n"
                        "cat " + TRIAL + "/original > " + LAUNCHER + "\n"
                        "systemctl restart engine.service\n"
                        "rm -f /dev/shm/" + SHM[1:] + "\n"
+                       "rm -f /dev/shm/" + PROBE_SHM[1:] + "\n"
+                       "rm -f /dev/shm/" + OUTPUT_SHM[1:] + "\n"
                        "rm -rf " + TRIAL + "\n").encode()
             staged = timer_armed = modified_written = False
             try:
@@ -114,6 +146,9 @@ def main():
                                    ("restore.sh", restore)) + tuple(
                                        (name, (output / name).read_bytes()) for name, _, _ in recipes):
                     ssh("cat > " + TRIAL + "/" + name + "; chmod 700 " + TRIAL + "/" + name, data)
+                if args.line_in_probe:
+                    ssh("cat > " + TRIAL + "/tonemeter; chmod 700 " + TRIAL + "/tonemeter",
+                        (output / "tonemeter").read_bytes())
                 hashes = ssh("sha256sum " + TRIAL + "/original " + TRIAL + "/modified").decode()
                 if LAUNCHER_SHA not in hashes or sha(modified) not in hashes:
                     raise RuntimeError("staged launcher hash mismatch")
@@ -125,8 +160,16 @@ def main():
                     "; test \"$(sha256sum " + LAUNCHER + " | cut -d' ' -f1)\" = " +
                     sha(modified) + "; systemctl restart engine.service", timeout=45)
                 for _ in range(30):
-                    if ssh("test -e /dev/shm/" + SHM[1:] + " && echo ready || true").strip() == b"ready":
-                        print("observer active; automatic restore in 180 seconds")
+                    ready = ssh("test -e /dev/shm/" + SHM[1:] +
+                                " && echo ready || true").strip() == b"ready"
+                    probe_ready = not args.line_in_probe or ssh(
+                        "test -e /dev/shm/" + PROBE_SHM[1:] +
+                        " && echo ready || true").strip() == b"ready"
+                    output_ready = not args.line_in_probe or ssh(
+                        "test -e /dev/shm/" + OUTPUT_SHM[1:] +
+                        " && echo ready || true").strip() == b"ready"
+                    if ready and probe_ready and output_ready:
+                        print("observer active; line-in probe off; automatic restore in 180 seconds")
                         return
                     time.sleep(.5)
                 raise RuntimeError("observer record did not appear")
@@ -144,6 +187,14 @@ def main():
                 raise
     elif args.action == "status":
         print(ssh(TRIAL + "/deck-render-observer-meter /dev/shm/" + SHM[1:]).decode().strip())
+    elif args.action == "select":
+        if args.pair is None:
+            raise RuntimeError("--pair 0..3 required")
+        print(ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] +
+                  " " + str(args.pair)).decode().strip())
+    elif args.action == "measure":
+        print(ssh(TRIAL + "/tonemeter -path /dev/shm/" + OUTPUT_SHM[1:] +
+                  " -duration 2s", timeout=15).decode().strip())
     else:
         ssh("/bin/sh " + TRIAL + "/restore.sh", timeout=45)
         ssh("systemctl stop " + TIMER + ".timer 2>/dev/null || true")
