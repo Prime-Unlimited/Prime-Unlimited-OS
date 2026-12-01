@@ -63,3 +63,22 @@ temporary ring and trial directory were removed. The next controlled test
 can inject a quiet synthetic tone into one capture pair at a time while the
 owner checks Deck 4 headphone cue with its channel fader down. This avoids
 requiring an external audio source, but needs a separate reviewed test hook.
+
+## Prepared synthetic Line-In probe (2026-12-01)
+
+`src/audio/input_probe.c` is a test-only, opt-in ALSA read hook. It adds a
+bounded approximately 440 Hz triangle tone at about -42 dBFS to one selected
+stereo capture pair (1/2, 3/4, or 5/6); pair 0 disables the tone. The hook
+checks the exact six-channel 44.1 kHz S32_LE capture profile, skips blocks
+larger than 1024 frames, and performs no allocation, file access, or network
+operation in the audio callback. `probe_select` changes the selected pair
+through a root-only shared control object.
+
+The probe and selector passed isolated Fake-ALSA tests on JP24. The test
+confirmed that only the selected pair changes, the amplitude stays bounded,
+pair 0 leaves input unchanged, and mismatched PCM formats bypass injection.
+`scripts/live_probe_trial.py check` passed the launcher-hash, hard-link, and
+service preflight. Its `start` and `stop` use the same one-shot launcher and
+automatic 180-second restoration pattern as the passive trial. No probe tone
+has been injected into the running Engine yet. During a live test Deck 4 must
+be on Line In with its fader down and headphone cue monitored at low level.
