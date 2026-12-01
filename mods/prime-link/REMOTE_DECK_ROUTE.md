@@ -160,3 +160,9 @@ and inode `391596` verified. Engine was `active`; both shared-memory objects
 and the trial directory were removed. The next check should observe the
 physical headphone or master path, or correlate Engine's mixer-channel state
 with capture routing, rather than repeating the same pre-output measurement.
+
+A read-only `snd_ctl_elem_list` inventory on JP24 found **zero** ALSA control
+elements on both `hw:0` (JP24 codec) and `hw:1` (Denon USB controller). The
+fader/Cue state therefore cannot be inferred from standard ALSA mixer
+controls on this device. A supervised, sustained Deck 4 headphone-Cue check
+or focused inspection of Engine's own mixer state is needed.
