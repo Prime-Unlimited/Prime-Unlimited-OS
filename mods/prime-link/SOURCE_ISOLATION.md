@@ -129,6 +129,20 @@ This establishes a promising clean source boundary for the tested routing,
 not yet a complete outgoing local mix: multiple local decks, fader/EQ changes,
 instance-to-deck mapping, and a sustained two-peer session remain untested.
 
+A later supervised Deck 1 fader trial showed why this boundary alone is not
+the outgoing DJ mix. The owner confirmed that an internal track kept playing
+while its channel fader was fully down for roughly ten seconds. The one
+nonzero TrackDeck instance continued reporting peaks throughout the sampled
+window (for example 1000000, 257268, 667112, and 247695 ppm in successive
+readings); the other nine stayed silent. This is consistent with the
+TrackDeck buffer being **before the channel fader**. The test did not capture
+the master output simultaneously, so exact fader transfer gain was not
+measured. The trial was stopped early and the original launcher, hard link,
+active Engine service, and removal of test files were verified. The clean
+source now needs to be found after local fader/EQ processing but before Deck
+4 Line In is added, or local channel controls must be applied explicitly to
+the isolated deck stems.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
