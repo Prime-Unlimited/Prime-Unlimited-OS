@@ -8,8 +8,9 @@ struct observer_record {
     char magic[4];
     uint32_t version;
     _Atomic uint64_t calls;
-    _Atomic uint64_t instances[8];
-    _Atomic uint64_t instance_calls[8];
+    _Atomic uint64_t instances[16];
+    _Atomic uint64_t instance_calls[16];
+    _Atomic uint32_t peak_ppm[16];
     _Atomic uint32_t last_channels;
     _Atomic uint32_t last_frames;
     uint8_t reserved[40];

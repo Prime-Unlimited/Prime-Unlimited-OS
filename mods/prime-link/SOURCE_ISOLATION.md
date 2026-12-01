@@ -73,26 +73,28 @@ the call is therefore unavailable on this firmware. This check did not stop,
 restart, or modify Engine. A future supervised runtime test needs its own
 version-guarded passive observation mechanism and an automatic rollback.
 
-An offline observer prototype now exists at `src/audio/deck_render_observer.c`.
-It checks the Engine build ID, file size, and render instructions before
-replacing one `TrackDeck` virtual-table entry during process startup. Its
-wrapper calls the original function with the same arguments and records only
-call counts, object identities, channel counts, and frame counts. It does not
-read or alter PCM. A synthetic ARM64/Linux host on JP24 confirmed the
-original return value and output buffers are preserved and that the table is
-restored when the library unloads. **The observer has not been loaded into
-Engine.** The next live test requires explicit idle-device coordination and
-the existing watchdog/rollback launcher; it must first confirm that the
-hook fires only for the expected deck instances before any PCM reading is
-added.
+An observer prototype exists at `src/audio/deck_render_observer.c`. It checks
+the Engine build ID, file size, and render instructions before replacing one
+`TrackDeck` virtual-table entry during process startup. Its wrapper calls the
+original function with the same arguments. A synthetic ARM64/Linux host on
+JP24 confirmed that the original return value and output buffers were
+preserved and that the table was restored when the library unloaded.
 
-`scripts/live_render_observer_trial.py` prepares a supervised call-count-only
-trial. Its `check` action passed against the idle-independent JP24 preflight:
+`scripts/live_render_observer_trial.py` uses a one-shot launcher and a
+180-second automatic restore timer. Its read-only `check` preflight verified
 the Engine and launcher hashes, launcher hard link, active service, and empty
-trial paths match. `start` has **not** been run. If run later with the device
-free, it uses a one-shot launcher, a 180-second automatic restore timer, and
-the original launcher bytes for rollback. `status` reads the root-owned
-record; `stop` restores Engine early. No PCM capture is enabled by this trial.
+trial paths. The first approved live call-count trial completed and was
+stopped early. Engine stayed active. The observer saw 2 channels and 256
+frames per call, with at least ten distinct `TrackDeck` objects; the initial
+eight-slot record filled completely, so the exact object count was not
+captured. The original launcher SHA-256, its hard-link inode, running Engine
+service, and removal of the trial directory and shared-memory record were
+verified afterward.
+
+Object identity therefore cannot be assumed to map 1:1 to the four visible
+decks. The observer now has sixteen slots and a bounded read of the peak
+float sample per object, for a later separately supervised mapping test. It
+does not copy PCM into the network sender or change any Engine audio buffer.
 
 ## Required validation before live input
 

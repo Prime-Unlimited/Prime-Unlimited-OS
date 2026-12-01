@@ -13,7 +13,7 @@
 #include <unistd.h>
 
 /* JP24 Engine SHA-256 63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed.
- * This prototype records call metadata only; it never reads or changes PCM. */
+ * This prototype reads bounded output samples after rendering; it never changes PCM. */
 #define RENDER_VTABLE_ENTRY 0x2cc7c78u
 #define RENDER_FUNCTION 0xf09070u
 
@@ -24,6 +24,23 @@ static render_fn original;
 static void **patched_entry;
 static struct observer_record *record;
 
+static uint32_t peak_ppm(void *buffers, uint32_t channels, uint32_t frames) {
+    if (buffers == NULL || channels != 2 || frames == 0 || frames > 1024) return 0;
+    float *const *output = buffers;
+    if (output[0] == NULL || output[1] == NULL) return 0;
+    float peak = 0;
+    for (uint32_t c = 0; c < 2; ++c) {
+        for (uint32_t i = 0; i < frames; ++i) {
+            float value = output[c][i];
+            if (value < 0) value = -value;
+            if (value > peak) peak = value;
+        }
+    }
+    if (!(peak >= 0)) return 0; /* NaN */
+    if (peak >= 1) return 1000000;
+    return (uint32_t)(peak * 1000000.0f);
+}
+
 static uintptr_t observe_render(void *self, uintptr_t a1, void *a2, uint32_t channels,
                                 void *buffers, uint32_t frames, void *a6, void *a7) {
     uintptr_t result = original(self, a1, a2, channels, buffers, frames, a6, a7);
@@ -32,13 +49,15 @@ static uintptr_t observe_render(void *self, uintptr_t a1, void *a2, uint32_t cha
         atomic_fetch_add_explicit(&r->calls, 1, memory_order_relaxed);
         atomic_store_explicit(&r->last_channels, channels, memory_order_relaxed);
         atomic_store_explicit(&r->last_frames, frames, memory_order_relaxed);
-        for (unsigned i = 0; i < 8; ++i) {
+        for (unsigned i = 0; i < 16; ++i) {
             uint64_t expected = 0;
             uint64_t identity = (uint64_t)(uintptr_t)self;
             if (atomic_load_explicit(&r->instances[i], memory_order_relaxed) == identity ||
                 atomic_compare_exchange_strong_explicit(&r->instances[i], &expected, identity,
                                                         memory_order_relaxed, memory_order_relaxed)) {
                 atomic_fetch_add_explicit(&r->instance_calls[i], 1, memory_order_relaxed);
+                atomic_store_explicit(&r->peak_ppm[i], peak_ppm(buffers, channels, frames),
+                                      memory_order_relaxed);
                 break;
             }
         }

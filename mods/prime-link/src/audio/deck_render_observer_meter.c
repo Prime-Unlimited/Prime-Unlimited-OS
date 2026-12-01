@@ -24,11 +24,12 @@ int main(int argc, char **argv) {
     printf("calls=%llu channels=%u frames=%u\n",
            (unsigned long long)atomic_load(&r->calls),
            atomic_load(&r->last_channels), atomic_load(&r->last_frames));
-    for (unsigned i = 0; i < 8; ++i) {
+    for (unsigned i = 0; i < 16; ++i) {
         unsigned long long identity = (unsigned long long)atomic_load(&r->instances[i]);
         if (identity != 0)
-            printf("instance=%u address=0x%llx calls=%llu\n", i + 1, identity,
-                   (unsigned long long)atomic_load(&r->instance_calls[i]));
+            printf("instance=%u address=0x%llx calls=%llu peak_ppm=%u\n", i + 1, identity,
+                   (unsigned long long)atomic_load(&r->instance_calls[i]),
+                   atomic_load(&r->peak_ppm[i]));
     }
     munmap((void *)r, sizeof(*r));
     return 0;

@@ -43,6 +43,7 @@ int main(int argc, char **argv) {
     if (result != 0x1234 + 7 + 16 || left[15] != 15 || right[15] != 16 ||
         atomic_load(&record.calls) != 1 || atomic_load(&record.instances[0]) != 0x1234 ||
         atomic_load(&record.instance_calls[0]) != 1 ||
+        atomic_load(&record.peak_ppm[0]) != 1000000 ||
         atomic_load(&record.last_channels) != 2 || atomic_load(&record.last_frames) != 16)
         return 8;
     dlclose(library);
