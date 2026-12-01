@@ -69,7 +69,7 @@ func TestDeckAudioServiceGetsScopedSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	record, err := loadServiceRecord(root, item.ID)
-	if err != nil || record.Credentials.AudioSocket != audioRingSocketPath() {
+	if err != nil || record.Credentials.AudioSocket != audioRingSocketPath() || record.Credentials.AudioSource != "post-mix-playback" {
 		t.Fatal("deck-audio service missing broker socket")
 	}
 }

@@ -31,6 +31,7 @@ type serviceSpec struct {
 
 type serviceCredentials struct {
 	AudioSocket   string     `json:"audioSocket,omitempty"`
+	AudioSource   string     `json:"audioSource,omitempty"`
 	RuntimeSocket string     `json:"runtimeSocket,omitempty"`
 	RuntimeToken  string     `json:"runtimeToken,omitempty"`
 	RuntimeMod    string     `json:"runtimeMod,omitempty"`
@@ -249,6 +250,7 @@ func startManagedService(root string, item installedMod) error {
 	credentials := serviceCredentials{BrokerURL: "http://127.0.0.1:8098/api/v1/service-splash", BrokerToken: broker, WebToken: web, TLS: tlsConfig}
 	if item.Service.Capability == "deck-audio" {
 		credentials.AudioSocket = audioRingSocketPath()
+		credentials.AudioSource = "post-mix-playback"
 	}
 	if runtimeCapture {
 		token, err := readOwnedFile(filepath.Join(root, "os", "broker.token"), 128, "broker token")

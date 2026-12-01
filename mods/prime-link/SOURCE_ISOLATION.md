@@ -14,6 +14,13 @@ remote stream. Sending them back as the local stream would cause echo and
 potentially a growing feedback loop. This is a hard gate for enabling live
 bidirectional playback; a gain limit alone is insufficient for DJ use.
 
+The managed `deck-audio` service now labels its brokered ring
+`post-mix-playback`. `prime-linkd` refuses to enable the audio sender for
+that source. The sender can only be enabled when the service supplies an
+explicit `pre-mix-local` source and a broker socket. This guards against
+accidentally turning on the known feedback path while the clean tap is being
+developed; the label is not a substitute for the validation below.
+
 ## Candidate clean source
 
 The shipped JP24 Engine binary (SHA-256

@@ -13,6 +13,10 @@ import (
 	peer "prime-unlimited/prime-link/peer"
 )
 
+func cleanAudioSource(socket, source string) bool {
+	return socket != "" && source == "pre-mix-local"
+}
+
 func main() {
 	if len(os.Args) != 2 || os.Args[1] != "--managed" {
 		log.Fatal("Prime Link requires the managed Modloader service")
@@ -20,6 +24,7 @@ func main() {
 	var credentials struct {
 		BrokerToken string `json:"brokerToken"`
 		AudioSocket string `json:"audioSocket"`
+		AudioSource string `json:"audioSource"`
 	}
 	decoder := json.NewDecoder(io.LimitReader(os.Stdin, 32769))
 	if err := decoder.Decode(&credentials); err != nil {
@@ -36,8 +41,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if credentials.AudioSocket != "" {
+	if cleanAudioSource(credentials.AudioSocket, credentials.AudioSource) {
 		controller.EnableAudioBroker(credentials.AudioSocket, credentials.BrokerToken)
+	} else if credentials.AudioSocket != "" {
+		log.Print("audio sender disabled: local source is not isolated from remote Deck 4")
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/v1/decks", bridge)
