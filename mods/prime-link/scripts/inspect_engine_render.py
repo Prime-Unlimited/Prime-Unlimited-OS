@@ -20,6 +20,12 @@ CHECK_WORDS = {
     0xF090A8: 0xAA0403F6,    # mov x22, x4
     0xF093A4: 0xBC3A6800,    # store first output float
     0xF093BC: 0xBC3A6800,    # store second output float
+    0xD67B48: 0x52800043,    # two output channels at a virtual render call
+    0xD67B54: 0x2A1503E5,    # frame count from w21 into w5
+    0xD67B58: 0xAA1403E4,    # channel-buffer object from x20 into x4
+    0xD67B5C: 0xF9401048,    # virtual method at vtable + 0x20
+    0xD67B68: 0xD63F0100,    # call virtual method
+    0xD67950: 0x1E212800,    # later float addition to a mix buffer
 }
 
 
@@ -33,12 +39,15 @@ def inspect(path: Path) -> None:
     )
     if (relocation_address, relocation_info, target) != (VTABLE_ENTRY, 0x403, RENDER_ENTRY):
         raise ValueError("TrackDeck virtual function relocation changed")
+    if data[0x2422720:0x242272B] != b"9TrackDeck\0":
+        raise ValueError("TrackDeck RTTI name changed")
     for offset, expected in CHECK_WORDS.items():
         if struct.unpack_from("<I", data, offset)[0] != expected:
             raise ValueError(f"render signature changed at 0x{offset:x}")
     print(f"JP24 Engine {digest}")
     print(f"TrackDeck render candidate 0x{RENDER_ENTRY:x}; vtable entry 0x{VTABLE_ENTRY:x}")
-    print("Static fingerprint only; ABI and safe runtime tap remain unverified")
+    print("Render dispatch candidate 0xd67b5c; later float mix 0xd67950")
+    print("Static fingerprint only; dispatch target and safe runtime tap remain unverified")
 
 
 def main() -> None:

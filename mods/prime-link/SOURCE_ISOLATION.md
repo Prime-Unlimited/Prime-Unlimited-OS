@@ -56,6 +56,23 @@ These are static observations; no function was called or patched.
 `scripts/inspect_engine_render.py` reproduces the fingerprint and relocation
 checks against a read-only ELF copy. It rejects any other Engine build.
 
+The associated RTTI name at `0x2422720` is `9TrackDeck`, which confirms the
+class of the virtual table rather than relying solely on a log string. A
+separate audio-processing loop at `0xd67b3c` calls a virtual method at table
+offset `0x20` with two output channels, a frame count in `w5`, and a buffer
+object in `x4`; it advances through buffer pairs. Later instructions around
+`0xd67948` add planar float samples into another buffer. This is consistent
+with deck rendering followed by a mix, but the dispatch target on each loop
+iteration and exact point relative to Deck 4 Line In still need runtime
+verification. The static inspector checks these instruction signatures too.
+
+A read-only JP24 check found `CONFIG_PERF_EVENTS=y`, but
+`CONFIG_FTRACE` and `CONFIG_KPROBES` are disabled, and the device has no
+`perf`, `bpftrace`, or tracefs interface. A normal uprobe-based observation of
+the call is therefore unavailable on this firmware. This check did not stop,
+restart, or modify Engine. A future supervised runtime test needs its own
+version-guarded passive observation mechanism and an automatic rollback.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
