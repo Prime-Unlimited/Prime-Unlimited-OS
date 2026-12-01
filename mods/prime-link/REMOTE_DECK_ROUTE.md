@@ -166,3 +166,17 @@ elements on both `hw:0` (JP24 codec) and `hw:1` (Denon USB controller). The
 fader/Cue state therefore cannot be inferred from standard ALSA mixer
 controls on this device. A supervised, sustained Deck 4 headphone-Cue check
 or focused inspection of Engine's own mixer state is needed.
+
+## Sustained Deck 4 Cue trial (2026-12-01)
+
+With the owner's approval, Deck 4 was set to Line In with Cue/PFL enabled
+and low headphone volume. A 30-second tone was injected into capture pair
+3/4 (phase 1), followed by a five-second silent pause, then a 30-second tone
+on pair 5/6 (phase 2). The tone was disabled before restoring Engine. The
+owner was asked which phase was audible; that listening result had not yet
+arrived when this note was written. No Deck 4 pair assignment is claimed.
+
+The original launcher SHA-256
+`f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`
+and inode `391596` were verified after restoration. Engine was `active`, and
+the probe control and trial directory were removed.
