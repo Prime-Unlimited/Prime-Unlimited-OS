@@ -79,6 +79,19 @@ confirmed that only the selected pair changes, the amplitude stays bounded,
 pair 0 leaves input unchanged, and mismatched PCM formats bypass injection.
 `scripts/live_probe_trial.py check` passed the launcher-hash, hard-link, and
 service preflight. Its `start` and `stop` use the same one-shot launcher and
-automatic 180-second restoration pattern as the passive trial. No probe tone
-has been injected into the running Engine yet. During a live test Deck 4 must
+automatic 180-second restoration pattern as the passive trial. During a live test Deck 4 must
 be on Line In with its fader down and headphone cue monitored at low level.
+
+## First live tone probe (2026-12-01)
+
+With the owner's approval, Engine was restarted once with the temporary
+probe hook. Pair 1/2, then 3/4, then 5/6 was selected for a short interval;
+pair 0 disabled the tone before restoration. The owner was asked to listen
+on Deck 4 Cue/PFL. A listening result had not arrived when the trial ended,
+so this test **does not yet establish** a Deck 4 input pair or audible cue.
+
+The original launcher SHA-256
+`f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`
+and hard-link inode `391596` were verified after restoration. Engine was
+`active`; the test control and trial directory were removed. The restore
+timer was stopped by the trial script.
