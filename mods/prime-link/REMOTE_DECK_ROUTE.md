@@ -141,3 +141,22 @@ original launcher SHA-256
 `f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`
 and hard-link inode `391596` were verified; Engine was `active`, and both
 shared-memory objects and the trial directory were removed.
+
+## Deck 3 down / Deck 4 up comparison (2026-12-01)
+
+The owner set Decks 3/4 to Line In, Deck 3's fader down, and Deck 4's fader
+up before another approved automated trial. Baseline 440 Hz amplitude on
+output channel 1 was `0.00000061`. Injecting capture pair 3/4 yielded
+`0.01451`; injecting 5/6 yielded `0.01724`. These nearly match the earlier
+measurements, so changing those faders did not distinguish the two paths at
+the passive ALSA playback tap. The tap may be upstream of a hardware fader,
+or the hardware controls may affect a different output stage. This is an
+inference, not a verified routing map. Neither pair can yet be assigned to
+Deck 4 from these data, and Cue/PFL remains unverified.
+
+The tone was disabled and the original launcher SHA-256
+`f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`
+and inode `391596` verified. Engine was `active`; both shared-memory objects
+and the trial directory were removed. The next check should observe the
+physical headphone or master path, or correlate Engine's mixer-channel state
+with capture routing, rather than repeating the same pre-output measurement.
