@@ -86,6 +86,14 @@ the existing watchdog/rollback launcher; it must first confirm that the
 hook fires only for the expected deck instances before any PCM reading is
 added.
 
+`scripts/live_render_observer_trial.py` prepares a supervised call-count-only
+trial. Its `check` action passed against the idle-independent JP24 preflight:
+the Engine and launcher hashes, launcher hard link, active service, and empty
+trial paths match. `start` has **not** been run. If run later with the device
+free, it uses a one-shot launcher, a 180-second automatic restore timer, and
+the original launcher bytes for rollback. `status` reads the root-owned
+record; `stop` restores Engine early. No PCM capture is enabled by this trial.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
