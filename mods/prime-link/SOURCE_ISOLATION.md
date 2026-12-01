@@ -73,6 +73,19 @@ the call is therefore unavailable on this firmware. This check did not stop,
 restart, or modify Engine. A future supervised runtime test needs its own
 version-guarded passive observation mechanism and an automatic rollback.
 
+An offline observer prototype now exists at `src/audio/deck_render_observer.c`.
+It checks the Engine build ID, file size, and render instructions before
+replacing one `TrackDeck` virtual-table entry during process startup. Its
+wrapper calls the original function with the same arguments and records only
+call counts, object identities, channel counts, and frame counts. It does not
+read or alter PCM. A synthetic ARM64/Linux host on JP24 confirmed the
+original return value and output buffers are preserved and that the table is
+restored when the library unloads. **The observer has not been loaded into
+Engine.** The next live test requires explicit idle-device coordination and
+the existing watchdog/rollback launcher; it must first confirm that the
+hook fires only for the expected deck instances before any PCM reading is
+added.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the

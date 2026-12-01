@@ -1,0 +1,147 @@
+#define _GNU_SOURCE
+#include "deck_render_observer.h"
+#include <dlfcn.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <link.h>
+#include <stdatomic.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+/* JP24 Engine SHA-256 63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed.
+ * This prototype records call metadata only; it never reads or changes PCM. */
+#define RENDER_VTABLE_ENTRY 0x2cc7c78u
+#define RENDER_FUNCTION 0xf09070u
+
+typedef uintptr_t (*render_fn)(void *, uintptr_t, void *, uint32_t, void *,
+                               uint32_t, void *, void *);
+
+static render_fn original;
+static void **patched_entry;
+static struct observer_record *record;
+
+static uintptr_t observe_render(void *self, uintptr_t a1, void *a2, uint32_t channels,
+                                void *buffers, uint32_t frames, void *a6, void *a7) {
+    uintptr_t result = original(self, a1, a2, channels, buffers, frames, a6, a7);
+    struct observer_record *r = record;
+    if (r != NULL) {
+        atomic_fetch_add_explicit(&r->calls, 1, memory_order_relaxed);
+        atomic_store_explicit(&r->last_channels, channels, memory_order_relaxed);
+        atomic_store_explicit(&r->last_frames, frames, memory_order_relaxed);
+        for (unsigned i = 0; i < 8; ++i) {
+            uint64_t expected = 0;
+            uint64_t identity = (uint64_t)(uintptr_t)self;
+            if (atomic_load_explicit(&r->instances[i], memory_order_relaxed) == identity ||
+                atomic_compare_exchange_strong_explicit(&r->instances[i], &expected, identity,
+                                                        memory_order_relaxed, memory_order_relaxed)) {
+                atomic_fetch_add_explicit(&r->instance_calls[i], 1, memory_order_relaxed);
+                break;
+            }
+        }
+    }
+    return result;
+}
+
+/* Install only while the host is starting. The page is returned to read-only
+ * immediately; no caller-visible audio buffer or return value is modified. */
+static int install(void **entry, render_fn expected) {
+    long page_size = sysconf(_SC_PAGESIZE);
+    if (page_size <= 0 || entry == NULL || expected == NULL || *entry != (void *)expected)
+        return -1;
+    uintptr_t page = (uintptr_t)entry & ~((uintptr_t)page_size - 1);
+    if (mprotect((void *)page, (size_t)page_size, PROT_READ | PROT_WRITE) != 0)
+        return -1;
+    original = expected;
+    patched_entry = entry;
+    atomic_thread_fence(memory_order_release);
+    *entry = (void *)observe_render;
+    if (mprotect((void *)page, (size_t)page_size, PROT_READ) != 0) {
+        /* Leaving a writable vtable would be unsafe. Terminate before host use. */
+        _exit(126);
+    }
+    return 0;
+}
+
+/* The offline harness supplies a synthetic, read-only virtual table. */
+int prime_link_observer_test_install(void **entry, void *expected,
+                                     struct observer_record *output) {
+    if (getenv("PRIME_LINK_OBSERVER_TEST") == NULL || output == NULL) return -1;
+    record = output;
+    return install(entry, (render_fn)expected);
+}
+
+static int main_binary(struct dl_phdr_info *info, size_t size, void *data) {
+    (void)size;
+    if (info->dlpi_name[0] != '\0') return 0;
+    *(uintptr_t *)data = info->dlpi_addr;
+    return 1;
+}
+
+static int valid_engine_file(void) {
+    static const unsigned char build_id[20] = {
+        0x04, 0x03, 0x35, 0x91, 0x8d, 0xb1, 0x14, 0x4f, 0x0c, 0x34,
+        0x52, 0xd6, 0xf2, 0x30, 0x88, 0xd3, 0xc3, 0xa9, 0x46, 0x13
+    };
+    unsigned char actual[20];
+    uint32_t words[3];
+    struct stat status;
+    int fd = open("/proc/self/exe", O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return 0;
+    int valid = fstat(fd, &status) == 0 && status.st_size == 49089864 &&
+                pread(fd, actual, sizeof(actual), 0x2e0) == (ssize_t)sizeof(actual) &&
+                memcmp(actual, build_id, sizeof(actual)) == 0 &&
+                pread(fd, &words[0], sizeof(uint32_t), RENDER_FUNCTION) == sizeof(uint32_t) &&
+                pread(fd, &words[1], sizeof(uint32_t), 0xf0908c) == sizeof(uint32_t) &&
+                pread(fd, &words[2], sizeof(uint32_t), 0xd67b5c) == sizeof(uint32_t) &&
+                words[0] == 0xd503233f && words[1] == 0xaa0003f4 &&
+                words[2] == 0xf9401048;
+    close(fd);
+    return valid;
+}
+
+__attribute__((constructor)) static void observer_init(void) {
+    char exe[256];
+    ssize_t length = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+    if (length <= 0 || length >= (ssize_t)sizeof(exe)) return;
+    exe[length] = '\0';
+    if (strcmp(exe, "/usr/Engine/Engine") != 0 || !valid_engine_file()) return;
+    const char *name = getenv("PRIME_LINK_DECK_SHM");
+    if (name == NULL || strncmp(name, "/prime-link-deck-", 17) != 0 ||
+        strchr(name + 1, '/') != NULL || strlen(name) > 80) return;
+    int fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR | O_CLOEXEC, 0600);
+    if (fd < 0) return;
+    if (ftruncate(fd, sizeof(struct observer_record)) != 0) {
+        close(fd); shm_unlink(name); return;
+    }
+    void *mapping = mmap(NULL, sizeof(struct observer_record), PROT_READ | PROT_WRITE,
+                         MAP_SHARED, fd, 0);
+    close(fd);
+    if (mapping == MAP_FAILED) { shm_unlink(name); return; }
+    record = mapping;
+    memset(record, 0, sizeof(*record));
+    memcpy(record->magic, "PLD1", 4);
+    record->version = 1;
+    uintptr_t base = 0;
+    dl_iterate_phdr(main_binary, &base);
+    void **entry = (void **)(base + RENDER_VTABLE_ENTRY);
+    render_fn expected = (render_fn)(base + RENDER_FUNCTION);
+    if (install(entry, expected) != 0) {
+        munmap(mapping, sizeof(struct observer_record));
+        record = NULL;
+        shm_unlink(name);
+    }
+}
+
+__attribute__((destructor)) static void observer_fini(void) {
+    if (patched_entry == NULL) return;
+    long page_size = sysconf(_SC_PAGESIZE);
+    if (page_size <= 0) return;
+    uintptr_t page = (uintptr_t)patched_entry & ~((uintptr_t)page_size - 1);
+    if (mprotect((void *)page, (size_t)page_size, PROT_READ | PROT_WRITE) != 0) return;
+    *patched_entry = (void *)original;
+    (void)mprotect((void *)page, (size_t)page_size, PROT_READ);
+}
