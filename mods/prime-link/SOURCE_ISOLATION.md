@@ -107,14 +107,27 @@ The trial was stopped early; Engine was active, original launcher SHA-256 and
 hard-link inode matched, and trial files were absent afterward. This does
 **not** yet prove that Deck 4 Line In is absent from every observed instance.
 
-The next controlled trial is prepared in `live_render_observer_trial.py` with
+The controlled trial uses `live_render_observer_trial.py` with
 `--line-in-probe`. It combines the already tested Deck 4 capture-pair tone
 probe, passive ALSA playback tap, and per-instance TrackDeck observer under
 one 180-second rollback. The probe starts off. With Deck 1 silent and Deck 4
 set to Line In, measure the 440 Hz floor on playback channels, select capture
 pair 5/6, and verify that playback channels 1/2 contain the tone while all
 TrackDeck instance peaks remain at baseline. Selecting pair 0 switches the
-tone off before restoration. The combined live trial has not yet been run.
+tone off before restoration.
+
+That approved combined trial passed on JP24. With all internal decks silent,
+the 440 Hz component on playback channel 1 was about `5.88e-7` at baseline,
+`0.017246` while the probe fed Deck 4 capture channels 5/6, and `6.89e-7`
+after probe-off. All ten TrackDeck instances reported `peak_ppm=0` throughout
+the tone-on observation; each was called with two channels and 256 frames.
+Thus the measured Deck 4 Line In signal reached playback while remaining
+absent from the observed per-track render buffers in this setup. The trial
+was stopped early, and Engine service, original launcher SHA-256/hard link,
+and removal of all three shared-memory objects and trial files were verified.
+This establishes a promising clean source boundary for the tested routing,
+not yet a complete outgoing local mix: multiple local decks, fader/EQ changes,
+instance-to-deck mapping, and a sustained two-peer session remain untested.
 
 ## Required validation before live input
 

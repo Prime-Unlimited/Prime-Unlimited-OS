@@ -97,6 +97,10 @@ On JP24, a supervised tone test confirmed that capture channels 5/6 feed
 Deck 4 Line In and its headphone Cue/PFL. Live network PCM insertion remains
 disabled until a clean local send source can be tapped before the mixer:
 post-mix playback channels 1/2 would otherwise resend the remote signal.
+An approved JP24 tone test now showed Deck 4 Line In at playback channel 1
+while all ten observed TrackDeck render buffers stayed silent. This validates
+the proposed isolation boundary for that setup, but no per-deck PCM sender is
+connected yet, and the sender safety gate remains active.
 See `SOURCE_ISOLATION.md`.
 The source currently selects JP24 channels 1/2, which hardware measurement identified as
 the strongest program-signal candidate. It does not yet feed the mix to the
