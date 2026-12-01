@@ -26,6 +26,14 @@ public hook. The next investigation should identify a version-guarded,
 read-only tap at that per-deck boundary. It must preserve Engine's timing,
 return values, and buffers.
 
+Further read-only inspection found active `AudioRenderer2`,
+`AudioRenderer3`, and `AudioRenderer4` threads in Engine. The main ELF is
+stripped, and no separate Engine audio library or debug source was present
+on the device. Its `TrackDeck::audio: numOutChannels:` diagnostic string has
+a code reference near virtual address `0xf09610` in this exact binary. That
+reference narrows future analysis; it is **not** a verified function entry,
+ABI, or safe patch point. No runtime tracing or internal hook was installed.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
