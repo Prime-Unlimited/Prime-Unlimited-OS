@@ -95,3 +95,49 @@ The original launcher SHA-256
 and hard-link inode `391596` were verified after restoration. Engine was
 `active`; the test control and trial directory were removed. The restore
 timer was stopped by the trial script.
+
+The owner later clarified that they had to walk between the Prime and the
+chat while pairs were switched, so the unheard tone is not a reliable
+negative result. The test did not capture a synchronized listening report.
+
+## Automated output observation prepared
+
+`cmd/tonemeter` measures 440 Hz energy separately in all eight playback
+channels from the passive output ring. A synthetic-channel test verifies its
+detector. `scripts/live_route_trial.py` combines the input probe with the
+passive output tap, allows remote pair selection and two-second measurements,
+and uses the same one-shot launcher and 180-second automatic restore timer.
+Its read-only launcher/hard-link/service preflight passed. The trial can record
+baseline, then each input pair, without asking the owner to walk between the
+device and chat. If none of the output channels changes, this alone would
+still not rule out a hardware-only Line-In/Cue path outside Engine's playback
+PCM.
+
+## Automated output observation (2026-12-01)
+
+The owner released the JP24 for one automated trial. The hook started with
+pair 0 (tone off), then selected capture pairs 1/2, 3/4, and 5/6. The
+two-second output measurements had about 87,800–88,100 frames each and zero
+lost frames. The 440 Hz amplitude on output channel 1 was:
+
+| Capture pair | Output channel 1, 440 Hz amplitude |
+| --- | ---: |
+| Off, before | 0.00000060 |
+| 1/2 | 0.00000078 |
+| 3/4 | 0.01451 |
+| 5/6 | 0.01724 |
+| Off, after | 0.00000073 |
+
+The same large on/off response appeared on output channel 2, with smaller
+copies on 3/4 and 5/6. Thus capture pairs 3/4 and 5/6 reached Engine's
+playback path under the then-current mixer settings. Pair 1/2 did not show
+a comparable response. This is stronger evidence than the earlier missed
+listening interval, but does **not** yet assign the two pairs to Deck 3 versus
+Deck 4 or prove headphone cue routing. The local fader/source settings need
+to be varied one at a time for that assignment.
+
+After selecting pair 0, the spectral level returned to baseline. The
+original launcher SHA-256
+`f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`
+and hard-link inode `391596` were verified; Engine was `active`, and both
+shared-memory objects and the trial directory were removed.
