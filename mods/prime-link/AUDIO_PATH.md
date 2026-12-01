@@ -14,6 +14,13 @@ The next step needs a bounded service-to-hook sample queue and a fail-closed
 enable switch. Capture must continue to copy only the original local block
 after playback, so the remote contribution cannot loop back to the peer.
 
+The later JP24 Line-In probe assigned six-channel capture pair 3/4 to Deck 3
+and pair 5/6 to Deck 4; the owner heard pair 5/6 through Deck 4 Cue/PFL.
+See `REMOTE_DECK_ROUTE.md`. This confirms the input/Cue route, but the
+outgoing playback tap observes a post-mix signal. Injected remote audio may
+appear in that outgoing tap even if the tap itself copies an unchanged Engine
+buffer. Source isolation is required before enabling bidirectional playback.
+
 Read-only inspection of the running Prime 4 G2 (JP24, 2026-11-30) found one
 JP24 ALSA card with an active playback PCM configured as interleaved S32_LE,
 8 channels, 44,100 frames/s, period 256, buffer 512. Its active capture PCM

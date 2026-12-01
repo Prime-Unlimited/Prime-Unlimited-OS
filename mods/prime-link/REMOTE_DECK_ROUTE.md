@@ -180,3 +180,21 @@ The original launcher SHA-256
 `f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`
 and inode `391596` were verified after restoration. Engine was `active`, and
 the probe control and trial directory were removed.
+
+## Owner's synchronized Cue observation (2026-12-01)
+
+The owner reported after the sustained test that **phase 1 (capture channels
+3/4) appeared on Deck 3**. Deck 3's fader was down and Cue was off, so it was
+not audible in headphones. **Phase 2 (capture channels 5/6) appeared on Deck
+4**. Its fader was up and Cue was on, and the tone was audible. This assigns
+the JP24 capture pairs to Decks 3 and 4 under Line In mode and confirms a
+physical headphone-Cue path for Deck 4. It does not yet test arbitrary
+network PCM, actual music quality, buffering, or latency.
+
+The proposed remote DJ input on JP24 is therefore capture channels 5/6 into
+Deck 4. The service-to-Engine PCM handoff must be bounded and removable. The
+current local outgoing source reads Engine's post-mix playback channels 1/2;
+once remote PCM is inserted into Deck 4, those channels may include the
+remote contribution. Sending that post-mix signal back as a local stem would
+create an echo/feedback loop. The outgoing source must be isolated from the
+injected remote signal before enabling bidirectional live audio.

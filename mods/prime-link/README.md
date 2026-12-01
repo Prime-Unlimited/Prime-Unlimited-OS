@@ -93,6 +93,11 @@ program signal**. On both devices it is available through
 `/v1/audio/remote/wav` under the same loopback token. These endpoints are
 distinct from the common mix; the separate signal is what a future Deck 3/4
 input must consume for independent fader and headphone cue control.
+On JP24, a supervised tone test confirmed that capture channels 5/6 feed
+Deck 4 Line In and its headphone Cue/PFL. Live network PCM insertion remains
+disabled until a clean local send source can be tapped before the mixer:
+post-mix playback channels 1/2 would otherwise resend the remote signal.
+See `SOURCE_ISOLATION.md`.
 The source currently selects JP24 channels 1/2, which hardware measurement identified as
 the strongest program-signal candidate. It does not yet feed the mix to the
 device's output or a streaming application, and has no jitter buffer or NAT
