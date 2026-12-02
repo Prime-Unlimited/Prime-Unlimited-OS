@@ -196,6 +196,10 @@ hard-link inode, running Engine, and removal of trial files were verified.
 
 Read-only inspection at `0xdfe9f8`–`0xdfea8c` shows the four
 MixerChannel objects being allocated in a loop and assigned their vtable.
+The constructor stores the pointer vector at mixer offset `0x50`. A separate
+render traversal at `0xd67b3c` reads channel objects from a pointer vector
+and advances by eight bytes at `0xd67b70`, but this alone does not prove that
+the two vectors are the same or map any vector index to a physical deck.
 The loop counter is not yet a validated deck identity in each object.
 Identifying an instance by observed order or pointer value would therefore
 be unsafe for excluding Deck 4. A stable per-instance channel identity must

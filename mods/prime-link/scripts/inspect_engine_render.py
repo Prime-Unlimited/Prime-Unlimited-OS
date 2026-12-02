@@ -28,6 +28,11 @@ CHECK_WORDS = {
     0xD67B5C: 0xF9401048,    # virtual method at vtable + 0x20
     0xD67B68: 0xD63F0100,    # call virtual method
     0xD67950: 0x1E212800,    # later float addition to a mix buffer
+    0xDFE9F4: 0xF9002A96,    # store MixerChannel vector base at mixer + 0x50
+    0xDFEA1C: 0xF80086D3,    # append MixerChannel pointer to vector
+    0xDFEA88: 0xF9000260,    # assign MixerChannel vtable to new object
+    0xD67B3C: 0xF9400260,    # load channel object from render vector
+    0xD67B70: 0x91002273,    # advance render vector by one pointer
     MIXER_ENTRY: 0xD503233F, # MixerChannel::audio prologue
     0x17E1D08: 0xAA0403F8,   # MixerChannel output buffer argument
     0x17E1D50: 0x97FFFC77,   # call into channel gain/mix routine
@@ -64,6 +69,7 @@ def inspect(path: Path) -> None:
     print(f"MixerChannel render candidate 0x{MIXER_ENTRY:x}; vtable entry 0x{MIXER_VTABLE_ENTRY:x}")
     print("Separate LineInChannel vtable 0x2cb3288; channel gain/mix 0x17e0f2c")
     print("Render dispatch candidate 0xd67b5c; later float mix 0xd67950")
+    print("MixerChannel constructor vector at mixer +0x50; render vector traversal at 0xd67b3c")
     print("Static fingerprint only; dispatch target and safe runtime tap remain unverified")
 
 
