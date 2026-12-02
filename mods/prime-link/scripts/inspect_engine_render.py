@@ -36,6 +36,10 @@ CHECK_WORDS = {
     MIXER_ENTRY: 0xD503233F, # MixerChannel::audio prologue
     0x17E1D08: 0xAA0403F8,   # MixerChannel output buffer argument
     0x17E1D50: 0x97FFFC77,   # call into channel gain/mix routine
+    0x17E1D5C: 0x910282A1,   # MixerChannel source vector at self+0xa0
+    0x17E1D60: 0x9102E2A0,   # alternate source vector at self+0xb8
+    0x17E1D78: 0x9A811000,   # choose active source vector
+    0x17E1DD0: 0xF9400274,   # first pointer in 16-byte source record
     0x17E1030: 0x1F010040,   # multiply source by gain, add to output
     0x17E1038: 0xBC207820,   # write processed float to output
 }
@@ -70,6 +74,7 @@ def inspect(path: Path) -> None:
     print("Separate LineInChannel vtable 0x2cb3288; channel gain/mix 0x17e0f2c")
     print("Render dispatch candidate 0xd67b5c; later float mix 0xd67950")
     print("MixerChannel constructor vector at mixer +0x50; render vector traversal at 0xd67b3c")
+    print("MixerChannel source vectors at +0xa0/+0xb8; first source at record +0")
     print("Static fingerprint only; dispatch target and safe runtime tap remain unverified")
 
 

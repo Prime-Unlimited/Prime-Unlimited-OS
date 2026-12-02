@@ -26,6 +26,24 @@ typedef uintptr_t (*render_fn)(void *, uintptr_t, void *, uint32_t, void *,
 static render_fn original;
 static void **patched_entry;
 static struct observer_record *record;
+static int inspect_mixer_sources;
+
+/* JP24 MixerChannel::audio traverses a vector of 16-byte source records at
+ * self+0xa0 or self+0xb8. This trial reads only its length and first vtable. */
+static void observe_source(void *self, struct observer_record *r, unsigned slot) {
+    const unsigned char *object = self;
+    unsigned active = (*(const unsigned char *)(object + 0xd0)) & 1u;
+    const uintptr_t *vector = (const uintptr_t *)(object + (active ? 0xb8 : 0xa0));
+    uintptr_t begin = vector[0], end = vector[1];
+    if (begin == 0 || end < begin || end - begin > 16u * 64u ||
+        (end - begin) % 16u != 0) return;
+    atomic_store_explicit(&r->source_count[slot], (uint32_t)((end - begin) / 16u),
+                          memory_order_relaxed);
+    uintptr_t source = *(const uintptr_t *)begin;
+    if (source != 0)
+        atomic_store_explicit(&r->source_vtable[slot], *(const uintptr_t *)source,
+                              memory_order_relaxed);
+}
 
 static uint32_t peak_ppm(void *buffers, uint32_t channels, uint32_t frames) {
     if (buffers == NULL || channels != 2 || frames == 0 || frames > 1024) return 0;
@@ -61,6 +79,7 @@ static uintptr_t observe_render(void *self, uintptr_t a1, void *a2, uint32_t cha
                 atomic_fetch_add_explicit(&r->instance_calls[i], 1, memory_order_relaxed);
                 atomic_store_explicit(&r->peak_ppm[i], peak_ppm(buffers, channels, frames),
                                       memory_order_relaxed);
+                if (inspect_mixer_sources) observe_source(self, r, i);
                 break;
             }
         }
@@ -93,6 +112,7 @@ int prime_link_observer_test_install(void **entry, void *expected,
                                      struct observer_record *output) {
     if (getenv("PRIME_LINK_OBSERVER_TEST") == NULL || output == NULL) return -1;
     record = output;
+    inspect_mixer_sources = 0;
     return install(entry, (render_fn)expected);
 }
 
@@ -109,7 +129,7 @@ static int valid_engine_file(int mixer_channel) {
         0x52, 0xd6, 0xf2, 0x30, 0x88, 0xd3, 0xc3, 0xa9, 0x46, 0x13
     };
     unsigned char actual[20];
-    uint32_t words[4];
+    uint32_t words[8];
     struct stat status;
     int fd = open("/proc/self/exe", O_RDONLY | O_CLOEXEC);
     if (fd < 0) return 0;
@@ -123,10 +143,18 @@ static int valid_engine_file(int mixer_channel) {
                 pread(fd, &words[2], sizeof(uint32_t), 0xd67b5c) == sizeof(uint32_t) &&
                 (!mixer_channel ||
                  pread(fd, &words[3], sizeof(uint32_t), 0x17e1030) == sizeof(uint32_t)) &&
+                (!mixer_channel ||
+                 (pread(fd, &words[4], sizeof(uint32_t), 0x17e1d5c) == sizeof(uint32_t) &&
+                  pread(fd, &words[5], sizeof(uint32_t), 0x17e1d60) == sizeof(uint32_t) &&
+                  pread(fd, &words[6], sizeof(uint32_t), 0x17e1d78) == sizeof(uint32_t) &&
+                  pread(fd, &words[7], sizeof(uint32_t), 0x17e1dd0) == sizeof(uint32_t))) &&
                 words[0] == 0xd503233f &&
                 words[1] == (mixer_channel ? 0xaa0403f8u : 0xaa0003f4u) &&
                 words[2] == 0xf9401048 &&
-                (!mixer_channel || words[3] == 0x1f010040u);
+                (!mixer_channel ||
+                 (words[3] == 0x1f010040u && words[4] == 0x910282a1u &&
+                  words[5] == 0x9102e2a0u && words[6] == 0x9a811000u &&
+                  words[7] == 0xf9400274u));
     close(fd);
     return valid;
 }
@@ -138,6 +166,7 @@ __attribute__((constructor)) static void observer_init(void) {
     exe[length] = '\0';
     const char *target = getenv("PRIME_LINK_OBSERVER_TARGET");
     int mixer_channel = target != NULL && strcmp(target, "mixer-channel") == 0;
+    inspect_mixer_sources = mixer_channel;
     if (target != NULL && !mixer_channel && strcmp(target, "track-deck") != 0) return;
     if (strcmp(exe, "/usr/Engine/Engine") != 0 || !valid_engine_file(mixer_channel)) return;
     const char *name = getenv("PRIME_LINK_DECK_SHM");
@@ -155,7 +184,7 @@ __attribute__((constructor)) static void observer_init(void) {
     record = mapping;
     memset(record, 0, sizeof(*record));
     memcpy(record->magic, "PLD1", 4);
-    record->version = 1;
+    record->version = 2;
     uintptr_t base = 0;
     dl_iterate_phdr(main_binary, &base);
     void **entry = (void **)(base + (mixer_channel ? MIXER_VTABLE_ENTRY : RENDER_VTABLE_ENTRY));

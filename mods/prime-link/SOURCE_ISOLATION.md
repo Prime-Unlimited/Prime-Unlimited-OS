@@ -205,6 +205,14 @@ Identifying an instance by observed order or pointer value would therefore
 be unsafe for excluding Deck 4. A stable per-instance channel identity must
 be demonstrated before implementing a filtered local stem.
 
+For the next supervised identification trial, the observer records only the
+count and first source object's vtable pointer for each MixerChannel. The
+exact JP24 instructions at `0x17e1d5c`–`0x17e1d80` select a source vector
+at object offset `0xa0` or `0xb8`; each source record is 16 bytes, with its
+object pointer at the first word (`0x17e1dd0`). The shared-memory observation
+record is version 2. This metadata may distinguish source classes, but it
+does not yet prove physical deck identity; no audio sender uses it.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
