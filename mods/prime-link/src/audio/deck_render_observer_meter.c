@@ -19,7 +19,7 @@ int main(int argc, char **argv) {
     }
     const struct observer_record *r = mmap(NULL, sizeof(*r), PROT_READ, MAP_SHARED, fd, 0);
     close(fd);
-    if (r == MAP_FAILED || memcmp(r->magic, "PLD1", 4) != 0 || r->version != 2)
+    if (r == MAP_FAILED || memcmp(r->magic, "PLD1", 4) != 0 || r->version != 3)
         return 5;
     printf("calls=%llu channels=%u frames=%u\n",
            (unsigned long long)atomic_load(&r->calls),
@@ -27,10 +27,11 @@ int main(int argc, char **argv) {
     for (unsigned i = 0; i < 16; ++i) {
         unsigned long long identity = (unsigned long long)atomic_load(&r->instances[i]);
         if (identity != 0)
-            printf("instance=%u address=0x%llx calls=%llu peak_ppm=%u sources=%u first_source_vtable=0x%llx\n", i + 1, identity,
+            printf("instance=%u address=0x%llx calls=%llu peak_ppm=%u sources=%u first_source_vtable=0x%llx source_type_hash=0x%llx\n", i + 1, identity,
                    (unsigned long long)atomic_load(&r->instance_calls[i]),
                    atomic_load(&r->peak_ppm[i]), atomic_load(&r->source_count[i]),
-                   (unsigned long long)atomic_load(&r->source_vtable[i]));
+                   (unsigned long long)atomic_load(&r->source_vtable[i]),
+                   (unsigned long long)atomic_load(&r->source_type_hash[i]));
     }
     munmap((void *)r, sizeof(*r));
     return 0;

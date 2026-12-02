@@ -210,7 +210,7 @@ count and first source object's vtable pointer for each MixerChannel. The
 exact JP24 instructions at `0x17e1d5c`–`0x17e1d80` select a source vector
 at object offset `0xa0` or `0xb8`; each source record is 16 bytes, with its
 object pointer at the first word (`0x17e1dd0`). The shared-memory observation
-record is version 2. This metadata may distinguish source classes, but it
+record was version 2 for that trial. This metadata may distinguish source classes, but it
 does not yet prove physical deck identity; no audio sender uses it.
 
 In the first supervised source-metadata trial, all four MixerChannel
@@ -225,6 +225,16 @@ four channels and cannot identify Deck 4. The original launcher SHA-256
 `f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`,
 hard-link inode 391596, active Engine service, and removal of trial files and
 shared memory were verified after restoration.
+
+The next observer revision records a hash of the complete source-vtable
+sequence, sampled on the first call and every 256th call per channel. This
+allows a read-only comparison of all 23 source types without storing source
+object pointers or PCM. The record format is version 3. The observer and its
+synthetic test harness compile for ARM64; live source-sequence results are
+pending.
+The attempted isolated ARM64 harness run on JP24 did not reach the device:
+SSH rejected the current public-key login. No Engine restart or live probe
+was attempted for this revision.
 
 ## Required validation before live input
 

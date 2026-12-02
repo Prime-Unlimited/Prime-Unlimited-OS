@@ -16,6 +16,7 @@ struct observer_record {
     uint8_t reserved[40];
     _Atomic uint64_t source_vtable[16];
     _Atomic uint32_t source_count[16];
+    _Atomic uint64_t source_type_hash[16];
 };
 
 int prime_link_observer_test_install(void **entry, void *expected,

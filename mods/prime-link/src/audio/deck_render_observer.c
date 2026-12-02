@@ -29,7 +29,7 @@ static struct observer_record *record;
 static int inspect_mixer_sources;
 
 /* JP24 MixerChannel::audio traverses a vector of 16-byte source records at
- * self+0xa0 or self+0xb8. This trial reads only its length and first vtable. */
+ * self+0xa0 or self+0xb8. The hash contains only source types, not pointers. */
 static void observe_source(void *self, struct observer_record *r, unsigned slot) {
     const unsigned char *object = self;
     unsigned active = (*(const unsigned char *)(object + 0xd0)) & 1u;
@@ -39,10 +39,18 @@ static void observe_source(void *self, struct observer_record *r, unsigned slot)
         (end - begin) % 16u != 0) return;
     atomic_store_explicit(&r->source_count[slot], (uint32_t)((end - begin) / 16u),
                           memory_order_relaxed);
-    uintptr_t source = *(const uintptr_t *)begin;
-    if (source != 0)
-        atomic_store_explicit(&r->source_vtable[slot], *(const uintptr_t *)source,
-                              memory_order_relaxed);
+    uint64_t hash = UINT64_C(14695981039346656037);
+    uint32_t count = (uint32_t)((end - begin) / 16u);
+    for (uint32_t i = 0; i < count; ++i) {
+        uintptr_t source = *(const uintptr_t *)(begin + (uintptr_t)i * 16u);
+        uintptr_t vtable = source ? *(const uintptr_t *)source : 0;
+        if (i == 0)
+            atomic_store_explicit(&r->source_vtable[slot], vtable,
+                                  memory_order_relaxed);
+        hash ^= (uint64_t)vtable;
+        hash *= UINT64_C(1099511628211);
+    }
+    atomic_store_explicit(&r->source_type_hash[slot], hash, memory_order_relaxed);
 }
 
 static uint32_t peak_ppm(void *buffers, uint32_t channels, uint32_t frames) {
@@ -76,10 +84,12 @@ static uintptr_t observe_render(void *self, uintptr_t a1, void *a2, uint32_t cha
             if (atomic_load_explicit(&r->instances[i], memory_order_relaxed) == identity ||
                 atomic_compare_exchange_strong_explicit(&r->instances[i], &expected, identity,
                                                         memory_order_relaxed, memory_order_relaxed)) {
-                atomic_fetch_add_explicit(&r->instance_calls[i], 1, memory_order_relaxed);
+                uint64_t call = atomic_fetch_add_explicit(&r->instance_calls[i], 1,
+                                                          memory_order_relaxed) + 1;
                 atomic_store_explicit(&r->peak_ppm[i], peak_ppm(buffers, channels, frames),
                                       memory_order_relaxed);
-                if (inspect_mixer_sources) observe_source(self, r, i);
+                if (inspect_mixer_sources && (call == 1 || (call & 255u) == 0))
+                    observe_source(self, r, i);
                 break;
             }
         }
@@ -112,7 +122,7 @@ int prime_link_observer_test_install(void **entry, void *expected,
                                      struct observer_record *output) {
     if (getenv("PRIME_LINK_OBSERVER_TEST") == NULL || output == NULL) return -1;
     record = output;
-    inspect_mixer_sources = 0;
+    inspect_mixer_sources = getenv("PRIME_LINK_OBSERVER_TEST_MIXER") != NULL;
     return install(entry, (render_fn)expected);
 }
 
@@ -184,7 +194,7 @@ __attribute__((constructor)) static void observer_init(void) {
     record = mapping;
     memset(record, 0, sizeof(*record));
     memcpy(record->magic, "PLD1", 4);
-    record->version = 2;
+    record->version = 3;
     uintptr_t base = 0;
     dl_iterate_phdr(main_binary, &base);
     void **entry = (void **)(base + (mixer_channel ? MIXER_VTABLE_ENTRY : RENDER_VTABLE_ENTRY));
