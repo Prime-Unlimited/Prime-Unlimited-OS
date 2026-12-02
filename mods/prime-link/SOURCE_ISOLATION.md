@@ -170,6 +170,17 @@ crossfader processing are complete at this point. The separate
 `LineInChannel` table is also guarded in the fingerprint inspector so the
 class distinction cannot silently change with an Engine update.
 
+A first approved `mixer-channel` live observation saw exactly four instances,
+each called with two channels and 256 frames. One instance produced substantial
+nonzero peaks during the Deck 1 track; all four periodically returned
+to zero. This is compatible with a fader-controlled channel output, but the
+owner's exact fader timing has not yet been confirmed against the samples.
+It also does not establish whether Deck 4 Line In appears in a
+`MixerChannel` instance. The trial was stopped early; Engine was active, the
+original launcher SHA-256 and hard-link inode matched, and the trial files
+were removed. The combined `--observer-target mixer-channel --line-in-probe`
+preflight passed read-only and awaits a separately coordinated live run.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
