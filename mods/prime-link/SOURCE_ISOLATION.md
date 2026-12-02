@@ -213,6 +213,19 @@ object pointer at the first word (`0x17e1dd0`). The shared-memory observation
 record is version 2. This metadata may distinguish source classes, but it
 does not yet prove physical deck identity; no audio sender uses it.
 
+In the first supervised source-metadata trial, all four MixerChannel
+instances reported 23 sources and the same first-source vtable address
+`0xaaaabf14afd8`. With the Deck 4 tone off, only observer instance 3 had a
+small residual peak (172 ppm); with capture pair 5/6 tone on, that same
+instance rose to 23,710 ppm and the others remained at zero. In the previous
+Deck 4 trial the tone appeared on observer instance 1. Observer slot numbers
+are assigned by first callback arrival, so this run confirms they are not
+stable physical deck numbers. The first source type is also common to all
+four channels and cannot identify Deck 4. The original launcher SHA-256
+`f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`,
+hard-link inode 391596, active Engine service, and removal of trial files and
+shared memory were verified after restoration.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
