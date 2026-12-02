@@ -18,6 +18,7 @@
 #define RENDER_FUNCTION 0xf09070u
 #define MIXER_VTABLE_ENTRY 0x2cb3798u
 #define MIXER_FUNCTION 0x17e1ce0u
+#define LINE_IN_VTABLE_ENTRY 0x2cb3288u
 
 typedef uintptr_t (*render_fn)(void *, uintptr_t, void *, uint32_t, void *,
                                uint32_t, void *, void *);
@@ -108,7 +109,7 @@ static int valid_engine_file(int mixer_channel) {
         0x52, 0xd6, 0xf2, 0x30, 0x88, 0xd3, 0xc3, 0xa9, 0x46, 0x13
     };
     unsigned char actual[20];
-    uint32_t words[3];
+    uint32_t words[4];
     struct stat status;
     int fd = open("/proc/self/exe", O_RDONLY | O_CLOEXEC);
     if (fd < 0) return 0;
@@ -120,9 +121,12 @@ static int valid_engine_file(int mixer_channel) {
                 pread(fd, &words[1], sizeof(uint32_t),
                       mixer_channel ? 0x17e1d08 : 0xf0908c) == sizeof(uint32_t) &&
                 pread(fd, &words[2], sizeof(uint32_t), 0xd67b5c) == sizeof(uint32_t) &&
+                (!mixer_channel ||
+                 pread(fd, &words[3], sizeof(uint32_t), 0x17e1030) == sizeof(uint32_t)) &&
                 words[0] == 0xd503233f &&
                 words[1] == (mixer_channel ? 0xaa0403f8u : 0xaa0003f4u) &&
-                words[2] == 0xf9401048;
+                words[2] == 0xf9401048 &&
+                (!mixer_channel || words[3] == 0x1f010040u);
     close(fd);
     return valid;
 }
@@ -156,6 +160,13 @@ __attribute__((constructor)) static void observer_init(void) {
     dl_iterate_phdr(main_binary, &base);
     void **entry = (void **)(base + (mixer_channel ? MIXER_VTABLE_ENTRY : RENDER_VTABLE_ENTRY));
     render_fn expected = (render_fn)(base + (mixer_channel ? MIXER_FUNCTION : RENDER_FUNCTION));
+    if (mixer_channel &&
+        *(void **)(base + LINE_IN_VTABLE_ENTRY) != (void *)expected) {
+        munmap(mapping, sizeof(struct observer_record));
+        record = NULL;
+        shm_unlink(name);
+        return;
+    }
     if (install(entry, expected) != 0) {
         munmap(mapping, sizeof(struct observer_record));
         record = NULL;

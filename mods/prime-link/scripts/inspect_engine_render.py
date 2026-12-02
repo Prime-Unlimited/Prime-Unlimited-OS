@@ -30,6 +30,9 @@ CHECK_WORDS = {
     0xD67950: 0x1E212800,    # later float addition to a mix buffer
     MIXER_ENTRY: 0xD503233F, # MixerChannel::audio prologue
     0x17E1D08: 0xAA0403F8,   # MixerChannel output buffer argument
+    0x17E1D50: 0x97FFFC77,   # call into channel gain/mix routine
+    0x17E1030: 0x1F010040,   # multiply source by gain, add to output
+    0x17E1038: 0xBC207820,   # write processed float to output
 }
 
 
@@ -46,6 +49,9 @@ def inspect(path: Path) -> None:
     mixer_relocation = struct.unpack_from("<QQq", data, 0xA5418)
     if mixer_relocation != (MIXER_VTABLE_ENTRY, 0x403, MIXER_ENTRY):
         raise ValueError("MixerChannel virtual function relocation changed")
+    line_in_relocation = struct.unpack_from("<QQq", data, 0xA4728)
+    if line_in_relocation != (0x2CB3288, 0x403, MIXER_ENTRY):
+        raise ValueError("LineInChannel virtual function relocation changed")
     if data[0x2422720:0x242272B] != b"9TrackDeck\0":
         raise ValueError("TrackDeck RTTI name changed")
     if data[0x2421EB0:0x2421EBF] != b"12MixerChannel\0":
@@ -56,6 +62,7 @@ def inspect(path: Path) -> None:
     print(f"JP24 Engine {digest}")
     print(f"TrackDeck render candidate 0x{RENDER_ENTRY:x}; vtable entry 0x{VTABLE_ENTRY:x}")
     print(f"MixerChannel render candidate 0x{MIXER_ENTRY:x}; vtable entry 0x{MIXER_VTABLE_ENTRY:x}")
+    print("Separate LineInChannel vtable 0x2cb3288; channel gain/mix 0x17e0f2c")
     print("Render dispatch candidate 0xd67b5c; later float mix 0xd67950")
     print("Static fingerprint only; dispatch target and safe runtime tap remain unverified")
 

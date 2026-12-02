@@ -158,6 +158,18 @@ include fader/EQ processing or exclude Line In. Those properties require a
 supervised fader and Deck 4 tone comparison. The exact ELF and table entries
 are checked by `inspect_engine_render.py` before a live test.
 
+Further read-only analysis of the exact ELF strengthens the fader hypothesis:
+`MixerChannel::audio` preserves its output-buffer argument and calls a
+channel routine at `0x17e0f2c`. That routine compares the current and target
+float gains, multiplies source samples by the gain, adds them to the channel
+output (`fmadd` at `0x17e1030`), and writes processed samples at `0x17e1038`.
+The observer reads the channel output only after the original virtual call
+returns. This is static evidence of a post-gain output buffer; it does not
+yet identify which physical control drives that gain or prove that EQ and
+crossfader processing are complete at this point. The separate
+`LineInChannel` table is also guarded in the fingerprint inspector so the
+class distinction cannot silently change with an Engine update.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
