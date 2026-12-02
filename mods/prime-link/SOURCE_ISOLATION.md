@@ -1,0 +1,253 @@
+# Preventing audio feedback between Prime devices
+
+## Confirmed path
+
+On JP24, six-channel ALSA capture pair 3/4 enters Deck 3 Line In and pair
+5/6 enters Deck 4 Line In. The owner heard a synthetic signal on pair 5/6
+through Deck 4 Cue/PFL. A passive eight-channel ALSA playback tap also saw
+that signal on its program channels. These are separate observations from
+the same supervised trial; see `REMOTE_DECK_ROUTE.md`.
+
+The current Prime Link sender uses playback channels 1/2. If a received
+remote stream is inserted into Deck 4, those channels can contain that same
+remote stream. Sending them back as the local stream would cause echo and
+potentially a growing feedback loop. This is a hard gate for enabling live
+bidirectional playback; a gain limit alone is insufficient for DJ use.
+
+The managed `deck-audio` service now labels its brokered ring
+`post-mix-playback`. `prime-linkd` refuses to enable the audio sender for
+that source. The sender can only be enabled when the service supplies an
+explicit `pre-mix-local` source and a broker socket. This guards against
+accidentally turning on the known feedback path while the clean tap is being
+developed; the label is not a substitute for the validation below.
+
+## Candidate clean source
+
+The shipped JP24 Engine binary (SHA-256
+`63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed`)
+is stripped and includes its audio implementation in the main executable.
+Read-only strings expose per-deck `Audio Renderer1` through `Audio Renderer4`,
+`TrackDeck::audio`, and mixer messages about rendering individual decks.
+These are clues that deck PCM exists before mixing, not proof of a stable
+public hook. The next investigation should identify a version-guarded,
+read-only tap at that per-deck boundary. It must preserve Engine's timing,
+return values, and buffers.
+
+Further read-only inspection found active `AudioRenderer2`,
+`AudioRenderer3`, and `AudioRenderer4` threads in Engine. The main ELF is
+stripped, and no separate Engine audio library or debug source was present
+on the device. Its `TrackDeck::audio: numOutChannels:` diagnostic string has
+a code reference near virtual address `0xf09610` in this exact binary. That
+reference narrows future analysis; it is **not** a verified function entry,
+ABI, or safe patch point. No runtime tracing or internal hook was installed.
+
+Static control-flow inspection now narrows this further for the same SHA-256:
+the routine starts at `0xf09070`, and a relative relocation at `0x2cc7c78`
+places that address in a virtual function table. Its entry saves `x0` as the
+object and `x4` as a pointer used later for separate output-channel buffers;
+`w3` is checked as an output-channel count and `w5` is retained across the
+render path. At `0xf0939c` and `0xf093b4`, the code writes float samples to
+the first two channel buffers. This is stronger evidence of a per-deck PCM
+boundary, but it does not yet establish the complete calling convention,
+buffer lifetime, or whether the samples precede every mixer operation.
+The nearby `Mixer skipped a deck...` string instead belongs to a
+configuration/logging path and must not be used as a render-hook locator.
+These are static observations; no function was called or patched.
+`scripts/inspect_engine_render.py` reproduces the fingerprint and relocation
+checks against a read-only ELF copy. It rejects any other Engine build.
+
+The associated RTTI name at `0x2422720` is `9TrackDeck`, which confirms the
+class of the virtual table rather than relying solely on a log string. A
+separate audio-processing loop at `0xd67b3c` calls a virtual method at table
+offset `0x20` with two output channels, a frame count in `w5`, and a buffer
+object in `x4`; it advances through buffer pairs. Later instructions around
+`0xd67948` add planar float samples into another buffer. This is consistent
+with deck rendering followed by a mix, but the dispatch target on each loop
+iteration and exact point relative to Deck 4 Line In still need runtime
+verification. The static inspector checks these instruction signatures too.
+
+A read-only JP24 check found `CONFIG_PERF_EVENTS=y`, but
+`CONFIG_FTRACE` and `CONFIG_KPROBES` are disabled, and the device has no
+`perf`, `bpftrace`, or tracefs interface. A normal uprobe-based observation of
+the call is therefore unavailable on this firmware. This check did not stop,
+restart, or modify Engine. A future supervised runtime test needs its own
+version-guarded passive observation mechanism and an automatic rollback.
+
+An observer prototype exists at `src/audio/deck_render_observer.c`. It checks
+the Engine build ID, file size, and render instructions before replacing one
+`TrackDeck` virtual-table entry during process startup. Its wrapper calls the
+original function with the same arguments. A synthetic ARM64/Linux host on
+JP24 confirmed that the original return value and output buffers were
+preserved and that the table was restored when the library unloaded.
+
+`scripts/live_render_observer_trial.py` uses a one-shot launcher and a
+180-second automatic restore timer. Its read-only `check` preflight verified
+the Engine and launcher hashes, launcher hard link, active service, and empty
+trial paths. The first approved live call-count trial completed and was
+stopped early. Engine stayed active. The observer saw 2 channels and 256
+frames per call, with at least ten distinct `TrackDeck` objects; the initial
+eight-slot record filled completely, so the exact object count was not
+captured. The original launcher SHA-256, its hard-link inode, running Engine
+service, and removal of the trial directory and shared-memory record were
+verified afterward.
+
+Object identity therefore cannot be assumed to map 1:1 to the four visible
+decks. The observer now has sixteen slots and a bounded read of the peak
+float sample per object, for a later separately supervised mapping test. It
+does not copy PCM into the network sender or change any Engine audio buffer.
+
+A second approved trial used that bounded peak read. With only Deck 1's
+internal track playing, the observer found exactly ten stable instances, each
+called with 2 channels and 256 frames per audio cycle. Nine reported zero
+peak; one reported nonzero peaks (for example 390702 and 59530 parts per
+million of full scale in successive snapshots). This supports that the
+observer sees actual per-track float audio before the downstream mix.
+Instance addresses are process-specific and cannot be reused after a restart.
+The trial was stopped early; Engine was active, original launcher SHA-256 and
+hard-link inode matched, and trial files were absent afterward. This does
+**not** yet prove that Deck 4 Line In is absent from every observed instance.
+
+The controlled trial uses `live_render_observer_trial.py` with
+`--line-in-probe`. It combines the already tested Deck 4 capture-pair tone
+probe, passive ALSA playback tap, and per-instance TrackDeck observer under
+one 180-second rollback. The probe starts off. With Deck 1 silent and Deck 4
+set to Line In, measure the 440 Hz floor on playback channels, select capture
+pair 5/6, and verify that playback channels 1/2 contain the tone while all
+TrackDeck instance peaks remain at baseline. Selecting pair 0 switches the
+tone off before restoration.
+
+That approved combined trial passed on JP24. With all internal decks silent,
+the 440 Hz component on playback channel 1 was about `5.88e-7` at baseline,
+`0.017246` while the probe fed Deck 4 capture channels 5/6, and `6.89e-7`
+after probe-off. All ten TrackDeck instances reported `peak_ppm=0` throughout
+the tone-on observation; each was called with two channels and 256 frames.
+Thus the measured Deck 4 Line In signal reached playback while remaining
+absent from the observed per-track render buffers in this setup. The trial
+was stopped early, and Engine service, original launcher SHA-256/hard link,
+and removal of all three shared-memory objects and trial files were verified.
+This establishes a promising clean source boundary for the tested routing,
+not yet a complete outgoing local mix: multiple local decks, fader/EQ changes,
+instance-to-deck mapping, and a sustained two-peer session remain untested.
+
+A later supervised Deck 1 fader trial showed why this boundary alone is not
+the outgoing DJ mix. The owner confirmed that an internal track kept playing
+while its channel fader was fully down for roughly ten seconds. The one
+nonzero TrackDeck instance continued reporting peaks throughout the sampled
+window (for example 1000000, 257268, 667112, and 247695 ppm in successive
+readings); the other nine stayed silent. This is consistent with the
+TrackDeck buffer being **before the channel fader**. The test did not capture
+the master output simultaneously, so exact fader transfer gain was not
+measured. The trial was stopped early and the original launcher, hard link,
+active Engine service, and removal of test files were verified. The clean
+source now needs to be found after local fader/EQ processing but before Deck
+4 Line In is added, or local channel controls must be applied explicitly to
+the isolated deck stems.
+
+## Candidate mixer-channel boundary
+
+The exact JP24 Engine ELF also carries separate RTTI names for
+`MixerChannel` (`0x2421eb0`) and `LineInChannel` (`0x2421f00`). Their distinct
+virtual tables both point at the same audio routine (`0x17e1ce0`), but at
+different entries: `0x2cb3798` for `MixerChannel` and `0x2cb3288` for
+`LineInChannel`. Static inspection shows that this routine receives an
+output-buffer argument in `x4`. The guarded observer can now select only the
+`MixerChannel` table with `PRIME_LINK_OBSERVER_TARGET=mixer-channel`; it
+leaves the `LineInChannel` table untouched. This creates a testable candidate
+for a post-channel local stem, **not proof** that the observed samples already
+include fader/EQ processing or exclude Line In. Those properties require a
+supervised fader and Deck 4 tone comparison. The exact ELF and table entries
+are checked by `inspect_engine_render.py` before a live test.
+
+Further read-only analysis of the exact ELF strengthens the fader hypothesis:
+`MixerChannel::audio` preserves its output-buffer argument and calls a
+channel routine at `0x17e0f2c`. That routine compares the current and target
+float gains, multiplies source samples by the gain, adds them to the channel
+output (`fmadd` at `0x17e1030`), and writes processed samples at `0x17e1038`.
+The observer reads the channel output only after the original virtual call
+returns. This is static evidence of a post-gain output buffer; it does not
+yet identify which physical control drives that gain or prove that EQ and
+crossfader processing are complete at this point. The separate
+`LineInChannel` table is also guarded in the fingerprint inspector so the
+class distinction cannot silently change with an Engine update.
+
+A first approved `mixer-channel` live observation saw exactly four instances,
+each called with two channels and 256 frames. One instance produced substantial
+nonzero peaks during the Deck 1 track; all four periodically returned
+to zero. The owner confirmed that the track was playing while the Deck 1
+channel fader was fully down for roughly ten seconds during the measurement.
+That supports a fader-controlled channel output. The exact sample-to-fader
+time alignment was not logged, and EQ/crossfader behavior remains untested.
+The first trial did not establish whether Deck 4 Line In appears in a
+`MixerChannel` instance. The trial was stopped early; Engine was active, the
+original launcher SHA-256 and hard-link inode matched, and the trial files
+were removed.
+
+A subsequent approved combined `--observer-target mixer-channel
+--line-in-probe` run answered that question: with all internal decks silent,
+the 440 Hz tone on capture pair 5/6 (Deck 4 Line In) raised one of the four
+MixerChannel peaks to 23,637 ppm and playback channel 1 to 0.0199926.
+After the tone was disabled, the same instance fell to 154 ppm and playback
+channel 1 to approximately 0.000000583. Thus the four MixerChannel outputs
+cannot be combined unfiltered as the local send stem; at least one contains
+the remote input. Distinct `MixerChannel` and `LineInChannel` vtables do not
+imply that a MixerChannel output excludes Line In. The sender safety gate
+remains active. The trial was stopped early and the original launcher hash,
+hard-link inode, running Engine, and removal of trial files were verified.
+
+Read-only inspection at `0xdfe9f8`–`0xdfea8c` shows the four
+MixerChannel objects being allocated in a loop and assigned their vtable.
+The constructor stores the pointer vector at mixer offset `0x50`. A separate
+render traversal at `0xd67b3c` reads channel objects from a pointer vector
+and advances by eight bytes at `0xd67b70`, but this alone does not prove that
+the two vectors are the same or map any vector index to a physical deck.
+The loop counter is not yet a validated deck identity in each object.
+Identifying an instance by observed order or pointer value would therefore
+be unsafe for excluding Deck 4. A stable per-instance channel identity must
+be demonstrated before implementing a filtered local stem.
+
+For the next supervised identification trial, the observer records only the
+count and first source object's vtable pointer for each MixerChannel. The
+exact JP24 instructions at `0x17e1d5c`–`0x17e1d80` select a source vector
+at object offset `0xa0` or `0xb8`; each source record is 16 bytes, with its
+object pointer at the first word (`0x17e1dd0`). The shared-memory observation
+record was version 2 for that trial. This metadata may distinguish source classes, but it
+does not yet prove physical deck identity; no audio sender uses it.
+
+In the first supervised source-metadata trial, all four MixerChannel
+instances reported 23 sources and the same first-source vtable address
+`0xaaaabf14afd8`. With the Deck 4 tone off, only observer instance 3 had a
+small residual peak (172 ppm); with capture pair 5/6 tone on, that same
+instance rose to 23,710 ppm and the others remained at zero. In the previous
+Deck 4 trial the tone appeared on observer instance 1. Observer slot numbers
+are assigned by first callback arrival, so this run confirms they are not
+stable physical deck numbers. The first source type is also common to all
+four channels and cannot identify Deck 4. The original launcher SHA-256
+`f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d`,
+hard-link inode 391596, active Engine service, and removal of trial files and
+shared memory were verified after restoration.
+
+The next observer revision records a hash of the complete source-vtable
+sequence, sampled on the first call and every 256th call per channel. This
+allows a read-only comparison of all 23 source types without storing source
+object pointers or PCM. The record format is version 3. The observer and its
+synthetic test harness compile for ARM64; live source-sequence results are
+pending.
+The attempted isolated ARM64 harness run on JP24 did not reach the device:
+SSH rejected the current public-key login. No Engine restart or live probe
+was attempted for this revision.
+
+## Required validation before live input
+
+1. Capture the local decks before Deck 4 Line In is added. Do not send the
+   post-mix playback channels as the local stem once remote insertion is on.
+2. With local decks silent, feed a known remote tone to Deck 4 and confirm
+   that the outgoing local stem remains at its prior noise floor for every
+   relevant fader, EQ, crossfader and Cue setting.
+3. With local decks playing, verify their outgoing PCM stays continuous and
+   responds to each DJ action, while the remote pilot remains absent.
+4. Only then enable both devices' Deck 4 remote input and test a long session
+   for drift, clipping, reconnects, and audible feedback.
+
+The separate remote stream and common mix already exist in the peer protocol,
+but no Deck 4 network PCM injection has been deployed. The output mixer
+prototype is also offline only and cannot provide Deck 4 Cue/PFL control.

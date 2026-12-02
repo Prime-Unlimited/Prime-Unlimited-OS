@@ -30,6 +30,8 @@ type serviceSpec struct {
 }
 
 type serviceCredentials struct {
+	AudioSocket   string     `json:"audioSocket,omitempty"`
+	AudioSource   string     `json:"audioSource,omitempty"`
 	RuntimeSocket string     `json:"runtimeSocket,omitempty"`
 	RuntimeToken  string     `json:"runtimeToken,omitempty"`
 	RuntimeMod    string     `json:"runtimeMod,omitempty"`
@@ -246,6 +248,10 @@ func startManagedService(root string, item installedMod) error {
 		return err
 	}
 	credentials := serviceCredentials{BrokerURL: "http://127.0.0.1:8098/api/v1/service-splash", BrokerToken: broker, WebToken: web, TLS: tlsConfig}
+	if item.Service.Capability == "deck-audio" {
+		credentials.AudioSocket = audioRingSocketPath()
+		credentials.AudioSource = "post-mix-playback"
+	}
 	if runtimeCapture {
 		token, err := readOwnedFile(filepath.Join(root, "os", "broker.token"), 128, "broker token")
 		if err != nil || len(strings.TrimSpace(string(token))) != 64 {
@@ -273,6 +279,10 @@ func startManagedService(root string, item installedMod) error {
 	} else if runtimeCapture {
 		command = []string{executable, "--runtime-managed"}
 	}
+	addressFamilies := "AF_INET AF_UNIX"
+	if item.Service.Capability == "deck-telemetry" || item.Service.Capability == "deck-audio" {
+		addressFamilies = "AF_INET AF_INET6 AF_UNIX"
+	}
 	args := []string{"--quiet", "--unit=" + serviceName(item.ID),
 		"--property=Type=exec", "--property=DynamicUser=yes",
 		stdinProperty,
@@ -280,7 +290,7 @@ func startManagedService(root string, item installedMod) error {
 		"--property=PrivateTmp=yes", "--property=PrivateDevices=yes",
 		"--property=NoNewPrivileges=yes", "--property=RestrictSUIDSGID=yes",
 		"--property=CapabilityBoundingSet=", "--property=LockPersonality=yes",
-		"--property=RestrictAddressFamilies=AF_INET AF_UNIX",
+		"--property=RestrictAddressFamilies=" + addressFamilies,
 
 		"--property=MemoryMax=128M", "--property=TasksMax=32",
 		"--property=KillMode=control-group", "--property=TimeoutStopSec=10s",

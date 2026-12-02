@@ -772,6 +772,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.handleOverlaySettings(w, r, strings.TrimPrefix(r.URL.Path, "/api/v1/overlay-settings/"))
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, "/api/v1/overlay-bridge/") {
+		s.handleOverlayBridgeToken(w, r, strings.TrimPrefix(r.URL.Path, "/api/v1/overlay-bridge/"))
+		return
+	}
 	if r.Method != http.MethodGet {
 		if !isMutationPath(r.URL.Path) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
@@ -1748,6 +1752,14 @@ func main() {
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- httpServer.Serve(listener) }()
 	log.Printf("Prime Unlimited runtime API listening on http://%s (catalog: %s)", *listen, state.Status)
+	if *model == "JP24" {
+		audioListener, audioErr := startAudioRingBroker(runtimeServer)
+		if audioErr != nil {
+			log.Printf("Prime Link audio ring broker unavailable: %v", audioErr)
+		} else {
+			defer audioListener.Close()
+		}
+	}
 	if err := reconcileAbandonedMediaJobs(*root, time.Now()); err != nil {
 		log.Printf("import interruption check: %v", err)
 	}

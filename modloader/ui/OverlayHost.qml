@@ -236,6 +236,26 @@ Item {
         authorized(request); request.send(JSON.stringify({"x": Math.round(x), "y": Math.round(y)}))
     }
 
+    function loadBridgeToken(id, item) {
+        if (!item || typeof item.bridgeToken === "undefined") return
+        var request = new XMLHttpRequest()
+        request.timeout = 1000
+        request.onreadystatechange = function() {
+            if (request.readyState !== XMLHttpRequest.DONE) return
+            try {
+                var token = ""
+                if (request.status === 200) {
+                    var payload = JSON.parse(request.responseText)
+                    if (/^[0-9a-f]{64}$/.test(payload.token)) token = payload.token
+                }
+                item.bridgeToken = token
+            } catch (e) {}
+        }
+        request.open("GET", "http://127.0.0.1:8098/api/v1/overlay-bridge/" + id)
+        authorized(request)
+        request.send()
+    }
+
     function refreshMediaImport() {
         var usbCopyEnabled = false
         for (var i = 0; i < overlays.length; i++) {
@@ -292,9 +312,22 @@ Item {
     }
 
     Timer { interval: 1000; repeat: true; running: host.mainScreen; triggeredOnStart: true; onTriggered: host.refresh() }
+    Timer {
+        interval: 5000
+        repeat: true
+        running: host.mainScreen
+        onTriggered: {
+            for (var i = 0; i < overlayLoaders.count; i++) {
+                var loader = overlayLoaders.itemAt(i)
+                if (loader && loader.item) host.loadBridgeToken(loader.overlayId, loader.item)
+            }
+        }
+    }
     Repeater {
+        id: overlayLoaders
         model: host.mainScreen ? host.overlays : []
         delegate: Loader {
+            property string overlayId: modelData.id
             anchors.fill: parent
             source: modelData.source
             onLoaded: {
@@ -303,6 +336,7 @@ Item {
                 if (overlayId === "usb-copy" && item) item.mediaImportBridge = mediaImportBridge
                 if (item && item.positionSaveRequested) item.positionSaveRequested.connect(function(x, y) { host.savePosition(overlayId, x, y) })
                 host.loadPosition(overlayId, item)
+                host.loadBridgeToken(overlayId, item)
             }
             onStatusChanged: if (status === Loader.Error) console.warn("Prime Unlimited overlay failed:", modelData.id)
         }
