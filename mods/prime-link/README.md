@@ -101,6 +101,10 @@ An approved JP24 tone test now showed Deck 4 Line In at playback channel 1
 while all ten observed TrackDeck render buffers stayed silent. This validates
 the proposed isolation boundary for that setup, but no per-deck PCM sender is
 connected yet, and the sender safety gate remains active.
+The later MixerChannel comparison found the Deck 4 Line In tone in one of four
+channel outputs. A local send mix built from all four would resend remote
+audio. Stable channel identity and a verified Deck 4 exclusion are still
+needed before live network audio can be enabled.
 See `SOURCE_ISOLATION.md`.
 The source currently selects JP24 channels 1/2, which hardware measurement identified as
 the strongest program-signal candidate. It does not yet feed the mix to the

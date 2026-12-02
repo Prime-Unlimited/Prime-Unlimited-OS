@@ -173,13 +173,33 @@ class distinction cannot silently change with an Engine update.
 A first approved `mixer-channel` live observation saw exactly four instances,
 each called with two channels and 256 frames. One instance produced substantial
 nonzero peaks during the Deck 1 track; all four periodically returned
-to zero. This is compatible with a fader-controlled channel output, but the
-owner's exact fader timing has not yet been confirmed against the samples.
-It also does not establish whether Deck 4 Line In appears in a
+to zero. The owner confirmed that the track was playing while the Deck 1
+channel fader was fully down for roughly ten seconds during the measurement.
+That supports a fader-controlled channel output. The exact sample-to-fader
+time alignment was not logged, and EQ/crossfader behavior remains untested.
+The first trial did not establish whether Deck 4 Line In appears in a
 `MixerChannel` instance. The trial was stopped early; Engine was active, the
 original launcher SHA-256 and hard-link inode matched, and the trial files
-were removed. The combined `--observer-target mixer-channel --line-in-probe`
-preflight passed read-only and awaits a separately coordinated live run.
+were removed.
+
+A subsequent approved combined `--observer-target mixer-channel
+--line-in-probe` run answered that question: with all internal decks silent,
+the 440 Hz tone on capture pair 5/6 (Deck 4 Line In) raised one of the four
+MixerChannel peaks to 23,637 ppm and playback channel 1 to 0.0199926.
+After the tone was disabled, the same instance fell to 154 ppm and playback
+channel 1 to approximately 0.000000583. Thus the four MixerChannel outputs
+cannot be combined unfiltered as the local send stem; at least one contains
+the remote input. Distinct `MixerChannel` and `LineInChannel` vtables do not
+imply that a MixerChannel output excludes Line In. The sender safety gate
+remains active. The trial was stopped early and the original launcher hash,
+hard-link inode, running Engine, and removal of trial files were verified.
+
+Read-only inspection at `0xdfe9f8`–`0xdfea8c` shows the four
+MixerChannel objects being allocated in a loop and assigned their vtable.
+The loop counter is not yet a validated deck identity in each object.
+Identifying an instance by observed order or pointer value would therefore
+be unsafe for excluding Deck 4. A stable per-instance channel identity must
+be demonstrated before implementing a filtered local stem.
 
 ## Required validation before live input
 
