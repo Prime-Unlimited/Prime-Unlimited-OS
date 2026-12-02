@@ -57,13 +57,17 @@ def main():
     parser.add_argument("action", choices=("check", "start", "status", "select", "measure", "stop"))
     parser.add_argument("--device", required=True)
     parser.add_argument("--ssh-port", type=int, default=2222)
+    parser.add_argument("--identity-file", type=Path,
+                        help="SSH private-key path when the default identities are not accepted")
     parser.add_argument("--line-in-probe", action="store_true")
     parser.add_argument("--observer-target", choices=("track-deck", "mixer-channel"),
                         default="track-deck")
     parser.add_argument("--pair", type=int, choices=(0, 1, 2, 3))
     args = parser.parse_args()
-    ssh_base = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
-                "-p", str(args.ssh_port), "root@" + args.device]
+    ssh_base = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6"]
+    if args.identity_file is not None:
+        ssh_base += ["-o", "IdentitiesOnly=yes", "-i", str(args.identity_file)]
+    ssh_base += ["-p", str(args.ssh_port), "root@" + args.device]
 
     def ssh(command, data=None, timeout=20):
         result = subprocess.run(ssh_base + [command], input=data,

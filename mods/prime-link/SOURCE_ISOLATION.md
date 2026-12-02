@@ -232,9 +232,13 @@ allows a read-only comparison of all 23 source types without storing source
 object pointers or PCM. The record format is version 3. The observer and its
 synthetic test harness compile for ARM64; live source-sequence results are
 pending.
-The attempted isolated ARM64 harness run on JP24 did not reach the device:
-SSH rejected the current public-key login. No Engine restart or live probe
-was attempted for this revision.
+The first isolated ARM64 harness attempt did not reach JP24 because the
+default SSH identities were rejected. Explicitly selecting the existing
+project identity restored access. The device does not support the SCP/SFTP
+transfer attempted here, so the two test binaries were transferred through
+SSH standard input into a temporary directory instead. The synthetic
+`deck-render-observer-test` then passed on JP24, and its temporary directory
+was removed. No Engine restart or live probe was attempted for this revision.
 
 ## Required validation before live input
 
