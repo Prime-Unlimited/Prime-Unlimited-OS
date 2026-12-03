@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing Modloader release tag to publish to the signed update channel
+        description: Existing Modloader release tag, or an OS version to publish through the stable workflow
         required: false
         type: string
   push:
@@ -77,7 +77,7 @@ jobs:
       - env: {GH_TOKEN: '${{ github.token }}'}
         run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Prime Unlimited Modloader ${GITHUB_REF_NAME#modloader-v}" --notes "Signed-manifest artifacts for the independent self-updater."
   publish-manifest:
-    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.release_tag, 'modloader-v')
     needs: package
     runs-on: ubuntu-24.04
     environment: mod-release
@@ -168,3 +168,11 @@ jobs:
           git diff --cached --quiet && { echo "Signed channel already points at this release."; exit 0; }
           git commit -m "chore(modloader): publish signed ${RELEASE_TAG} update channel"
           git push origin HEAD:feat/prime-unlimited-mod-loader
+
+  publish-os:
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.release_tag, '0.')
+    uses: ./.github/workflows/os-stable-update.yml
+    with:
+      version: ${{ inputs.release_tag }}
+      notes: Engine OS 5.3.0 and 5.4.0 compatibility; unchanged model-specific runtime broker; no Engine restart.
+    secrets: inherit

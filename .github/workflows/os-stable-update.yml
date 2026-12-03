@@ -11,6 +11,16 @@ on:
         description: User-visible release notes
         required: true
         type: string
+  workflow_call:
+    inputs:
+      version:
+        description: Semantic OS version
+        required: true
+        type: string
+      notes:
+        description: User-visible release notes
+        required: true
+        type: string
 
 jobs:
   build-test-publish:
