@@ -87,6 +87,7 @@ func enabledOverlays(root string) ([]overlayRecord, error) {
 	}
 	sort.Strings(ids)
 	result := make([]overlayRecord, 0, len(ids))
+	stableIDs := make(map[string]bool)
 	for _, id := range ids {
 		item := state.Mods[id]
 		path := filepath.Join(root, filepath.FromSlash(item.Root), filepath.FromSlash(item.Overlay))
@@ -94,7 +95,18 @@ func enabledOverlays(root string) ([]overlayRecord, error) {
 		if statErr != nil || validateOwnedRegularFile(info, 0o600) != nil {
 			return nil, errors.New("enabled overlay is missing or unsafe")
 		}
-		result = append(result, overlayRecord{ID: id, Version: item.Version, Source: "file://" + path})
+		overlayID := id
+		// Overlay hosts shipped before per-device catalog IDs expect the stable
+		// capability name. Keep the registry/package ID device-specific while
+		// presenting a hot-loadable UI identity for the single media importer.
+		if item.Service != nil && item.Service.Capability == "media-import" {
+			overlayID = "usb-copy"
+		}
+		if stableIDs[overlayID] {
+			return nil, errors.New("enabled overlay identity is ambiguous")
+		}
+		stableIDs[overlayID] = true
+		result = append(result, overlayRecord{ID: overlayID, Version: item.Version, Source: "file://" + path})
 	}
 	return result, nil
 }

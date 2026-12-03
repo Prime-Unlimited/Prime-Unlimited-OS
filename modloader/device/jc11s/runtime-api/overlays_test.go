@@ -77,6 +77,29 @@ func TestEnabledOverlaysReturnsValidatedEnabledSources(t *testing.T) {
 	}
 }
 
+func TestMediaImportOverlayUsesStableHotLoadIdentity(t *testing.T) {
+	root, item := overlayFixture(t)
+	item.ID = "usb-copy-jc11s"
+	item.Version = "0.1.5"
+	item.Service = &serviceSpec{Capability: "media-import", Binary: "usb-copy/bin/server", SHA256: strings.Repeat("a", 64)}
+	item.Root = "mods/installed/usb-copy-jc11s/0.1.5"
+	item.Overlay = "usb-copy/ui/USBCopy.qml"
+	path := filepath.Join(root, filepath.FromSlash(item.Root), filepath.FromSlash(item.Overlay))
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("import QtQuick 2.12\nItem {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeAtomicJSON(filepath.Join(root, "registry", "state.json"), registryState{SchemaVersion: 1, Mods: map[string]installedMod{item.ID: item}}); err != nil {
+		t.Fatal(err)
+	}
+	overlays, err := enabledOverlays(root)
+	if err != nil || len(overlays) != 1 || overlays[0].ID != "usb-copy" {
+		t.Fatalf("overlays: %#v %v", overlays, err)
+	}
+}
+
 func writeOSNotice(t *testing.T, root, body string, noticeMode, qmlMode os.FileMode) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Join(root, "os", "ui"), 0o700); err != nil {
