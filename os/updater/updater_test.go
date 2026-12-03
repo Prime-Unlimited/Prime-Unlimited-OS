@@ -253,6 +253,22 @@ func TestDeviceAndFirmwareMismatch(t *testing.T) {
 	}
 }
 
+func TestCurrentInstalledVersionToleratesLaggingFirmwareChannel(t *testing.T) {
+	updater := testUpdater(t)
+	servePackage(t, updater, "0.1.0", "none", "stable", map[string][]byte{"ui/marker.txt": []byte("hello")})
+	if err := os.WriteFile(filepath.Join(updater.root, "os-version"), []byte("0.1.0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	updater.firmware = "5.4.0"
+	if err := updater.check(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	status := updater.snapshot()
+	if status.Error != "" || status.UpdateAvailable || status.Available != "0.1.0" {
+		t.Fatalf("status: %#v", status)
+	}
+}
+
 func TestRestartAndLibraryPayloadsAreNotExtracted(t *testing.T) {
 	updater := testUpdater(t)
 	release := servePackage(t, updater, "0.1.0", "engine", "stable", map[string][]byte{"ui/marker.txt": []byte("hello")})

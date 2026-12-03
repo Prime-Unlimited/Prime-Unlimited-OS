@@ -472,6 +472,23 @@ func (s *server) check(ctx context.Context) error {
 	}
 	selected, err := s.selectArtifact(doc)
 	if err != nil {
+		installed := s.installedVersion()
+		// A firmware channel can briefly lag behind a device firmware update.
+		// If that channel release is not newer than the Prime OS already
+		// installed, report a healthy no-update state without selecting its
+		// incompatible artifact. Newer incompatible releases remain blocked.
+		if err.Error() == "firmware mismatch" && compareSemver(installed, doc.Version) >= 0 {
+			s.mu.Lock()
+			s.status.Installed = installed
+			s.status.Available = doc.Version
+			s.status.Channel = s.channel()
+			s.status.UpdateAvailable = false
+			s.status.Offline = false
+			s.status.Restart = "none"
+			s.status.Error = ""
+			s.mu.Unlock()
+			return removeFile(filepath.Join(s.root, "os", "notice.json"))
+		}
 		s.mu.Lock()
 		s.status.Offline = false
 		s.status.Error = err.Error()

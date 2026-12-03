@@ -5,6 +5,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "modloader/device/jc11s/ui-hook"
+OS_UPDATER_START = ROOT / "modloader/device/jc11s/os-updater/start.sh"
 
 
 ENGINE_53 = """#!/bin/sh
@@ -112,3 +113,23 @@ def test_engine_version_detection_accepts_53_and_54_and_rejects_junk(tmp_path):
         assert run(UI / "detect-engine-version.sh", env=env).stdout.strip() == version
     version_file.write_text("5.4.0; touch /tmp/nope\n")
     assert run(UI / "detect-engine-version.sh", env=env, check=False).returncode != 0
+
+
+def test_os_updater_uses_detected_engine_version(tmp_path):
+    root = tmp_path / "prime-unlimited"
+    root.joinpath("bin").mkdir(parents=True)
+    args_file = tmp_path / "updater-args"
+    detector = tmp_path / "detect-engine-version.sh"
+    detector.write_text("#!/bin/sh\nprintf '%s\\n' 5.4.0\n")
+    detector.chmod(0o755)
+    updater = root / "bin/prime-os-updater"
+    updater.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" > {args_file}\n")
+    updater.chmod(0o755)
+
+    run(
+        OS_UPDATER_START,
+        env=os.environ
+        | {"PU_ROOT": str(root), "ENGINE_VERSION_DETECTOR": str(detector)},
+    )
+    args = args_file.read_text().splitlines()
+    assert args[args.index("-firmware") + 1] == "5.4.0"
