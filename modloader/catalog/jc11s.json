@@ -15,7 +15,8 @@
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/807747316",
       "entrypoint": "prime-audio-analyzer/start.sh",
       "firmware": [
-        "5.3.0"
+        "5.3.0",
+        "5.4.0"
       ],
       "id": "prime-audio-analyzer-jc11s",
       "models": [
@@ -51,7 +52,8 @@
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/770107450",
       "entrypoint": "prime-clock/start.sh",
       "firmware": [
-        "5.3.0"
+        "5.3.0",
+        "5.4.0"
       ],
       "id": "prime-clock-jc11s",
       "models": [
@@ -77,7 +79,8 @@
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/783278122",
       "entrypoint": "splash-manager/start.sh",
       "firmware": [
-        "5.3.0"
+        "5.3.0",
+        "5.4.0"
       ],
       "id": "splash-manager-jc11s",
       "models": [
