@@ -1,6 +1,6 @@
 # JP24 hardware migration, 2026-12-03
 
-This is the hardware record for the PRIME 4 G2 at `192.168.178.153`. It supplements [JP24_CURRENT_STATE_HANDOFF.md](JP24_CURRENT_STATE_HANDOFF.md). It contains no private keys, bearer tokens, or music data. The user authorized installation and one Engine restart. A full device reboot was **not** authorized in that approval and remains pending.
+This is the hardware record for the PRIME 4 G2 at `192.168.178.153`. It supplements [JP24_CURRENT_STATE_HANDOFF.md](JP24_CURRENT_STATE_HANDOFF.md). It contains no private keys, bearer tokens, or music data. The user authorized installation and one Engine restart, then separately authorized the full device reboot.
 
 ## Source and release identity
 
@@ -55,8 +55,15 @@ The OS Stable manifest, signature, and JP24 package were copied into `/data/prim
 - Engine, independent SSH, Modloader API, Modloader updater, OS updater, runtime broker, and two managed Mod services were active. No failed systemd units or error-level Engine/API journal entries were observed.
 - `/run/prime-unlimited` was mode `0755`; `broker.sock` mode `0666`; `runtime.sock` mode `0660`. Safety state remained clear. Existing splash image was unchanged.
 
-## Remaining hardware acceptance
+## Full device reboot and first-boot acceptance
 
-The observed boot ID did not change; **cold-start persistence has not yet been tested**. Before making a full device reboot, obtain explicit user approval as required by the handoff. After reboot, record the new boot ID and inspect all six core services, active slot, both update APIs, broker hash, exact Engine preloads, Safety state, managed Mod services, Splash/Control Center UI, playback, controls, and LEDs. Do not repair anything manually before capturing that first-boot state.
+After separate user approval, `systemctl reboot` closed the SSH session as expected. The first read-only check after the device returned recorded boot ID `1113d94c-969a-4201-857b-dfc30495f19f`, different from the pre-reboot ID. No manual service repair preceded this check.
 
-Visual UI, audio, physical controls, LEDs, Splash Manager web UI, and end-to-end Mod lifecycle were not directly exercised in this SSH-only pass. Ask the device owner to report the visible and audible checks. These remain open acceptance items.
+- Engine, independent SSH, Modloader API, Modloader updater, OS updater, and runtime broker all started automatically. Two managed Mod services also started. There were no failed systemd units.
+- OS `0.1.2` remained in active slot `a`; Modloader remained `0.2.0-r23`. Safety state remained clear.
+- Engine PID `989` loaded only the central runtime and preserved UI hook, in that order. The broker still matched signed SHA-256 `26f4b424c04f344d779fd3e1bcf0d416248747fd0953a936f7c639f8d6d74a57`; the UI hook retained SHA-256 `c0b1f93e1e8f760fe9cc8e782a2df9920579daf2f1f331d5e5fcd6b1a9d22c5c`.
+- The complete JP24 `verify-device.sh` was copied to `/tmp` again (the reboot cleared `/tmp`) and exited `0` on the new boot.
+- The Modloader API reported the verified official JP24 catalog; the Modloader updater reported installed/available r23. The OS updater initially reported `offline: true` because its startup check ran before WLAN was ready. A read-only authenticated `/api/v1/check` after WLAN came up reported installed/available `0.1.2`, `offline: false`, no update, no error, and no restart pending. The token stayed on the device and was not logged.
+- The owner confirmed that the visible UI and Control Center, splash image, playback, physical controls, and LEDs all work after the reboot.
+
+End-to-end install/update/disable/uninstall/rollback of a test Mod and the Splash Manager web UI were not exercised in this migration. The existing managed services remained active; the installed Mods and user data were not altered for a destructive lifecycle test.
