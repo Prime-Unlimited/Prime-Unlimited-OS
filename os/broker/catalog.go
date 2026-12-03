@@ -11,7 +11,7 @@ import (
 )
 
 var catalogV2SHA = map[string]string{
-	"modloader/catalog/jc11s.json": "ef85add0ec39c1b7846aac7d28797152ba46ee633e4f6a522852139248ed4b10",
+	"modloader/catalog/jc11s.json": "35b6ef0f4ee04d909d4b8fa4c64363b735dfbe28c70e711e21adff2a21eb1b13",
 	"modloader/catalog/jp24.json":  "3ebbfcbd77fa2070748db9cdcf9b36433c2aa5551608b0b85566c716f2f2b0ad",
 }
 
