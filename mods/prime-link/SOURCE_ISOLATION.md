@@ -298,6 +298,15 @@ Engine service, and removal of trial files and shared memory were verified.
 This establishes readable per-channel PCM on JP24, but the ring is not yet
 connected to `local_stem` or the network sender.
 
+An offline `observer_stem` bridge now reads one matching sequence from all
+four channel rings and passes it to `local_stem`. The observer generates a
+fresh nonblocking random Engine-generation token at startup; the bridge
+requires the calibrated gate to carry that exact token and channel object
+identity. A synthetic ARM64 bridge test passed on JP24, including stale
+generation and out-of-step channel rejection. The bridge is not yet part of
+the live daemon and still needs an automatic calibration controller and
+leakage monitoring before any network sender can use its PCM.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the

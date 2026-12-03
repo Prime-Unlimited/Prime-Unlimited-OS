@@ -1,0 +1,46 @@
+#include "observer_stem.h"
+
+#include <string.h>
+
+int prime_link_observer_local_stem(const struct observer_record *record,
+                                   const struct prime_link_stem_gate *gate,
+                                   int32_t output[PRIME_LINK_PCM_FRAMES * 2],
+                                   uint64_t *sequence) {
+    if (output == 0) return 0;
+    memset(output, 0, PRIME_LINK_PCM_FRAMES * 2 * sizeof(*output));
+    if (sequence != 0) *sequence = 0;
+    if (record == 0 || gate == 0 || memcmp(record->magic, "PLD1", 4) != 0 ||
+        record->version != 5 || record->engine_generation == 0 ||
+        gate->engine_generation != record->engine_generation) return 0;
+    uint64_t newest = UINT64_MAX;
+    uint64_t oldest = 0;
+    for (unsigned i = 0; i < PRIME_LINK_PCM_CHANNELS; ++i) {
+        uint64_t calls = atomic_load_explicit(&record->instance_calls[i],
+                                               memory_order_acquire);
+        if (calls < 2) return 0;
+        if (calls < newest) newest = calls;
+        if (calls > oldest) oldest = calls;
+    }
+    if (oldest - newest > 1) return 0;
+    /* A callback increments its counter before publishing PCM; the previous
+     * call is complete on every channel, even while the next block renders. */
+    uint64_t target = newest - 1;
+    struct observer_pcm_copy copy[PRIME_LINK_PCM_CHANNELS];
+    struct prime_link_channel_block blocks[PRIME_LINK_PCM_CHANNELS];
+    for (unsigned i = 0; i < PRIME_LINK_PCM_CHANNELS; ++i) {
+        if (!prime_link_observer_pcm_copy(record, i, target, &copy[i])) return 0;
+        blocks[i] = (struct prime_link_channel_block){
+            .engine_generation = record->engine_generation,
+            .channel_identity = atomic_load_explicit(&record->instances[i],
+                                                      memory_order_acquire),
+            .sequence = copy[i].call,
+            .frames = copy[i].frames,
+            .left = copy[i].left,
+            .right = copy[i].right,
+        };
+    }
+    if (!prime_link_make_local_stem(output, PRIME_LINK_PCM_FRAMES * 2,
+                                    blocks, gate)) return 0;
+    if (sequence != 0) *sequence = target;
+    return 1;
+}

@@ -19,9 +19,10 @@ int main(int argc, char **argv) {
     }
     const struct observer_record *r = mmap(NULL, sizeof(*r), PROT_READ, MAP_SHARED, fd, 0);
     close(fd);
-    if (r == MAP_FAILED || memcmp(r->magic, "PLD1", 4) != 0 || r->version != 4)
+    if (r == MAP_FAILED || memcmp(r->magic, "PLD1", 4) != 0 || r->version != 5)
         return 5;
-    printf("calls=%llu channels=%u frames=%u\n",
+    printf("generation=%llu calls=%llu channels=%u frames=%u\n",
+           (unsigned long long)r->engine_generation,
            (unsigned long long)atomic_load(&r->calls),
            atomic_load(&r->last_channels), atomic_load(&r->last_frames));
     for (unsigned i = 0; i < 16; ++i) {

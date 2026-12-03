@@ -26,6 +26,7 @@ struct observer_pcm_copy {
 struct observer_record {
     char magic[4];
     uint32_t version;
+    uint64_t engine_generation;
     _Atomic uint64_t calls;
     _Atomic uint64_t instances[16];
     _Atomic uint64_t instance_calls[16];

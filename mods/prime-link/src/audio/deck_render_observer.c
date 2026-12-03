@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/random.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -239,7 +240,16 @@ __attribute__((constructor)) static void observer_init(void) {
     record = mapping;
     memset(record, 0, sizeof(*record));
     memcpy(record->magic, "PLD1", 4);
-    record->version = 4;
+    record->version = 5;
+    if (getrandom(&record->engine_generation, sizeof(record->engine_generation),
+                  GRND_NONBLOCK) !=
+            (ssize_t)sizeof(record->engine_generation) ||
+        record->engine_generation == 0) {
+        munmap(mapping, sizeof(struct observer_record));
+        record = NULL;
+        shm_unlink(name);
+        return;
+    }
     uintptr_t base = 0;
     dl_iterate_phdr(main_binary, &base);
     void **entry = (void **)(base + (mixer_channel ? MIXER_VTABLE_ENTRY : RENDER_VTABLE_ENTRY));

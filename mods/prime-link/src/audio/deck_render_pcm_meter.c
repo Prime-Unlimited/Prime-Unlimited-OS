@@ -21,7 +21,7 @@ int main(int argc, char **argv) {
     const struct observer_record *r = mmap(NULL, sizeof(*r), PROT_READ,
                                            MAP_SHARED, fd, 0);
     close(fd);
-    if (r == MAP_FAILED || memcmp(r->magic, "PLD1", 4) != 0 || r->version != 4)
+    if (r == MAP_FAILED || memcmp(r->magic, "PLD1", 4) != 0 || r->version != 5)
         return 5;
     for (unsigned i = 0; i < PRIME_LINK_PCM_CHANNELS; ++i) {
         uint64_t latest = atomic_load_explicit(&r->instance_calls[i], memory_order_acquire);
