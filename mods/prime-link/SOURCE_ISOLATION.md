@@ -248,7 +248,27 @@ DJ-EEG service. The Engine ELF is unchanged. The trial helper accepts only
 the two reviewed launcher hashes and verifies the new runtime library hash
 `3bb2581573594ed8b775202634325d3cfcbdbbb865d52e96f071eec7690a7c03`.
 Its read-only preflight passes with the new launcher; the live comparison
-has not yet been run against this setup.
+was subsequently run against this setup. All four MixerChannel instances
+reported 23 sources and the same type-sequence hash
+`0xab4ba5c78278c237`, both before and during the Deck 4 tone. With the
+tone off, only observer instance 3 had a 112 ppm residual peak; the tone
+raised that instance to 23,762 ppm while the other three stayed at zero.
+The source-type sequence therefore does not identify a physical deck. The
+new launcher SHA-256, its hard-link inode 391599, active Engine service,
+and removal of trial files and shared memory were verified after restoration.
+No live network audio was enabled.
+
+A future local-stem tap can instead calibrate the Deck 4 channel within each
+Engine process using a known isolated Line In pilot and reject ambiguous
+results. The selected object identity must remain valid only for that process
+and be revalidated after every restart or routing change. This is a proposed
+guard, not yet an implemented sender or proof of feedback isolation.
+An offline `channel_calibration` helper now rejects non-silent baselines,
+multiple pilot responses, significant leakage into another channel, and
+missing pilot responses. Its thresholds are provisional values based on the
+observed 23,762 ppm Deck 4 tone; a real calibrator still needs synchronized
+multi-block windows, an explicit process identity, routing-change detection,
+and a final outgoing-stem leakage measurement before it may open the sender.
 
 ## Required validation before live input
 
