@@ -134,6 +134,9 @@ def main():
                  ["-shared", "-fPIC", "-ldl", "-lrt"]),
                 ("deck-render-observer-meter", "deck_render_observer_meter.c", ["-lrt"]),
             ]
+            if args.pcm_capture:
+                recipes.append(("deck-render-pcm-meter", "deck_render_pcm_meter.c",
+                                ["deck_render_observer.c", "-ldl", "-lrt", "-lm"]))
             if args.line_in_probe:
                 recipes.extend([
                     ("libprime-link-probe.so", "input_probe.c",
@@ -143,9 +146,11 @@ def main():
                     ("probe-select", "probe_select.c", ["-lrt"]),
                 ])
             for name, code, options in recipes:
+                extra_sources = [str(source / item) for item in options if item.endswith(".c")]
+                linker_options = [item for item in options if not item.endswith(".c")]
                 subprocess.run(["zig", "cc", "-target", "aarch64-linux-gnu", "-O2",
                                 "-Wall", "-Wextra", "-Werror", "-o", str(output / name),
-                                str(source / code)] + options,
+                                str(source / code)] + extra_sources + linker_options,
                                check=True, env=env, timeout=90)
             if args.line_in_probe:
                 subprocess.run(["go", "build", "-trimpath", "-o", str(output / "tonemeter"),
@@ -213,6 +218,8 @@ def main():
                 raise
     elif args.action == "status":
         print(ssh(TRIAL + "/deck-render-observer-meter /dev/shm/" + SHM[1:]).decode().strip())
+        if args.pcm_capture:
+            print(ssh(TRIAL + "/deck-render-pcm-meter /dev/shm/" + SHM[1:]).decode().strip())
     elif args.action == "select":
         if args.pair is None:
             raise RuntimeError("--pair 0..3 required")

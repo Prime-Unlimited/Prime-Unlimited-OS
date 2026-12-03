@@ -284,6 +284,9 @@ or overwritten blocks. Capture is off unless a supervised trial explicitly
 passes `--pcm-capture`; the synthetic ARM64 harness passed on JP24 without
 restarting Engine. No live Engine PCM has been copied into this ring yet,
 and the ring is not connected to `local_stem` or the network sender.
+An opt-in `deck-render-pcm-meter` reads completed ring slots and reports only
+call number, frame count, and peak. It prints no PCM samples. Its ARM64 build
+passes; the live ring still awaits an Engine trial with `--pcm-capture`.
 
 ## Required validation before live input
 
