@@ -30,18 +30,26 @@ fi
 
 # Install the preload path before engine.service executes on early ALSA
 # activation - same two-bind-mount approach verified on JC11S.
-if [ -x "$PU/bin/runengine-hooked.sh" ] && [ -s "$PU/bin/runengine.real" ]; then
-    if ! awk '$2 == "/usr/Engine/Scripts/runengine" { found=1 } END { exit !found }' /proc/mounts; then
-        mount --bind "$PU/bin/runengine-hooked.sh" /usr/Engine/Scripts/runengine
-        printf "ui-hook(jp24): runengine bind-mounted\n" >>"$LOG"
+ensure_launcher_bind() {
+    source_file=$1
+    target_file=$2
+    label=$3
+    if awk -v target="$target_file" '$2 == target { found=1 } END { exit !found }' /proc/mounts; then
+        if [ "$(stat -c '%d:%i' "$source_file")" = "$(stat -c '%d:%i' "$target_file")" ]; then
+            return 0
+        fi
+        umount -l "$target_file"
+        printf 'ui-hook(jp24): stale %s bind detached\n' "$label" >>"$LOG"
     fi
+    mount --bind "$source_file" "$target_file"
+    printf 'ui-hook(jp24): %s bind-mounted\n' "$label" >>"$LOG"
+}
+if [ -x "$PU/bin/runengine-hooked.sh" ] && [ -s "$PU/bin/runengine.real" ]; then
+    ensure_launcher_bind "$PU/bin/runengine-hooked.sh" /usr/Engine/Scripts/runengine runengine
 fi
 
 if [ -x "$PU/bin/engine-hooked.sh" ]; then
-    if ! awk '$2 == "/usr/Engine/Scripts/engine" { found=1 } END { exit !found }' /proc/mounts; then
-        mount --bind "$PU/bin/engine-hooked.sh" /usr/Engine/Scripts/engine
-        printf "ui-hook(jp24): engine launcher bind-mounted\n" >>"$LOG"
-    fi
+    ensure_launcher_bind "$PU/bin/engine-hooked.sh" /usr/Engine/Scripts/engine engine
 fi
 
 # Keep a systemd environment drop-in as a second path for later service
