@@ -19,7 +19,7 @@ int main(int argc, char **argv) {
     }
     const struct observer_record *r = mmap(NULL, sizeof(*r), PROT_READ, MAP_SHARED, fd, 0);
     close(fd);
-    if (r == MAP_FAILED || memcmp(r->magic, "PLD1", 4) != 0 || r->version != 3)
+    if (r == MAP_FAILED || memcmp(r->magic, "PLD1", 4) != 0 || r->version != 4)
         return 5;
     printf("calls=%llu channels=%u frames=%u\n",
            (unsigned long long)atomic_load(&r->calls),

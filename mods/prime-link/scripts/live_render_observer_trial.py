@@ -33,7 +33,8 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def transformed(original, preload_line, line_in_probe=False, observer_target="track-deck"):
+def transformed(original, preload_line, line_in_probe=False,
+                observer_target="track-deck", pcm_capture=False):
     text = original.decode("utf-8")
     lines = text.splitlines(keepends=True)
     matches = [i for i, line in enumerate(lines) if preload_line in line and ENGINE in line]
@@ -45,6 +46,10 @@ def transformed(original, preload_line, line_in_probe=False, observer_target="tr
     preload = TRIAL + "/libprime-link-deck-observer.so:"
     environment = ("PRIME_LINK_DECK_SHM=" + SHM + " " +
                    "PRIME_LINK_OBSERVER_TARGET=" + observer_target + " ")
+    if pcm_capture:
+        if observer_target != "mixer-channel":
+            raise RuntimeError("PCM capture requires the mixer-channel observer")
+        environment += "PRIME_LINK_OBSERVER_PCM_CAPTURE=1 "
     if line_in_probe:
         preload += TRIAL + "/libprime-link-probe.so:" + TRIAL + "/libprime-link-output.so:"
         environment += ("PRIME_LINK_PROBE_SHM=" + PROBE_SHM + " " +
@@ -65,6 +70,8 @@ def main():
     parser.add_argument("--identity-file", type=Path,
                         help="SSH private-key path when the default identities are not accepted")
     parser.add_argument("--line-in-probe", action="store_true")
+    parser.add_argument("--pcm-capture", action="store_true",
+                        help="opt-in bounded PCM ring for an isolated observer trial")
     parser.add_argument("--observer-target", choices=("track-deck", "mixer-channel"),
                         default="track-deck")
     parser.add_argument("--pair", type=int, choices=(0, 1, 2, 3))
@@ -94,7 +101,8 @@ def main():
         if ssh("sha256sum " + ENGINE).decode().split()[0] != ENGINE_SHA:
             raise RuntimeError("Engine ELF SHA-256 changed")
         modified = transformed(original, LAUNCHERS[baseline_sha],
-                               args.line_in_probe, args.observer_target)
+                               args.line_in_probe, args.observer_target,
+                               args.pcm_capture)
         ssh("sh -n", modified)
         inodes = ssh("stat -c '%i' " + LAUNCHER + " " + LINK).decode().split()
         if len(inodes) != 2 or inodes[0] != inodes[1]:

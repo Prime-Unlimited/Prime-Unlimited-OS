@@ -277,6 +277,14 @@ produce silence. It is not connected to the observer or the network sender.
 It also cannot detect a routing change by itself; that requires an explicit
 calibration invalidation and ongoing leakage check.
 
+A bounded, opt-in PCM ring now accompanies the `MixerChannel` observer. It
+holds 64 stereo blocks of 256 float frames for each of the first four
+instances, using per-slot sequence stamps so a reader can reject incomplete
+or overwritten blocks. Capture is off unless a supervised trial explicitly
+passes `--pcm-capture`; the synthetic ARM64 harness passed on JP24 without
+restarting Engine. No live Engine PCM has been copied into this ring yet,
+and the ring is not connected to `local_stem` or the network sender.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the

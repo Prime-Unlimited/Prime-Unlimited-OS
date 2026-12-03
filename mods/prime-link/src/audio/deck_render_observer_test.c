@@ -34,10 +34,11 @@ int main(int argc, char **argv) {
         dlsym(library, "prime_link_observer_test_install");
     struct observer_record record = {0};
     setenv("PRIME_LINK_OBSERVER_TEST_MIXER", "1", 1);
+    setenv("PRIME_LINK_OBSERVER_TEST_PCM", "1", 1);
     if (install == NULL || install(&table[4], (void *)main, &record) == 0)
         return 6; /* wrong target must not be patched */
     if (install(&table[4], (void *)fake_render, &record) != 0) return 7;
-    float left[16], right[16];
+    float left[PRIME_LINK_PCM_FRAMES], right[PRIME_LINK_PCM_FRAMES];
     float *output[2] = {left, right};
     uintptr_t source1 = 0x1111, source2 = 0x2222;
     uintptr_t source_records[4] = {(uintptr_t)&source1, 0, (uintptr_t)&source2, 0};
@@ -45,11 +46,17 @@ int main(int argc, char **argv) {
     fake_object[0xa0 / 8] = (uintptr_t)source_records;
     fake_object[0xa8 / 8] = (uintptr_t)(source_records + 4);
     render_fn selected = (render_fn)table[4];
-    uintptr_t result = selected(fake_object, 7, NULL, 2, output, 16, NULL, NULL);
+    uintptr_t result = selected(fake_object, 7, NULL, 2, output,
+                                PRIME_LINK_PCM_FRAMES, NULL, NULL);
+    int (*copy_pcm)(const struct observer_record *, unsigned, uint64_t,
+                    struct observer_pcm_copy *) =
+        dlsym(library, "prime_link_observer_pcm_copy");
+    struct observer_pcm_copy copied = {0};
     uint64_t expected_hash = UINT64_C(14695981039346656037);
     expected_hash = (expected_hash ^ source1) * UINT64_C(1099511628211);
     expected_hash = (expected_hash ^ source2) * UINT64_C(1099511628211);
-    if (result != (uintptr_t)fake_object + 7 + 16 || left[15] != 15 || right[15] != 16 ||
+    if (result != (uintptr_t)fake_object + 7 + PRIME_LINK_PCM_FRAMES ||
+        left[255] != 255 || right[255] != 256 ||
         atomic_load(&record.calls) != 1 ||
         atomic_load(&record.instances[0]) != (uintptr_t)fake_object ||
         atomic_load(&record.instance_calls[0]) != 1 ||
@@ -57,7 +64,12 @@ int main(int argc, char **argv) {
         atomic_load(&record.source_vtable[0]) != source1 ||
         atomic_load(&record.source_type_hash[0]) != expected_hash ||
         atomic_load(&record.peak_ppm[0]) != 1000000 ||
-        atomic_load(&record.last_channels) != 2 || atomic_load(&record.last_frames) != 16)
+        atomic_load(&record.last_channels) != 2 ||
+        atomic_load(&record.last_frames) != PRIME_LINK_PCM_FRAMES ||
+        copy_pcm == NULL || !copy_pcm(&record, 0, 1, &copied) ||
+        copied.frames != PRIME_LINK_PCM_FRAMES ||
+        copied.left[255] != 255 || copied.right[255] != 256 ||
+        copy_pcm(&record, 0, 2, &copied))
         return 8;
     dlclose(library);
     if (table[4] != (void *)fake_render) return 9;

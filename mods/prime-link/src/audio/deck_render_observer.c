@@ -27,6 +27,47 @@ static render_fn original;
 static void **patched_entry;
 static struct observer_record *record;
 static int inspect_mixer_sources;
+static int capture_mixer_pcm;
+
+static void capture_pcm(struct observer_record *r, unsigned instance, uint64_t call,
+                        void *buffers, uint32_t channels, uint32_t frames) {
+    if (instance >= PRIME_LINK_PCM_CHANNELS || channels != 2 ||
+        frames != PRIME_LINK_PCM_FRAMES || buffers == NULL || call == 0) return;
+    const float *const *source = buffers;
+    if (source[0] == NULL || source[1] == NULL) return;
+    struct observer_pcm_block *slot = &r->pcm[instance][call % PRIME_LINK_PCM_BLOCKS];
+    uint64_t expected = 0;
+    if (!atomic_compare_exchange_strong_explicit(&slot->stamp, &expected, call * 2 - 1,
+                                                  memory_order_acq_rel,
+                                                  memory_order_relaxed)) {
+        /* Existing slots may be reused only after their completed even stamp. */
+        if (expected & 1u || !atomic_compare_exchange_strong_explicit(
+                &slot->stamp, &expected, call * 2 - 1,
+                memory_order_acq_rel, memory_order_relaxed)) return;
+    }
+    slot->call = call;
+    slot->frames = frames;
+    memcpy(slot->left, source[0], frames * sizeof(float));
+    memcpy(slot->right, source[1], frames * sizeof(float));
+    atomic_store_explicit(&slot->stamp, call * 2, memory_order_release);
+}
+
+int prime_link_observer_pcm_copy(const struct observer_record *r,
+                                 unsigned instance, uint64_t call,
+                                 struct observer_pcm_copy *output) {
+    if (r == NULL || output == NULL || instance >= PRIME_LINK_PCM_CHANNELS || call == 0)
+        return 0;
+    const struct observer_pcm_block *slot = &r->pcm[instance][call % PRIME_LINK_PCM_BLOCKS];
+    uint64_t before = atomic_load_explicit(&slot->stamp, memory_order_acquire);
+    if (before != call * 2) return 0;
+    output->call = slot->call;
+    output->frames = slot->frames;
+    if (output->call != call || output->frames != PRIME_LINK_PCM_FRAMES) return 0;
+    memcpy(output->left, slot->left, sizeof(output->left));
+    memcpy(output->right, slot->right, sizeof(output->right));
+    atomic_thread_fence(memory_order_acquire);
+    return atomic_load_explicit(&slot->stamp, memory_order_acquire) == before;
+}
 
 /* JP24 MixerChannel::audio traverses a vector of 16-byte source records at
  * self+0xa0 or self+0xb8. The hash contains only source types, not pointers. */
@@ -90,6 +131,7 @@ static uintptr_t observe_render(void *self, uintptr_t a1, void *a2, uint32_t cha
                                       memory_order_relaxed);
                 if (inspect_mixer_sources && (call == 1 || (call & 255u) == 0))
                     observe_source(self, r, i);
+                if (capture_mixer_pcm) capture_pcm(r, i, call, buffers, channels, frames);
                 break;
             }
         }
@@ -123,6 +165,7 @@ int prime_link_observer_test_install(void **entry, void *expected,
     if (getenv("PRIME_LINK_OBSERVER_TEST") == NULL || output == NULL) return -1;
     record = output;
     inspect_mixer_sources = getenv("PRIME_LINK_OBSERVER_TEST_MIXER") != NULL;
+    capture_mixer_pcm = getenv("PRIME_LINK_OBSERVER_TEST_PCM") != NULL;
     return install(entry, (render_fn)expected);
 }
 
@@ -177,6 +220,8 @@ __attribute__((constructor)) static void observer_init(void) {
     const char *target = getenv("PRIME_LINK_OBSERVER_TARGET");
     int mixer_channel = target != NULL && strcmp(target, "mixer-channel") == 0;
     inspect_mixer_sources = mixer_channel;
+    capture_mixer_pcm = mixer_channel &&
+                        getenv("PRIME_LINK_OBSERVER_PCM_CAPTURE") != NULL;
     if (target != NULL && !mixer_channel && strcmp(target, "track-deck") != 0) return;
     if (strcmp(exe, "/usr/Engine/Engine") != 0 || !valid_engine_file(mixer_channel)) return;
     const char *name = getenv("PRIME_LINK_DECK_SHM");
@@ -194,7 +239,7 @@ __attribute__((constructor)) static void observer_init(void) {
     record = mapping;
     memset(record, 0, sizeof(*record));
     memcpy(record->magic, "PLD1", 4);
-    record->version = 3;
+    record->version = 4;
     uintptr_t base = 0;
     dl_iterate_phdr(main_binary, &base);
     void **entry = (void **)(base + (mixer_channel ? MIXER_VTABLE_ENTRY : RENDER_VTABLE_ENTRY));

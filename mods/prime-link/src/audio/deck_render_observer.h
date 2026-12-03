@@ -4,6 +4,25 @@
 #include <stdatomic.h>
 #include <stdint.h>
 
+#define PRIME_LINK_PCM_CHANNELS 4u
+#define PRIME_LINK_PCM_BLOCKS 64u
+#define PRIME_LINK_PCM_FRAMES 256u
+
+struct observer_pcm_block {
+    _Atomic uint64_t stamp;
+    uint64_t call;
+    uint32_t frames;
+    float left[PRIME_LINK_PCM_FRAMES];
+    float right[PRIME_LINK_PCM_FRAMES];
+};
+
+struct observer_pcm_copy {
+    uint64_t call;
+    uint32_t frames;
+    float left[PRIME_LINK_PCM_FRAMES];
+    float right[PRIME_LINK_PCM_FRAMES];
+};
+
 struct observer_record {
     char magic[4];
     uint32_t version;
@@ -17,9 +36,13 @@ struct observer_record {
     _Atomic uint64_t source_vtable[16];
     _Atomic uint32_t source_count[16];
     _Atomic uint64_t source_type_hash[16];
+    struct observer_pcm_block pcm[PRIME_LINK_PCM_CHANNELS][PRIME_LINK_PCM_BLOCKS];
 };
 
 int prime_link_observer_test_install(void **entry, void *expected,
                                      struct observer_record *output);
+int prime_link_observer_pcm_copy(const struct observer_record *record,
+                                 unsigned instance, uint64_t call,
+                                 struct observer_pcm_copy *output);
 
 #endif
