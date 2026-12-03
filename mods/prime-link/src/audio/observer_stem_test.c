@@ -20,18 +20,28 @@ int main(void) {
         slot->right[0] = slot->left[0];
         atomic_store(&slot->stamp, 4);
     }
-    struct prime_link_stem_gate gate = {123, 14};
+    struct prime_link_stem_gate gate = {0};
+    const uint32_t off[4] = {0, 0, 0, 112};
+    const uint32_t on[4] = {0, 0, 0, 23727};
+    if (!prime_link_observer_gate_from_pilot(r, off, on, &gate) ||
+        gate.engine_generation != 123 || gate.excluded_channel_identity != 14)
+        return 2;
     int32_t output[PRIME_LINK_PCM_FRAMES * 2];
     uint64_t sequence = 0;
     if (!prime_link_observer_local_stem(r, &gate, output, &sequence) ||
-        sequence != 2 || output[0] != 805306368) return 2;
+        sequence != 2 || output[0] != 805306368) return 3;
     gate.engine_generation = 124;
     if (prime_link_observer_local_stem(r, &gate, output, &sequence) ||
-        sequence != 0 || output[0] != 0) return 3;
+        sequence != 0 || output[0] != 0) return 4;
     gate.engine_generation = 123;
     atomic_store(&r->instance_calls[0], 5);
     if (prime_link_observer_local_stem(r, &gate, output, &sequence) ||
-        output[0] != 0) return 4;
+        output[0] != 0) return 5;
+    atomic_store(&r->instance_calls[0], 3);
+    const uint32_t ambiguous[4] = {0, 18000, 0, 23727};
+    if (prime_link_observer_gate_from_pilot(r, off, ambiguous, &gate) ||
+        gate.engine_generation != 0 || gate.excluded_channel_identity != 0)
+        return 6;
     free(r);
     puts("observer-stem-test: ok");
     return 0;

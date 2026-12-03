@@ -1,6 +1,30 @@
 #include "observer_stem.h"
+#include "channel_calibration.h"
 
 #include <string.h>
+
+int prime_link_observer_gate_from_pilot(const struct observer_record *record,
+                                        const uint32_t off[4],
+                                        const uint32_t on[4],
+                                        struct prime_link_stem_gate *gate) {
+    if (gate == 0) return 0;
+    *gate = (struct prime_link_stem_gate){0};
+    if (record == 0 || memcmp(record->magic, "PLD1", 4) != 0 ||
+        record->version != 5 || record->engine_generation == 0) return 0;
+    int selected = prime_link_find_pilot_channel(off, on, 4);
+    if (selected < 0) return 0;
+    uint64_t identity = atomic_load_explicit(&record->instances[selected],
+                                              memory_order_acquire);
+    if (identity == 0) return 0;
+    for (unsigned i = 0; i < 4; ++i) {
+        uint64_t other = atomic_load_explicit(&record->instances[i],
+                                               memory_order_acquire);
+        if (other == 0 || (i != (unsigned)selected && other == identity)) return 0;
+    }
+    gate->engine_generation = record->engine_generation;
+    gate->excluded_channel_identity = identity;
+    return 1;
+}
 
 int prime_link_observer_local_stem(const struct observer_record *record,
                                    const struct prime_link_stem_gate *gate,

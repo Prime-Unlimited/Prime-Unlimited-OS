@@ -306,6 +306,12 @@ identity. A synthetic ARM64 bridge test passed on JP24, including stale
 generation and out-of-step channel rejection. The bridge is not yet part of
 the live daemon and still needs an automatic calibration controller and
 leakage monitoring before any network sender can use its PCM.
+The bridge now also converts an unambiguous off/on pilot comparison into the
+excluded channel's object identity plus the current Engine-generation token.
+Ambiguous pilot responses clear the gate. This path passed an isolated ARM64
+test on JP24 without an Engine restart. The off/on windows are still supplied
+by a test caller; live window collection, routing invalidation, and leakage
+monitoring remain to be implemented.
 
 ## Required validation before live input
 
