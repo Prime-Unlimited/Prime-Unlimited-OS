@@ -77,7 +77,7 @@ func buildManifest(version, notes string, jc11s, jp24 []byte) ([]byte, []byte, [
 		Version:        version,
 		Channel:        "stable",
 		Notes:          notes,
-		EngineVersions: []string{"5.3.0"},
+		EngineVersions: []string{"5.3.0", "5.4.0"},
 		Restart:        "none",
 		KeyID:          osKeyID,
 		Artifacts: []artifact{

@@ -45,8 +45,10 @@ jobs:
           package=glob.glob("dist/a/*.zip")[0]
           revision=json.load(open("modloader/VERSION.json"))["revision"]
           expected={"VERSION.json","bin/modloader-api-start.sh","bin/modloader-updater-start.sh","bin/prime-unlimited-runtime-api","bin/prime-unlimited-self-updater","ui/ControlCenterTiles.qml","ui/ModLoader.template.qml","ui/OverlayHost.template.qml"}
+          if revision >= 25:
+              expected.add("bin/detect-engine-version.sh")
           if "jc11s" in package and revision >= 25:
-              expected.update({"bin/detect-engine-version.sh","bin/make-engine-wrapper.sh","bin/refresh-firmware-launchers.sh"})
+              expected.update({"bin/make-engine-wrapper.sh","bin/refresh-firmware-launchers.sh"})
           if revision >= 9:
               expected.add("ui/patches/ControlCenterTab.qml")
           with zipfile.ZipFile(package) as archive:

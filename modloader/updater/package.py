@@ -28,8 +28,9 @@ def build(target, output):
         files[ROOT/"modloader/device/jc11s/ui-hook/ControlCenterTab.qml"] = work/"ui/patches/ControlCenterTab.qml"
     # r24 is the allowlist bridge: the installed r23 updater can accept the
     # existing bundle and thereby learn these paths. Ship them from r25 on.
-    if target == "jc11s" and version["revision"] >= 25:
+    if version["revision"] >= 25:
         files[ROOT/"modloader/device/jc11s/ui-hook/detect-engine-version.sh"] = work/"bin/detect-engine-version.sh"
+    if target == "jc11s" and version["revision"] >= 25:
         files[ROOT/"modloader/device/jc11s/ui-hook/make-engine-wrapper.sh"] = work/"bin/make-engine-wrapper.sh"
         files[ROOT/"modloader/device/jc11s/ui-hook/refresh-firmware-launchers.sh"] = work/"bin/refresh-firmware-launchers.sh"
     for source,dest in files.items(): dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(source.read_bytes())

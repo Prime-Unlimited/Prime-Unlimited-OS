@@ -1,10 +1,18 @@
 #!/bin/sh
 set -eu
-ROOT=/data/prime-unlimited
+ROOT=${PU_ROOT:-/data/prime-unlimited}
+DETECTOR=${ENGINE_VERSION_DETECTOR:-$ROOT/bin/detect-engine-version.sh}
+if [ -x "$DETECTOR" ]; then
+    FIRMWARE=$($DETECTOR)
+else
+    # r24 is the allowlist bridge from r23. It cannot carry the new detector
+    # yet, so it remains exact to the currently verified JP24 firmware.
+    FIRMWARE=5.3.0
+fi
 exec "$ROOT/bin/prime-unlimited-runtime-api" \
     -listen 127.0.0.1:8098 \
     -model JP24 \
-    -firmware 5.3.0 \
+    -firmware "$FIRMWARE" \
     -architecture aarch64 \
     -abi gnu \
     -root "$ROOT" \

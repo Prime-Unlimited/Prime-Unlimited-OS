@@ -34,6 +34,9 @@ func TestChannelPackageIsRestartNone(t *testing.T) {
 	if doc.Restart != "none" || doc.Version != "0.1.1" || doc.Channel != "stable" || len(doc.Artifacts) != 2 {
 		t.Fatalf("%+v", doc)
 	}
+	if len(doc.EngineVersions) != 2 || doc.EngineVersions[0] != "5.3.0" || doc.EngineVersions[1] != "5.4.0" {
+		t.Fatalf("unexpected Engine compatibility: %v", doc.EngineVersions)
+	}
 	for _, item := range doc.Artifacts {
 		if len(item.Files) != 1 || item.Files[0].Path != "bin/prime-runtime-broker" || item.Files[0].Mode != "0755" {
 			t.Fatalf("%+v", item)

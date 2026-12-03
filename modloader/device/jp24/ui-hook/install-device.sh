@@ -28,6 +28,7 @@ NATIVE_RUNTIME="$HERE/../../../../os/runtime/build/jp24/libprime-runtime.so.1"
 OS_UPDATER="$HERE/../../../../os/updater/build/jp24/prime-os-updater"
 OS_UPDATER_START="$HERE/../os-updater/start.sh"
 OS_TRUST="$HERE/../../../../os/channel/trust/prime-unlimited-os-1.json"
+ENGINE_VERSION_DETECTOR="$HERE/../../jc11s/ui-hook/detect-engine-version.sh"
 [ "$(id -u)" = 0 ] || { echo 'run as root' >&2; exit 1; }
 grep -q 'JP24' /sys/firmware/devicetree/base/inmusic,product-code 2>/dev/null || {
     echo 'refusing non-JP24 target' >&2; exit 1;
@@ -40,6 +41,7 @@ grep -q 'JP24' /sys/firmware/devicetree/base/inmusic,product-code 2>/dev/null ||
 [ -s "$UPDATER" ] && [ -s "$UPDATER_START" ] && [ -s "$MODLOADER_VERSION" ] || { echo 'build the JP24 self-updater first' >&2; exit 1; }
 [ -s "$NATIVE_RUNTIME" ] || { echo 'build the JP24 central runtime first' >&2; exit 1; }
 [ -s "$OS_UPDATER" ] && [ -s "$OS_UPDATER_START" ] && [ -s "$OS_TRUST" ] || { echo 'build the JP24 OS updater first' >&2; exit 1; }
+[ -s "$ENGINE_VERSION_DETECTOR" ] || { echo 'Engine version detector is missing' >&2; exit 1; }
 [ "$(cat "$OS_VERSION")" = "0.0.1" ] || { echo 'Prime Unlimited OS version is missing or invalid' >&2; exit 1; }
 grep -q 'version: "0.0.1"' "$OS_VERSION_QML" || { echo 'Prime Unlimited OS QML version is missing or invalid' >&2; exit 1; }
 [ -s /usr/Engine/Scripts/runengine ] || { echo 'firmware runengine missing' >&2; exit 1; }
@@ -91,6 +93,7 @@ install_atomic "$NATIVE_RUNTIME" "$PU/lib/libprime-runtime.so.1" 0644
 install_atomic "$OS_UPDATER" "$PU/bin/prime-os-updater" 0755
 install_atomic "$OS_UPDATER_START" "$PU/bin/prime-os-updater-start.sh" 0755
 install_atomic "$OS_TRUST" "$PU/os/trust/os-key.json" 0600
+install_atomic "$ENGINE_VERSION_DETECTOR" "$PU/bin/detect-engine-version.sh" 0755
 mkdir -p "$(dirname -- "$SSH_ACTIVATE_TARGET")"
 cp "$SSH_ACTIVATE_SOURCE" "$SSH_ACTIVATE_TARGET"
 if [ "${PRESERVE_EXISTING_UI_HOOK:-0}" = 1 ]; then
@@ -133,7 +136,7 @@ cp "$HERE/../../../ui/assets/prime_unlimited_mod_loader.svg" "$PU/ui/prime_unlim
 install_atomic "$HERE/activate-jp24.sh" "$PU/bin/activate-jp24.sh" 0755
 install_atomic "$RUNTIME" "$PU/bin/prime-unlimited-runtime-api" 0755
 install_atomic "$RUNTIME_START" "$PU/bin/modloader-api-start.sh" 0755
-chmod 755 "$SSH_ACTIVATE_TARGET" "$PU/bin/runengine-hooked.sh" "$PU/bin/runengine.real" "$PU/bin/engine-hooked.sh" "$PU/bin/activate-jp24.sh" "$PU/bin/prime-unlimited-runtime-api" "$PU/bin/modloader-api-start.sh" "$PU/bin/prime-os-updater" "$PU/bin/prime-os-updater-start.sh"
+chmod 755 "$SSH_ACTIVATE_TARGET" "$PU/bin/runengine-hooked.sh" "$PU/bin/runengine.real" "$PU/bin/engine-hooked.sh" "$PU/bin/activate-jp24.sh" "$PU/bin/prime-unlimited-runtime-api" "$PU/bin/modloader-api-start.sh" "$PU/bin/prime-os-updater" "$PU/bin/prime-os-updater-start.sh" "$PU/bin/detect-engine-version.sh"
 chmod 644 "$PU/lib/libprime-runtime.so.1" "$PU/lib/libprime-ui-hook.so" "$PU/ui/ModLoader.template.qml" "$PU/ui/OverlayHost.template.qml" "$PU/ui/ControlCenterTiles.qml" "$PU/ui/prime_unlimited_mod_loader.svg" "$PU/ui/patches/ControlCenterTab.qml" "$PU/ui/patches/Version.qml" "$PU/os-version" "$PU/os-version.qml"
 chmod 600 "$PU/os/trust/os-key.json"
 chmod 600 "$PU/catalog/catalog.json" "$PU/catalog/catalog.sig.json" "$PU/trust/catalog-key.json"
