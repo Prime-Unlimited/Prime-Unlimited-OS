@@ -155,6 +155,9 @@ func hasSDCardAncestor(sysfsPath string) bool {
 }
 
 func isInternalDrivePath(sysfsPath string) bool {
+	if isJC11SInternalUSBPath(sysfsPath) {
+		return true
+	}
 	hasInternalBus := false
 	cleanPath := strings.TrimPrefix(filepath.Clean(sysfsPath), string(filepath.Separator))
 	components := strings.Split(cleanPath, string(filepath.Separator))
@@ -168,4 +171,22 @@ func isInternalDrivePath(sysfsPath string) bool {
 		}
 	}
 	return hasInternalBus
+}
+
+// PRIME 4+ exposes its factory internal SATA/USB bridge below a dedicated
+// RK3288 USB controller port. Other ports on the same controller are the user
+// USB sockets and must remain removable sources. Keep this identity based on
+// the physical sysfs topology, never on a user-controlled volume label.
+func isJC11SInternalUSBPath(sysfsPath string) bool {
+	components := strings.Split(strings.TrimPrefix(filepath.Clean(sysfsPath), string(filepath.Separator)), string(filepath.Separator))
+	hasController, hasPort := false, false
+	for _, component := range components {
+		if component == "ff500000.usb" {
+			hasController = true
+		}
+		if component == "3-1.4" || component == "3-1.4:1.0" {
+			hasPort = true
+		}
+	}
+	return hasController && hasPort
 }

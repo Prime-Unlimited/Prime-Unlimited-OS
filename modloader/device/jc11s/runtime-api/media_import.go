@@ -751,7 +751,7 @@ func isInternalMediaDestination(volume mountedBlockVolume) bool {
 }
 
 func isRemovableMediaSource(volume mountedBlockVolume) bool {
-	return volume.usb || volume.sdCard
+	return (volume.usb && !isJC11SInternalUSBPath(volume.sysfsPath)) || volume.sdCard
 }
 
 func withinMediaDirectory(path string) bool {
