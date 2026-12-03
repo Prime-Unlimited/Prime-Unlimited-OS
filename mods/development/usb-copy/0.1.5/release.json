@@ -1,0 +1,11 @@
+{
+  "assets": {
+    "jc11s": {
+      "id": 826389725,
+      "name": "usb-copy-v0.1.5-jc11s.zip",
+      "sha256": "27b0fefda14dc5a5402b26e01f0366ca0ccec685a272ab664ef64bbf74eb6866",
+      "size": 1093464
+    }
+  },
+  "tag": "mod-usb-copy-v0.1.5"
+}
