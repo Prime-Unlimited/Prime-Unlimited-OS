@@ -286,7 +286,17 @@ restarting Engine. No live Engine PCM has been copied into this ring yet,
 and the ring is not connected to `local_stem` or the network sender.
 An opt-in `deck-render-pcm-meter` reads completed ring slots and reports only
 call number, frame count, and peak. It prints no PCM samples. Its ARM64 build
-passes; the live ring still awaits an Engine trial with `--pcm-capture`.
+passes. An approved JP24 Engine trial with `--pcm-capture` then returned
+complete 256-frame PCM blocks for all four MixerChannel instances. With the
+Deck 4 pilot off, only instance 4 had a small residual peak (169 ppm in the
+PCM meter). With capture pair 5/6 pilot on, its PCM block reached 23,727 ppm
+while the other three remained at zero. The observer peak independently read
+23,675 ppm for the same instance. The pilot identity is valid only for that
+Engine process; the slot number differed across earlier runs. The trial was
+stopped early, and the original launcher hash, hard-link inode 391599, active
+Engine service, and removal of trial files and shared memory were verified.
+This establishes readable per-channel PCM on JP24, but the ring is not yet
+connected to `local_stem` or the network sender.
 
 ## Required validation before live input
 
