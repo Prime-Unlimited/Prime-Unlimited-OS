@@ -5,6 +5,20 @@ import (
 	"testing"
 )
 
+func TestExistingLiveLibraryPathSkipsOnlyEngineSessions(t *testing.T) {
+	if got, include, err := existingLiveLibraryPath("Music/Artist/Track.mp3"); err != nil || !include || got != "Engine Library/Music/Artist/Track.mp3" {
+		t.Fatalf("normal library path rejected: %q %v %v", got, include, err)
+	}
+	if got, include, err := existingLiveLibraryPath("../Sessions/Recording.wav"); err != nil || include || got != "" {
+		t.Fatalf("Engine session was not skipped safely: %q %v %v", got, include, err)
+	}
+	for _, path := range []string{"../Music/Track.mp3", "../../etc/passwd", "/etc/passwd", ".."} {
+		if _, _, err := existingLiveLibraryPath(path); err == nil {
+			t.Fatal("unsafe path accepted", path)
+		}
+	}
+}
+
 func TestLiveAdmissionNeverFallsBackToOfflineRestart(t *testing.T) {
 	for _, tc := range []struct {
 		enabled       bool

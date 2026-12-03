@@ -67,6 +67,24 @@ func verifyMediaLiveEngine(ctx context.Context, expectedSHA string) error {
 	}
 	return nil
 }
+
+func existingLiveLibraryPath(path string) (string, bool, error) {
+	clean := filepath.Clean(filepath.FromSlash(path))
+	if clean == ".." || strings.HasPrefix(clean, "../") {
+		// Engine recordings are catalogued relative to Engine Library even
+		// though Sessions is its sibling. They are not import-library files and
+		// must not participate in USB Copy duplicate matching.
+		if strings.HasPrefix(filepath.ToSlash(clean), "../Sessions/") {
+			return "", false, nil
+		}
+		return "", false, errors.New("unsafe existing live library path")
+	}
+	if filepath.IsAbs(clean) {
+		return "", false, errors.New("unsafe existing live library path")
+	}
+	return filepath.ToSlash(filepath.Join("Engine Library", clean)), true, nil
+}
+
 func prepareMediaLivePlan(ctx context.Context, root string, request mediaJobRequest) (usbcopy.ImportPlan, []usbcopy.DuplicateDecision, error) {
 	var empty usbcopy.ImportPlan
 	source, dest := request.Mounts.Source.Root, request.Mounts.Destination.Root
@@ -105,13 +123,16 @@ func prepareMediaLivePlan(ctx context.Context, root string, request mediaJobRequ
 		if !path.Valid || path.String == "" {
 			continue
 		}
-		clean := filepath.Clean(filepath.FromSlash(path.String))
-		if filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../") {
+		clean, include, pathErr := existingLiveLibraryPath(path.String)
+		if pathErr != nil {
 			rows.Close()
 			db.Close()
-			return empty, nil, errors.New("unsafe existing live library path")
+			return empty, nil, pathErr
 		}
-		existing = append(existing, usbcopy.ExistingTrackFile{TrackID: id, RelativePath: filepath.ToSlash(filepath.Join("Engine Library", clean))})
+		if !include {
+			continue
+		}
+		existing = append(existing, usbcopy.ExistingTrackFile{TrackID: id, RelativePath: clean})
 	}
 	e = rows.Err()
 	rows.Close()
