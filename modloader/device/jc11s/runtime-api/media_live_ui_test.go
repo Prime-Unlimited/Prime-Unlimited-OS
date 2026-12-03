@@ -14,6 +14,7 @@ func TestNativeMediaStatusRequiresAuthAndExplicitEnablement(t *testing.T) {
 	s := nativeProbeFixture(t)
 	s.mediaImportWrites = true
 	s.architecture = "aarch64"
+	s.abi = "gnu"
 	call := func(method, path string, auth bool) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, nil)
 		if auth {
@@ -95,6 +96,7 @@ func TestTrustedNativeActorDeliveredThroughExistingOverlayLoader(t *testing.T) {
 	s.mediaImportWrites = true
 	s.mediaImportLive = true
 	s.architecture = "aarch64"
+	s.abi = "gnu"
 	registry, e := loadRegistry(filepath.Join(s.root, "registry", "state.json"))
 	if e != nil {
 		t.Fatal(e)

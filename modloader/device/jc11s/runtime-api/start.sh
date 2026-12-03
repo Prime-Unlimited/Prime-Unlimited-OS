@@ -15,6 +15,8 @@ else
     }
 fi
 exec "$ROOT/bin/prime-unlimited-runtime-api" \
+	-media-import-live \
+	-media-import-writes \
     -listen 127.0.0.1:8098 \
     -model JC11S \
     -firmware "$FIRMWARE" \

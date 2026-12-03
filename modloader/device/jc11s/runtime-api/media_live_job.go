@@ -17,12 +17,29 @@ import (
 	usbcopy "prime-unlimited.usb-copy/worker"
 )
 
-const mediaLiveEngineSHA = "63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed"
+const (
+	mediaLiveEngineSHAJP2453  = "63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed"
+	mediaLiveEngineSHAJC11S54 = "3e6342d98cc2affd8a5f8afae93f0b72ac25b7d2485bb3f61e40214ca46e6c53"
+)
+
+func mediaLiveEngineSHA(model, firmware, architecture, abi string) string {
+	switch {
+	case model == "JP24" && firmware == "5.3.0" && architecture == "aarch64" && abi == "gnu":
+		return mediaLiveEngineSHAJP2453
+	case model == "JC11S" && firmware == "5.4.0" && architecture == "armv7l" && abi == "gnueabihf":
+		return mediaLiveEngineSHAJC11S54
+	default:
+		return ""
+	}
+}
 
 func (s *server) mediaLiveAvailable() bool {
-	return s.mediaImportLive && s.mediaCommitAvailable() && s.firmware == "5.3.0" && s.architecture == "aarch64"
+	return s.mediaImportLive && s.mediaCommitAvailable() && mediaLiveEngineSHA(s.model, s.firmware, s.architecture, s.abi) != ""
 }
-func verifyMediaLiveEngine(ctx context.Context) error {
+func verifyMediaLiveEngine(ctx context.Context, expectedSHA string) error {
+	if expectedSHA == "" {
+		return errors.New("native Engine build is not verified for live imports")
+	}
 	f, e := os.Open("/usr/Engine/Engine")
 	if e != nil {
 		return e
@@ -45,7 +62,7 @@ func verifyMediaLiveEngine(ctx context.Context) error {
 			return readErr
 		}
 	}
-	if hex.EncodeToString(h.Sum(nil)) != mediaLiveEngineSHA {
+	if hex.EncodeToString(h.Sum(nil)) != expectedSHA {
 		return errors.New("native Engine build is not verified for live imports")
 	}
 	return nil
@@ -214,7 +231,7 @@ func (s *server) runMediaLiveJob(ctx context.Context, request mediaJobRequest, s
 			}
 		}
 	}()
-	if e = verifyMediaLiveEngine(ctx); e != nil {
+	if e = verifyMediaLiveEngine(ctx, mediaLiveEngineSHA(s.model, s.firmware, s.architecture, s.abi)); e != nil {
 		return e
 	}
 	control, e := newMediaEngineController(s.model, request.Mounts)

@@ -28,7 +28,15 @@ type mediaJobRequest struct {
 func mediaIdentity(v mountedBlockVolume) mediaMountIdentity {
 	return mediaMountIdentity{Generation: v.deviceGeneration, MountID: v.mountID, DeviceID: v.deviceID, Root: v.mountPath, SysfsPath: v.sysfsPath}
 }
-func (s *server) mediaCommitAvailable() bool { return s.mediaImportWrites && s.model == "JP24" }
+func (s *server) mediaCommitAvailable() bool {
+	if !s.mediaImportWrites {
+		return false
+	}
+	if s.mediaImportLive {
+		return mediaLiveEngineSHA(s.model, s.firmware, s.architecture, s.abi) != ""
+	}
+	return s.model == "JP24"
+}
 func mediaMP3Plan(plan usbcopy.ImportPlan) bool {
 	for _, track := range plan.Tracks {
 		if !strings.EqualFold(filepath.Ext(track.SourceRelative), ".mp3") {

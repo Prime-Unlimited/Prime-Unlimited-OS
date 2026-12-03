@@ -119,7 +119,7 @@ func loadMixedReview(ctx context.Context, hashCopies bool) (out mixedReviewInput
 	if hex.EncodeToString(runtimeSum[:]) != "9b72f5a1ec8e7cfcc4d5f757a0e43b4635e688cddae407ef286ae5e52ebd48ae" {
 		return out, errors.New("review broker runtime differs from verified protocol")
 	}
-	if e = verifyMediaLiveEngine(ctx); e != nil {
+	if e = verifyMediaLiveEngine(ctx, mediaLiveEngineSHAJP2453); e != nil {
 		return out, e
 	}
 	if err = read(filepath.Join(dir, "journal", id+".json"), &out.state); err != nil {

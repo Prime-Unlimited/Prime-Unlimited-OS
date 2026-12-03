@@ -29,7 +29,7 @@ func TestLiveAdmissionNeverFallsBackToOfflineRestart(t *testing.T) {
 	}
 }
 func TestLivePreviewRejectsUnverifiedDeviceProfile(t *testing.T) {
-	s := &server{mediaImportWrites: true, mediaImportLive: true, model: "JP24", firmware: "5.3.0", architecture: "aarch64"}
+	s := &server{mediaImportWrites: true, mediaImportLive: true, model: "JP24", firmware: "5.3.0", architecture: "aarch64", abi: "gnu"}
 	p := mediaImportPreview{CommitAvailable: true}
 	s.setMediaPreviewMode(&p)
 	if p.Mode != "live" || !p.CommitAvailable {
@@ -43,8 +43,25 @@ func TestLivePreviewRejectsUnverifiedDeviceProfile(t *testing.T) {
 	}
 }
 
+func TestJC11S54LiveProfileIsExact(t *testing.T) {
+	s := &server{mediaImportWrites: true, mediaImportLive: true, model: "JC11S", firmware: "5.4.0", architecture: "armv7l", abi: "gnueabihf"}
+	if !s.mediaLiveAvailable() || mediaLiveEngineSHA(s.model, s.firmware, s.architecture, s.abi) != mediaLiveEngineSHAJC11S54 {
+		t.Fatal("verified JC11S 5.4 profile rejected")
+	}
+	for _, mutate := range []func(){
+		func() { s.firmware = "5.3.0" },
+		func() { s.firmware = "5.4.0"; s.architecture = "aarch64" },
+		func() { s.architecture = "armv7l"; s.abi = "gnu" },
+	} {
+		mutate()
+		if s.mediaLiveAvailable() {
+			t.Fatal("unverified JC11S profile accepted")
+		}
+	}
+}
+
 func TestAdditionalAudioContainersRequireVerifiedLiveProfile(t *testing.T) {
-	s := &server{mediaImportWrites: true, mediaImportLive: true, model: "JP24", firmware: "5.3.0", architecture: "aarch64"}
+	s := &server{mediaImportWrites: true, mediaImportLive: true, model: "JP24", firmware: "5.3.0", architecture: "aarch64", abi: "gnu"}
 	for _, ext := range []string{"mp3", "WAV", "flac", "aiff"} {
 		p := usbcopy.ImportPlan{Tracks: []usbcopy.PlannedTrack{{SourceRelative: "song." + ext}}}
 		if s.mediaSupportedPlan(p) != (ext != "aiff") {
@@ -56,9 +73,15 @@ func TestAdditionalAudioContainersRequireVerifiedLiveProfile(t *testing.T) {
 		}
 		s.mediaImportLive = true
 		s.model = "JC11S"
+		s.firmware = "5.3.0"
+		s.architecture = "armv7l"
+		s.abi = "gnueabihf"
 		if s.mediaSupportedPlan(p) {
 			t.Fatal("unverified profile accepted", ext)
 		}
 		s.model = "JP24"
+		s.firmware = "5.3.0"
+		s.architecture = "aarch64"
+		s.abi = "gnu"
 	}
 }

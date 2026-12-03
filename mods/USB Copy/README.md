@@ -1,6 +1,9 @@
-# USB Copy — experimental 0.1.4-beta.1
+# USB Copy — 0.1.5 development
 
-USB-to-internal music import for **Prime 4 G2 (JP24), Engine OS 5.3.0** with Prime Unlimited installed. Other devices and firmware are not approved by this release.
+USB-to-internal music import. The published 0.1.4 release remains approved for
+**Prime 4 G2 (JP24), Engine OS 5.3.0**. Version 0.1.5 adds an exact, development-
+only profile for **Prime 4+ (JC11S), Engine OS 5.4.0**; it must pass a small
+hardware import before promotion to the ready catalog.
 
 On USB insertion, choose whether to copy. Declining preserves normal USB use. Choose the internal destination to import MP3, supported PCM/IEEE-float WAV or native FLAC through Engine while Engine remains running. Embedded metadata and artwork are verified; missing title tags fall back to the filename. Engine owns audio analysis. Exact content duplicates are skipped. Generated and resolved source playlists contain only newly copied tracks, preserving their order. Source USB contents are unchanged. SD cards were excluded from validation.
 

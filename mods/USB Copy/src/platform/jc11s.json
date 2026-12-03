@@ -1,1 +1,1 @@
-{"model":"JC11S","architecture":"armv7l","abi":"gnueabihf","firmware":["5.3.0"],"hardwareVerified":false,"integrationStatus":"preview-package-not-device-validated"}
+{"model":"JC11S","architecture":"armv7l","abi":"gnueabihf","firmware":["5.4.0"],"hardwareVerified":false,"integrationStatus":"development-hardware-validation-required"}
