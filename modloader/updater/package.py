@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import argparse, json, os, pathlib, subprocess, zipfile
+import argparse, json, os, pathlib, shutil, subprocess, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -8,6 +8,8 @@ def build(target, output):
     cfg = {"jc11s": ("arm", "7"), "jp24": ("arm64", "")}[target]
     version = json.loads((ROOT / "modloader/VERSION.json").read_text())
     work = output / "work"
+    if work.exists():
+        shutil.rmtree(work)
     (work / "bin").mkdir(parents=True, exist_ok=True)
     env = os.environ.copy() | {"GOOS":"linux", "GOARCH":cfg[0], "CGO_ENABLED":"0", "GOWORK":"off"}
     if cfg[1]: env["GOARM"] = cfg[1]
