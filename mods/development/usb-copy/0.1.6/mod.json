@@ -1,0 +1,24 @@
+{
+  "id": "usb-copy",
+  "name": "USB Copy",
+  "version": "0.1.6",
+  "revision": 1,
+  "description": "JC11S live USB-to-internal import for Engine OS 5.4.0; owner reinstall validation pending.",
+  "firmware": ["5.4.0"],
+  "entrypoint": "usb-copy/start.sh",
+  "overlay": "usb-copy/ui/USBCopy.qml",
+  "hardwareVerification": "recorded-separately",
+  "approval": {"maintainer": "Prime Unlimited", "devices": ["JC11S"]},
+  "dependencies": [],
+  "conflicts": [],
+  "targets": {
+    "jc11s": {
+      "description": "Live USB import for JC11S and Engine OS 5.4.0; no Engine restart required.",
+      "service": {
+        "binary": "usb-copy/bin/usb-copy-service-armhf",
+        "sha256": "4a2d2b65a40d7c5a3c64f9daeaeee1c6d8c73ba1946178b90b465c10b221875c",
+        "capability": "media-import"
+      }
+    }
+  }
+}

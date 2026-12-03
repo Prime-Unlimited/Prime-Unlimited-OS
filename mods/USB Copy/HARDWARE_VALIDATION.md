@@ -466,3 +466,22 @@ The owner confirmed that an imported tagged WAV was visible, loadable and playab
 After the WAVE metadata reader correction, a fresh normal authenticated preview/start imported one new FLAC and one new WAV to internal Denon storage. The unchanged 690 other files were skipped; 9,905,526 bytes were copied and exactly one generated playlist was created with only the two new tracks. The job completed automatically without reviewed continuation, re-registration, direct SQL writes or Engine restart. Independent read-only verification passed (0.71 seconds) for both source/copy SHA-256 values, native metadata/artwork checks, exact playlist order and unchanged Engine identity.
 
 The tagless FLAC appears as `FLAC-Testfile.flac`; the WAV contains the embedded title `Pink Noise` and artist `16 Bit 44.1 KHz`. The owner confirmed both fresh files are visible, loadable and playable from the generated playlist. Large-source preview and live revalidation reread existing content and can take several minutes; the queued live preparation currently lacks detailed durable progress. This evidence establishes normal new WAV/FLAC registration on the tested JP24 profile, not compatibility with every codec variant or other models.
+
+## JC11S Engine OS 5.4.0 live import — 2026-12-03
+
+Prime 4+ (JC11S) completed the normal authenticated insertion, preview and live
+import path with Engine running. The final job completed 2/2 files and
+24,685,125/24,685,125 bytes, created one native playlist, and reported
+`engineRestored: true`. The Engine PID remained 790. The owner confirmed the
+new playlist and both tracks in Engine. Runtime Broker, Modloader API and OS
+Updater remained active; no Engine restart was used.
+
+The tested source was a physical USB volume and the destination was the
+JC11S internal media SSD. Preparation scans the existing library and is
+noticeably slow. Native registration currently moves Engine to its playlist
+view. These are UX limitations, not evidence of a failed import.
+
+This verifies the locally deployed JC11S implementation. Promotion remains
+blocked until the owner uninstalls it, installs the immutable 0.1.6 artifact
+from GitHub, and repeats an import. JP24 evidence and its 0.1.4 artifact are
+unchanged.
