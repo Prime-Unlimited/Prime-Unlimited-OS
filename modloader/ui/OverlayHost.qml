@@ -236,10 +236,14 @@ Item {
         authorized(request); request.send(JSON.stringify({"x": Math.round(x), "y": Math.round(y)}))
     }
 
+    function isUsbCopyOverlay(id) {
+        return id === "usb-copy" || id.indexOf("usb-copy-") === 0
+    }
+
     function refreshMediaImport() {
         var usbCopyEnabled = false
         for (var i = 0; i < overlays.length; i++) {
-            if (overlays[i].id === "usb-copy") usbCopyEnabled = true
+            if (isUsbCopyOverlay(overlays[i].id)) usbCopyEnabled = true
         }
         if (usbCopyEnabled) { mediaImportBridge.refresh(); mediaImportBridge.refreshJobs() }
         else {
@@ -300,7 +304,7 @@ Item {
             onLoaded: {
                 if (modelData.system === true) return
                 var overlayId = modelData.id
-                if (overlayId === "usb-copy" && item) item.mediaImportBridge = mediaImportBridge
+                if (host.isUsbCopyOverlay(overlayId) && item) item.mediaImportBridge = mediaImportBridge
                 if (item && item.positionSaveRequested) item.positionSaveRequested.connect(function(x, y) { host.savePosition(overlayId, x, y) })
                 host.loadPosition(overlayId, item)
             }

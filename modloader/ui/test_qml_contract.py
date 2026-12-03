@@ -97,6 +97,12 @@ class QmlContractTests(unittest.TestCase):
         self.assertIn("planckQuickView.isMainScreen", text)
         self.assertIn("model: host.mainScreen ? host.overlays : []", text)
 
+    def test_usb_copy_device_catalog_id_receives_media_bridge(self):
+        text = Path(__file__).with_name("OverlayHost.qml").read_text(encoding="utf-8")
+        self.assertIn('id === "usb-copy" || id.indexOf("usb-copy-") === 0', text)
+        self.assertIn("if (isUsbCopyOverlay(overlays[i].id))", text)
+        self.assertIn("if (host.isUsbCopyOverlay(overlayId) && item)", text)
+
     def test_control_center_reloads_modloader_after_close(self):
         hook = Path(__file__).parents[1] / "device" / "jc11s" / "ui-hook" / "ControlCenterTab.qml"
         text = hook.read_text(encoding="utf-8")
@@ -135,4 +141,3 @@ class QmlContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
