@@ -269,6 +269,13 @@ missing pilot responses. Its thresholds are provisional values based on the
 observed 23,762 ppm Deck 4 tone; a real calibrator still needs synchronized
 multi-block windows, an explicit process identity, routing-change detection,
 and a final outgoing-stem leakage measurement before it may open the sender.
+An offline `local_stem` prototype accepts four equal-sequence channel PCM
+blocks with unique object identities from one Engine generation. It excludes
+the calibrated Deck 4 identity and converts only the other three channels
+to stereo S32; missing, stale, duplicate, non-finite, or mismatched blocks
+produce silence. It is not connected to the observer or the network sender.
+It also cannot detect a routing change by itself; that requires an explicit
+calibration invalidation and ongoing leakage check.
 
 ## Required validation before live input
 
