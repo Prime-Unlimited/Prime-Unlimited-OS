@@ -46,6 +46,17 @@ func mediaMP3Plan(plan usbcopy.ImportPlan) bool {
 	return len(plan.Tracks) > 0
 }
 
+func mediaJobBlocksAdmission(job usbcopy.ImportJobStatus) bool {
+	switch job.Phase {
+	case usbcopy.JobCompleted, usbcopy.JobFailed, usbcopy.JobCancelled:
+		return false
+	case usbcopy.JobInterrupted:
+		return !job.Acknowledged
+	default:
+		return true
+	}
+}
+
 // The offline SQL writer remains MP3-only. Additional containers use Engine's
 // native registration exclusively, behind the verified live profile gate.
 func (s *server) mediaSupportedPlan(plan usbcopy.ImportPlan) bool {
@@ -228,11 +239,11 @@ func (s *server) handleMediaJobStart(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, job := range jobs {
 		saved, err := readMediaJobRequest(s.root, job.ID)
-		if err == nil && saved.EventID == input.EventID {
+		if err == nil && saved.EventID == input.EventID && !job.Acknowledged {
 			writeJSON(w, http.StatusAccepted, map[string]any{"job": job})
 			return
 		}
-		if job.Phase != usbcopy.JobCompleted && job.Phase != usbcopy.JobFailed && job.Phase != usbcopy.JobCancelled {
+		if mediaJobBlocksAdmission(job) {
 			writeJSON(w, 409, map[string]string{"error": "another import is active or requires recovery"})
 			return
 		}
@@ -307,7 +318,7 @@ func (s *server) handleMediaJobStart(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, map[string]any{"job": job})
 }
 func (s *server) runMediaJob(ctx context.Context, id string) (err error) {
-	if s.model != "JP24" || os.Geteuid() != 0 || s.root != "/data/prime-unlimited" {
+	if !mediaSupervisorModelAllowed(s.model) || os.Geteuid() != 0 || s.root != "/data/prime-unlimited" {
 		return errors.New("unsupported privileged import worker")
 	}
 	store, e := usbcopy.OpenJobStore(filepath.Join(s.root, "media-jobs"))

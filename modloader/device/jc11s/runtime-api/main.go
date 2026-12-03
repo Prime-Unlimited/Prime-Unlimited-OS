@@ -1682,7 +1682,8 @@ func main() {
 	}
 	if *mediaJobID != "" {
 		state, _ := loadVerifiedCatalogWithFallback(*catalogPath, *catalogSignaturePath, *catalogTrustKeyPath)
-		worker := &server{mediaImportLive: *mediaLive, mediaImportWrites: *mediaWrites, root: *root, model: *model, firmware: *firmware, architecture: *architecture, abi: *abi, catalog: state, catalogPath: *catalogPath, catalogSignaturePath: *catalogSignaturePath, catalogTrustKeyPath: *catalogTrustKeyPath}
+		worker := &server{mediaImportLive: *mediaLive, mediaImportWrites: *mediaWrites, root: *root, model: *model, firmware: *firmware, architecture: *architecture, abi: *abi, catalog: state, catalogPath: *catalogPath, catalogSignaturePath: *catalogSignaturePath, catalogTrustKeyPath: *catalogTrustKeyPath,
+			developerModePath: filepath.Join(*root, "auth", "developer.mode"), developerTokenPath: filepath.Join(*root, "auth", "developer.token")}
 		maximum := 6 * time.Minute
 		if *mediaLive {
 			maximum = 6 * time.Hour

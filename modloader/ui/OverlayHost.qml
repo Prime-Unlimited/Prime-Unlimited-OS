@@ -74,6 +74,7 @@ Item {
         property bool progressRefreshing: false
         property var decisionRequest: null
         property var decisionCallback: null
+        property var startRequest: null
 
         function finishDecision(request, status, responseText) {
             if (decisionRequest !== request) return
@@ -131,9 +132,12 @@ Item {
             preparing = true
             generation++
             var request = new XMLHttpRequest()
-            request.timeout = 15000
+            startRequest = request
+            request.timeout = 60000
             request.onreadystatechange = function() {
                 if (request.readyState !== XMLHttpRequest.DONE) return
+                if (startRequest !== request) return
+                startRequest = null
                 mediaImportBridge.preparing = false
                 if (callback) callback(request.status >= 200 && request.status < 300, request.status, request.responseText)
                 mediaImportBridge.refreshJobs()

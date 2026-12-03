@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	usbcopy "prime-unlimited.usb-copy/worker"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,31 @@ func TestMediaSupervisorModelsAreExplicit(t *testing.T) {
 	for _, model := range []string{"", "unknown", "JC11", "JP24-dev"} {
 		if mediaSupervisorModelAllowed(model) {
 			t.Fatal("unverified device accepted", model)
+		}
+	}
+}
+
+func TestMediaWorkerUsesSupervisorModelAllowlist(t *testing.T) {
+	for _, model := range []string{"JP24", "JC11S"} {
+		if !mediaSupervisorModelAllowed(model) {
+			t.Fatal("verified import worker rejected", model)
+		}
+	}
+}
+
+func TestMediaJobAdmissionRequiresInterruptedReview(t *testing.T) {
+	if !mediaJobBlocksAdmission(usbcopy.ImportJobStatus{Phase: usbcopy.JobInterrupted}) {
+		t.Fatal("unreviewed interrupted job admitted")
+	}
+	if mediaJobBlocksAdmission(usbcopy.ImportJobStatus{Phase: usbcopy.JobInterrupted, Acknowledged: true}) {
+		t.Fatal("acknowledged interrupted job remains permanently blocking")
+	}
+	if !mediaJobBlocksAdmission(usbcopy.ImportJobStatus{Phase: usbcopy.JobCopying}) {
+		t.Fatal("active job admitted")
+	}
+	for _, phase := range []usbcopy.JobPhase{usbcopy.JobCompleted, usbcopy.JobFailed, usbcopy.JobCancelled} {
+		if mediaJobBlocksAdmission(usbcopy.ImportJobStatus{Phase: phase}) {
+			t.Fatal("terminal job remains blocking", phase)
 		}
 	}
 }
