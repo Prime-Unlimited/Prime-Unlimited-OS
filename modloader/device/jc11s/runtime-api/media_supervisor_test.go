@@ -8,6 +8,17 @@ import (
 	"time"
 )
 
+func TestMediaSupervisorModelsAreExplicit(t *testing.T) {
+	if !mediaSupervisorModelAllowed("JP24") || !mediaSupervisorModelAllowed("JC11S") {
+		t.Fatal("verified device rejected")
+	}
+	for _, model := range []string{"", "unknown", "JC11", "JP24-dev"} {
+		if mediaSupervisorModelAllowed(model) {
+			t.Fatal("unverified device accepted", model)
+		}
+	}
+}
+
 func TestMediaEngineRecoveryRequiresIndependentSSH(t *testing.T) {
 	calls := []string{}
 	controller := &mediaEngineController{command: func(ctx context.Context, name string, args ...string) ([]byte, error) {

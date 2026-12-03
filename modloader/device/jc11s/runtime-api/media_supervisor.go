@@ -35,10 +35,14 @@ type mediaEngineController struct {
 }
 
 func newMediaEngineController(model string, mounts mediaJobMounts) (*mediaEngineController, error) {
-	if model != "JP24" || os.Geteuid() != 0 {
-		return nil, errors.New("supervised imports are only verified on root JP24")
+	if !mediaSupervisorModelAllowed(model) || os.Geteuid() != 0 {
+		return nil, errors.New("supervised imports are not verified for this device")
 	}
 	return &mediaEngineController{mounts: mounts, command: mediaEngineCommand, volumes: readMountedBlockVolumes, bootID: mediaBootID, nativeRunning: mediaNativeEngineRunning, pause: mediaEnginePause}, nil
+}
+
+func mediaSupervisorModelAllowed(model string) bool {
+	return model == "JP24" || model == "JC11S"
 }
 func mediaEngineCommand(ctx context.Context, name string, args ...string) ([]byte, error) {
 	limited, cancel := context.WithTimeout(ctx, 30*time.Second)
