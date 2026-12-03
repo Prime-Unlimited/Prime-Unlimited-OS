@@ -123,7 +123,7 @@ func sameOps(got, want []string) bool {
 
 func tempSockDir(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("/home/pi/.cache/go-tmp", "rt")
+	dir, err := os.MkdirTemp("", "prime-runtime-client-")
 	if err != nil {
 		t.Fatal(err)
 	}
