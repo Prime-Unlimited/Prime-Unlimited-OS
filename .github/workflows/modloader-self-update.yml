@@ -25,6 +25,7 @@ jobs:
       - run: cd modloader/updater && go test ./...
       - run: cd modloader/device/jc11s/runtime-api && GO111MODULE=on go test ./...
       - run: python -m pytest -q modloader/ui
+      - run: python -m pytest -q tests/test_jc11s_firmware_compat.py
       - run: python modloader/device/jp24/ui-hook/test_activation_contract.py
   package:
     needs: test
@@ -41,11 +42,13 @@ jobs:
           cmp dist/a/*.zip dist/b/*.zip
           python3 - <<'PY'
           import glob, json, zipfile
-          expected={"VERSION.json","bin/modloader-api-start.sh","bin/modloader-updater-start.sh","bin/prime-unlimited-runtime-api","bin/prime-unlimited-self-updater","ui/ControlCenterTiles.qml","ui/ModLoader.template.qml","ui/OverlayHost.template.qml"}
+          package=glob.glob("dist/a/*.zip")[0]
           revision=json.load(open("modloader/VERSION.json"))["revision"]
+          expected={"VERSION.json","bin/modloader-api-start.sh","bin/modloader-updater-start.sh","bin/prime-unlimited-runtime-api","bin/prime-unlimited-self-updater","ui/ControlCenterTiles.qml","ui/ModLoader.template.qml","ui/OverlayHost.template.qml"}
+          if "jc11s" in package and revision >= 25:
+              expected.update({"bin/detect-engine-version.sh","bin/make-engine-wrapper.sh","bin/refresh-firmware-launchers.sh"})
           if revision >= 9:
               expected.add("ui/patches/ControlCenterTab.qml")
-          package=glob.glob("dist/a/*.zip")[0]
           with zipfile.ZipFile(package) as archive:
               assert set(archive.namelist()) == expected, archive.namelist()
               if revision == 8:

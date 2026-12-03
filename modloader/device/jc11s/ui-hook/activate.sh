@@ -51,8 +51,18 @@ if [ -x "$PU/bin/bootstrap-first-start.sh" ]; then
         printf "ui-hook: first-start preparation failed; stock Engine kept\n" >>"$LOG"
 fi
 
+# OFW updates replace the protected launchers. Recreate our persistent copies
+# from the version that is present in this boot before either bind mount exists.
+LAUNCHERS_READY=1
+if [ -x "$PU/bin/refresh-firmware-launchers.sh" ]; then
+    if ! "$PU/bin/refresh-firmware-launchers.sh" >>"$LOG" 2>&1; then
+        LAUNCHERS_READY=0
+        printf "ui-hook: firmware launcher refresh failed; stock Engine kept\n" >>"$LOG"
+    fi
+fi
+
 # Install the preload path before engine.service executes on early ALSA activation.
-if [ -x "$PU/bin/runengine-hooked.sh" ] && [ -s "$PU/bin/runengine.real" ]; then
+if [ "$LAUNCHERS_READY" = 1 ] && [ -x "$PU/bin/runengine-hooked.sh" ] && [ -s "$PU/bin/runengine.real" ]; then
     if ! awk '$2 == "/usr/Engine/Scripts/runengine" { found=1 } END { exit !found }' /proc/mounts; then
         mount --bind "$PU/bin/runengine-hooked.sh" /usr/Engine/Scripts/runengine
         printf "ui-hook: runengine bind-mounted\n" >>"$LOG"
@@ -61,7 +71,7 @@ fi
 
 # The hook removes LD_PRELOAD from its constructor environment. Inject it again
 # only for the final Engine binary so the library remains mapped in EMain.
-if [ -x "$PU/bin/engine-hooked.sh" ]; then
+if [ "$LAUNCHERS_READY" = 1 ] && [ -x "$PU/bin/engine-hooked.sh" ]; then
     if ! awk '$2 == "/usr/Engine/Scripts/engine" { found=1 } END { exit !found }' /proc/mounts; then
         mount --bind "$PU/bin/engine-hooked.sh" /usr/Engine/Scripts/engine
         printf "ui-hook: engine launcher bind-mounted\n" >>"$LOG"

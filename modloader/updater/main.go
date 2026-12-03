@@ -88,15 +88,18 @@ type server struct {
 }
 
 var allowed = map[string]string{
-	"bin/prime-unlimited-runtime-api":  "bin/prime-unlimited-runtime-api",
-	"bin/prime-unlimited-self-updater": "bin/prime-unlimited-self-updater",
-	"bin/modloader-api-start.sh":       "bin/modloader-api-start.sh",
-	"bin/modloader-updater-start.sh":   "bin/modloader-updater-start.sh",
-	"ui/ModLoader.template.qml":        "ui/ModLoader.template.qml",
-	"ui/OverlayHost.template.qml":      "ui/OverlayHost.template.qml",
-	"ui/ControlCenterTiles.qml":        "ui/ControlCenterTiles.qml",
-	"ui/patches/ControlCenterTab.qml":  "ui/patches/ControlCenterTab.qml",
-	"VERSION.json":                     "updater/version.json",
+	"bin/prime-unlimited-runtime-api":   "bin/prime-unlimited-runtime-api",
+	"bin/prime-unlimited-self-updater":  "bin/prime-unlimited-self-updater",
+	"bin/modloader-api-start.sh":        "bin/modloader-api-start.sh",
+	"bin/modloader-updater-start.sh":    "bin/modloader-updater-start.sh",
+	"bin/detect-engine-version.sh":      "bin/detect-engine-version.sh",
+	"bin/make-engine-wrapper.sh":        "bin/make-engine-wrapper.sh",
+	"bin/refresh-firmware-launchers.sh": "bin/refresh-firmware-launchers.sh",
+	"ui/ModLoader.template.qml":         "ui/ModLoader.template.qml",
+	"ui/OverlayHost.template.qml":       "ui/OverlayHost.template.qml",
+	"ui/ControlCenterTiles.qml":         "ui/ControlCenterTiles.qml",
+	"ui/patches/ControlCenterTab.qml":   "ui/patches/ControlCenterTab.qml",
+	"VERSION.json":                      "updater/version.json",
 }
 
 // updatePathForbidden reports paths owned by Prime Unlimited OS.
