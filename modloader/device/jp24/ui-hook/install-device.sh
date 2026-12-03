@@ -49,6 +49,18 @@ grep -q 'version: "0.0.1"' "$OS_VERSION_QML" || { echo 'Prime Unlimited OS QML v
 [ "$(wc -c < "$HERE/../../jc11s/ui-hook/Version.qml")" -le 930 ] || {
     echo 'Version.qml exceeds its guarded replacement size' >&2; exit 1;
 }
+if [ "${PRESERVE_EXISTING_UI_HOOK:-0}" = 1 ]; then
+    [ -s "$PU/lib/libprime-ui-hook.so" ] || { echo 'existing UI hook missing' >&2; exit 1; }
+    [ -n "${EXPECTED_UI_HOOK_SHA256:-}" ] || { echo 'expected UI hook hash required' >&2; exit 1; }
+    actual_ui_hook_sha256=$(sha256sum "$PU/lib/libprime-ui-hook.so" | awk '{print $1}')
+    [ "$actual_ui_hook_sha256" = "$EXPECTED_UI_HOOK_SHA256" ] || { echo 'existing UI hook hash changed' >&2; exit 1; }
+fi
+if awk '$2 == "/usr/Engine/Scripts/engine" { found=1 } END { exit !found }' /proc/mounts; then
+    if ! grep -Fq 'LD_PRELOAD=/data/prime-unlimited/lib/libprime-runtime.so.1:/data/prime-unlimited/lib/libprime-ui-hook.so /usr/Engine/Engine' "$PU/bin/engine-hooked.sh" &&
+       ! grep -Fq 'LD_PRELOAD=/data/prime-unlimited/lib/libprime-ui-hook.so /usr/Engine/Engine' "$PU/bin/engine-hooked.sh"; then
+        echo 'active engine wrapper has an unknown preload contract' >&2; exit 1;
+    fi
+fi
 
 mkdir -p "$PU/bin" "$PU/lib" "$PU/logs" "$PU/ui/originals" "$PU/ui/patches" "$PU/os/trust"
 mkdir -p "$PU/catalog" "$PU/trust"
@@ -68,8 +80,8 @@ cp "$CATALOG_SIGNATURE" "$PU/catalog/catalog.sig.json"
 cp "$CATALOG_TRUST" "$PU/trust/catalog-key.json"
 mkdir -p "$PU/updater"
 chmod 700 "$PU/updater"
-cp "$UPDATER" "$PU/bin/prime-unlimited-self-updater"
-cp "$UPDATER_START" "$PU/bin/modloader-updater-start.sh"
+install_atomic "$UPDATER" "$PU/bin/prime-unlimited-self-updater" 0755
+install_atomic "$UPDATER_START" "$PU/bin/modloader-updater-start.sh" 0755
 cp "$MODLOADER_VERSION" "$PU/updater/version.json"
 if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' "$PU/os-version" 2>/dev/null; then
     cp "$OS_VERSION" "$PU/os-version"
@@ -81,8 +93,12 @@ install_atomic "$OS_UPDATER_START" "$PU/bin/prime-os-updater-start.sh" 0755
 install_atomic "$OS_TRUST" "$PU/os/trust/os-key.json" 0600
 mkdir -p "$(dirname -- "$SSH_ACTIVATE_TARGET")"
 cp "$SSH_ACTIVATE_SOURCE" "$SSH_ACTIVATE_TARGET"
-cp "$HERE/build/libprime-ui-hook.so" "$PU/lib/libprime-ui-hook.so"
-cp "$HERE/runengine-hooked.sh" "$PU/bin/runengine-hooked.sh"
+if [ "${PRESERVE_EXISTING_UI_HOOK:-0}" = 1 ]; then
+    : # Keep the newer, hardware-proven splash hook already on this device.
+else
+    install_atomic "$HERE/build/libprime-ui-hook.so" "$PU/lib/libprime-ui-hook.so" 0755
+fi
+install_atomic "$HERE/runengine-hooked.sh" "$PU/bin/runengine-hooked.sh" 0755
 # Do not copy through an already active bind mount on an upgrade: that path
 # exposes our wrapper rather than the firmware launcher and would make
 # runengine.real recursively invoke itself. Preserve the previously captured
@@ -94,6 +110,16 @@ else
 fi
 if awk '$2 == "/usr/Engine/Scripts/engine" { found=1 } END { exit !found }' /proc/mounts; then
     [ -x "$PU/bin/engine-hooked.sh" ] || { echo 'active engine mount has no saved wrapper' >&2; exit 1; }
+    if ! grep -Fq 'LD_PRELOAD=/data/prime-unlimited/lib/libprime-runtime.so.1:/data/prime-unlimited/lib/libprime-ui-hook.so /usr/Engine/Engine' "$PU/bin/engine-hooked.sh"; then
+        wrapper_next="$PU/bin/engine-hooked.sh.new.$$"
+        sed 's#LD_PRELOAD=/data/prime-unlimited/lib/libprime-ui-hook.so /usr/Engine/Engine#LD_PRELOAD=/data/prime-unlimited/lib/libprime-runtime.so.1:/data/prime-unlimited/lib/libprime-ui-hook.so /usr/Engine/Engine#' \
+            "$PU/bin/engine-hooked.sh" > "$wrapper_next"
+        grep -Fq 'LD_PRELOAD=/data/prime-unlimited/lib/libprime-runtime.so.1:/data/prime-unlimited/lib/libprime-ui-hook.so /usr/Engine/Engine' "$wrapper_next" || {
+            rm -f "$wrapper_next"; echo 'engine wrapper preload migration failed' >&2; exit 1;
+        }
+        chmod 755 "$wrapper_next"
+        mv -f "$wrapper_next" "$PU/bin/engine-hooked.sh"
+    fi
 else
     [ -s /usr/Engine/Scripts/engine ] || { echo 'firmware engine launcher missing' >&2; exit 1; }
     "$HERE/make-engine-wrapper.sh" /usr/Engine/Scripts/engine "$PU/bin/engine-hooked.sh"
@@ -104,9 +130,9 @@ cp "$HERE/../../../ui/ModLoader.qml" "$PU/ui/ModLoader.template.qml"
 cp "$HERE/../../../ui/OverlayHost.qml" "$PU/ui/OverlayHost.template.qml"
 cp "$HERE/../../../ui/ControlCenterTiles.qml" "$PU/ui/ControlCenterTiles.qml"
 cp "$HERE/../../../ui/assets/prime_unlimited_mod_loader.svg" "$PU/ui/prime_unlimited_mod_loader.svg"
-cp "$HERE/activate-jp24.sh" "$PU/bin/activate-jp24.sh"
-cp "$RUNTIME" "$PU/bin/prime-unlimited-runtime-api"
-cp "$RUNTIME_START" "$PU/bin/modloader-api-start.sh"
+install_atomic "$HERE/activate-jp24.sh" "$PU/bin/activate-jp24.sh" 0755
+install_atomic "$RUNTIME" "$PU/bin/prime-unlimited-runtime-api" 0755
+install_atomic "$RUNTIME_START" "$PU/bin/modloader-api-start.sh" 0755
 chmod 755 "$SSH_ACTIVATE_TARGET" "$PU/bin/runengine-hooked.sh" "$PU/bin/runengine.real" "$PU/bin/engine-hooked.sh" "$PU/bin/activate-jp24.sh" "$PU/bin/prime-unlimited-runtime-api" "$PU/bin/modloader-api-start.sh" "$PU/bin/prime-os-updater" "$PU/bin/prime-os-updater-start.sh"
 chmod 644 "$PU/lib/libprime-runtime.so.1" "$PU/lib/libprime-ui-hook.so" "$PU/ui/ModLoader.template.qml" "$PU/ui/OverlayHost.template.qml" "$PU/ui/ControlCenterTiles.qml" "$PU/ui/prime_unlimited_mod_loader.svg" "$PU/ui/patches/ControlCenterTab.qml" "$PU/ui/patches/Version.qml" "$PU/os-version" "$PU/os-version.qml"
 chmod 600 "$PU/os/trust/os-key.json"
