@@ -106,8 +106,8 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "armv7l",
-      "description": "Guarded live import development profile for JC11S and Engine OS 5.4.0.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/826389725",
+      "description": "Live USB import for JC11S and Engine OS 5.4.0; no Engine restart required.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/826664846",
       "entrypoint": "usb-copy/start.sh",
       "firmware": [
         "5.4.0"
@@ -119,8 +119,8 @@
       "name": "USB Copy",
       "overlay": "usb-copy/ui/USBCopy.qml",
       "release": {
-        "artifactSha256": "27b0fefda14dc5a5402b26e01f0366ca0ccec685a272ab664ef64bbf74eb6866",
-        "hardwareVerification": "not-performed"
+        "artifactSha256": "3b4446c4c6bfcecd235660b1bca2e1c697b2d3ea35888c0094d129a3ae1dabcb",
+        "hardwareVerification": "recorded-separately"
       },
       "revision": 1,
       "service": {
@@ -128,10 +128,10 @@
         "capability": "media-import",
         "sha256": "4a2d2b65a40d7c5a3c64f9daeaeee1c6d8c73ba1946178b90b465c10b221875c"
       },
-      "sha256": "27b0fefda14dc5a5402b26e01f0366ca0ccec685a272ab664ef64bbf74eb6866",
-      "size": 1093464,
+      "sha256": "3b4446c4c6bfcecd235660b1bca2e1c697b2d3ea35888c0094d129a3ae1dabcb",
+      "size": 1093469,
       "status": "development",
-      "version": "0.1.5"
+      "version": "0.1.6"
     }
   ],
   "schemaVersion": 2
