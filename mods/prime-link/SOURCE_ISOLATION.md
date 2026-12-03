@@ -232,6 +232,7 @@ allows a read-only comparison of all 23 source types without storing source
 object pointers or PCM. The record format is version 3. The observer and its
 synthetic test harness compile for ARM64; live source-sequence results are
 pending.
+
 The first isolated ARM64 harness attempt did not reach JP24 because the
 default SSH identities were rejected. Explicitly selecting the existing
 project identity restored access. The device does not support the SCP/SFTP
@@ -239,6 +240,15 @@ transfer attempted here, so the two test binaries were transferred through
 SSH standard input into a temporary directory instead. The synthetic
 `deck-render-observer-test` then passed on JP24, and its temporary directory
 was removed. No Engine restart or live probe was attempted for this revision.
+
+Before the planned live source-sequence comparison, JP24's launcher changed
+to SHA-256 `76ee552f40dc056d0364628a32bc3a3f68d42010f6c985111a3f1a8997662b2e`.
+It now preloads `libprime-runtime.so.1` before the UI hook and starts a
+DJ-EEG service. The Engine ELF is unchanged. The trial helper accepts only
+the two reviewed launcher hashes and verifies the new runtime library hash
+`3bb2581573594ed8b775202634325d3cfcbdbbb865d52e96f071eec7690a7c03`.
+Its read-only preflight passes with the new launcher; the live comparison
+has not yet been run against this setup.
 
 ## Required validation before live input
 

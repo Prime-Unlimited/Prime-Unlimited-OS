@@ -19,19 +19,24 @@ SHM = "/prime-link-deck-trial"
 PROBE_SHM = "/prime-link-probe-render"
 OUTPUT_SHM = "/prime-link-output-render"
 TIMER = "prime-link-render-restore"
-LAUNCHER_SHA = "f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d"
+LAUNCHERS = {
+    "f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d":
+        "LD_PRELOAD=/data/prime-unlimited/lib/libprime-ui-hook.so",
+    "76ee552f40dc056d0364628a32bc3a3f68d42010f6c985111a3f1a8997662b2e":
+        "LD_PRELOAD=/data/prime-unlimited/lib/libprime-runtime.so.1:/data/prime-unlimited/lib/libprime-ui-hook.so",
+}
+RUNTIME_SHA = "3bb2581573594ed8b775202634325d3cfcbdbbb865d52e96f071eec7690a7c03"
 ENGINE_SHA = "63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed"
-PRELOAD = "LD_PRELOAD=/data/prime-unlimited/lib/libprime-ui-hook.so"
 
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def transformed(original, line_in_probe=False, observer_target="track-deck"):
+def transformed(original, preload_line, line_in_probe=False, observer_target="track-deck"):
     text = original.decode("utf-8")
     lines = text.splitlines(keepends=True)
-    matches = [i for i, line in enumerate(lines) if PRELOAD in line and ENGINE in line]
+    matches = [i for i, line in enumerate(lines) if preload_line in line and ENGINE in line]
     if len(matches) != 1 or "prime-link-render-trial" in text:
         raise RuntimeError("launcher differs from the reviewed original")
     index = matches[0]
@@ -44,8 +49,8 @@ def transformed(original, line_in_probe=False, observer_target="track-deck"):
         preload += TRIAL + "/libprime-link-probe.so:" + TRIAL + "/libprime-link-output.so:"
         environment += ("PRIME_LINK_PROBE_SHM=" + PROBE_SHM + " " +
                         "PRIME_LINK_TAP_SHM=" + OUTPUT_SHM + " ")
-    observed = line.replace(PRELOAD, environment + "LD_PRELOAD=" + preload +
-                            "/data/prime-unlimited/lib/libprime-ui-hook.so")
+    observed = line.replace(preload_line, environment + "LD_PRELOAD=" + preload +
+                            preload_line.removeprefix("LD_PRELOAD="))
     lines[index] = (indent + "if test -e " + MARKER + "; then\n" +
                     indent + "    rm -f " + MARKER + "\n" + observed +
                     indent + "else\n" + line + indent + "fi\n")
@@ -79,11 +84,17 @@ def main():
 
     if args.action in ("check", "start"):
         original = ssh("cat " + LAUNCHER)
-        if sha(original) != LAUNCHER_SHA:
+        baseline_sha = sha(original)
+        if baseline_sha not in LAUNCHERS:
             raise RuntimeError("Engine launcher SHA-256 changed")
+        if baseline_sha != next(iter(LAUNCHERS)) and ssh(
+                "sha256sum /data/prime-unlimited/lib/libprime-runtime.so.1"
+        ).decode().split()[0] != RUNTIME_SHA:
+            raise RuntimeError("Prime runtime library SHA-256 changed")
         if ssh("sha256sum " + ENGINE).decode().split()[0] != ENGINE_SHA:
             raise RuntimeError("Engine ELF SHA-256 changed")
-        modified = transformed(original, args.line_in_probe, args.observer_target)
+        modified = transformed(original, LAUNCHERS[baseline_sha],
+                               args.line_in_probe, args.observer_target)
         ssh("sh -n", modified)
         inodes = ssh("stat -c '%i' " + LAUNCHER + " " + LINK).decode().split()
         if len(inodes) != 2 or inodes[0] != inodes[1]:
@@ -134,7 +145,7 @@ def main():
                                timeout=90, env=dict(os.environ, GOOS="linux", GOARCH="arm64",
                                                     CGO_ENABLED="0", GOCACHE=str(output / "go-cache")))
             restore = ("#!/bin/sh\nset -eu\n"
-                       "test \"$(sha256sum " + TRIAL + "/original | cut -d' ' -f1)\" = " + LAUNCHER_SHA + "\n"
+                       "test \"$(sha256sum " + TRIAL + "/original | cut -d' ' -f1)\" = " + baseline_sha + "\n"
                        "rm -f " + MARKER + "\n"
                        "if test -x " + TRIAL + "/probe-select && test -e /dev/shm/" +
                        PROBE_SHM[1:] + "; then " + TRIAL + "/probe-select /dev/shm/" +
@@ -157,7 +168,7 @@ def main():
                     ssh("cat > " + TRIAL + "/tonemeter; chmod 700 " + TRIAL + "/tonemeter",
                         (output / "tonemeter").read_bytes())
                 hashes = ssh("sha256sum " + TRIAL + "/original " + TRIAL + "/modified").decode()
-                if LAUNCHER_SHA not in hashes or sha(modified) not in hashes:
+                if baseline_sha not in hashes or sha(modified) not in hashes:
                     raise RuntimeError("staged launcher hash mismatch")
                 ssh("systemd-run --quiet --on-active=180s --unit=" + TIMER +
                     " /bin/sh " + TRIAL + "/restore.sh")
