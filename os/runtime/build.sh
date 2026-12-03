@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-export TMPDIR=${TMPDIR:-/home/pi/.cache/go-tmp}
+export TMPDIR=${TMPDIR:-/tmp}
 mkdir -p "$TMPDIR" "$HERE/build/host" "$HERE/build/jc11s" "$HERE/build/jp24"
 FLAGS="-shared -fPIC -O2 -fno-exceptions -fno-asynchronous-unwind-tables -fno-unwind-tables"
 build_one() {

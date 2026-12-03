@@ -16,10 +16,7 @@ import (
 
 func shortDir(t *testing.T) string {
 	t.Helper()
-	if err := os.MkdirAll("/home/pi/.cache/go-tmp", 0o755); err != nil {
-		t.Fatal(err)
-	}
-	dir, err := os.MkdirTemp("/home/pi/.cache/go-tmp", "b")
+	dir, err := os.MkdirTemp("", "prime-runtime-broker-")
 	if err != nil {
 		t.Fatal(err)
 	}

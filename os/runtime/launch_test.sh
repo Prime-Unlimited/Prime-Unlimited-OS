@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-ROOT=$(mktemp -d /home/pi/.cache/go-tmp/rt-launch-XXXXXX)
+ROOT=$(mktemp -d "${TMPDIR:-/tmp}/rt-launch-XXXXXX")
 trap 'rm -rf "$ROOT"' EXIT
 mkdir -p "$ROOT/os" "$ROOT/logs"
 PCM=/data/prime-unlimited/lib/libprime-pcm-live.so

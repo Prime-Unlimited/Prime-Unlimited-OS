@@ -805,7 +805,7 @@ func TestPreparedStableChannel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	trustData, err := os.ReadFile("/home/pi/prime-unlimited-os-nextgen/keys/prime-unlimited-os-1.json")
+	trustData, err := os.ReadFile(filepath.Join("..", "channel", "trust", "prime-unlimited-os-1.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
