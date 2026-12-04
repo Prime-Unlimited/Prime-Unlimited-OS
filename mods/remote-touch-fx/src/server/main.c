@@ -27,6 +27,8 @@ static char auth_token[65];
 static char pending_command[BODY_MAX] = "{}";
 static char bridge_state[BODY_MAX] = "{\"bridgeOnline\":false}";
 static time_t bridge_seen;
+static time_t paired_at;
+static char paired_address[INET_ADDRSTRLEN];
 
 static void stop_server(int sig) { (void)sig; running = 0; }
 
@@ -60,6 +62,8 @@ static void new_pairing_code(void) {
     unsigned value = ((unsigned)raw[0] << 24) | ((unsigned)raw[1] << 16) | ((unsigned)raw[2] << 8) | raw[3];
     snprintf(pairing_code, sizeof(pairing_code), "%06u", value % 1000000U);
     pairing_until = time(NULL) + 300;
+    paired_at = 0;
+    paired_address[0] = 0;
 }
 
 static int listen_socket(int type, int port) {
@@ -154,9 +158,21 @@ static void handle_http(int fd, const struct sockaddr_in *peer) {
         char code[16];
         if (time(NULL) <= pairing_until && json_string(body, "code", code, sizeof(code)) && strcmp(code, pairing_code) == 0) {
             char response[128]; snprintf(response, sizeof(response), "{\"token\":\"%s\"}", auth_token);
-            pairing_until = 0; reply_text(fd, 201, "application/json", response);
+            pairing_until = 0;
+            paired_at = time(NULL);
+            if (!inet_ntop(AF_INET, &peer->sin_addr, paired_address, sizeof(paired_address)))
+                snprintf(paired_address, sizeof(paired_address), "unknown");
+            reply_text(fd, 201, "application/json", response);
         } else reply_text(fd, 401, "application/json", "{\"error\":\"pairing failed\"}");
         return;
+    }
+    if (!strcmp(method, "GET") && !strcmp(target, "/v1/pair/status") && is_loopback(peer)) {
+        char response[160];
+        if (paired_at > 0)
+            snprintf(response, sizeof(response), "{\"paired\":true,\"address\":\"%s\",\"pairedAt\":%ld}", paired_address, (long)paired_at);
+        else
+            snprintf(response, sizeof(response), "{\"paired\":false}");
+        reply_text(fd, 200, "application/json", response); return;
     }
     if (!strcmp(method, "GET") && !strncmp(target, "/v1/state?", 10)) {
         if (!authorized(target)) { reply_text(fd, 401, "text/plain", "unauthorized"); return; }

@@ -24,6 +24,8 @@ def test_discovery_pairing_and_bridge(tmp_path):
         code = request("/v1/pair/start", b"")["code"]
         token = request("/v1/pair", json.dumps({"code": code}).encode())["token"]
         assert len(token) == 64
+        pairing = request("/v1/pair/status")
+        assert pairing["paired"] and pairing["address"] == "127.0.0.1"
         command = {"type": "xy", "x": .2, "y": .8, "active": True}
         assert request("/v1/control?token=" + token, json.dumps(command).encode())["accepted"]
         assert request("/v1/bridge/poll") == command

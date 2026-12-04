@@ -29,7 +29,7 @@ Item {
     function stateDocument() {
         var result = { available: touchFx !== null, lastCommand: lastCommand }
         if (!touchFx) return result
-        for (var key of ["effectName", "selectedEffectName", "currentEffectName", "latched", "touched", "showAllParams"]) {
+        for (var key of ["gridColumns", "gridRows", "xPos", "yPos", "loadedEffectName", "assignedChannelIndex", "latched", "touched", "showAllParams", "parameter1", "parameter2"]) {
             var value = safeValue(touchFx, key)
             if (value !== undefined) result[key] = value
         }
@@ -38,10 +38,29 @@ Item {
     }
 
     function applyCommand(document) {
-        // The first hardware run records the real TouchFxViewInterface surface.
-        // Mutation remains fail-closed until a property is verified on Engine OS.
         if (!document || !document.type) return
         lastCommand = JSON.stringify(document)
+        if (!touchFx) return
+        try {
+            if (document.type === "effect" && typeof document.value === "string") {
+                var effects = ["LFO Echo", "Filter Roll", "Filter Echo", "Filter Dub Echo", "Filter Gate", "Noise Gate", "Filter Reverb", "Flanger", "LFO Filter", "Filter"]
+                var effectIndex = effects.indexOf(document.value)
+                if (effectIndex >= 0) touchFx.selectEffect(effectIndex)
+            } else if (document.type === "channel") {
+                var channels = { "1": 0, "2": 1, "3": 2, "4": 3, "M": 4 }
+                if (channels[document.value] !== undefined) touchFx.assignedChannelIndex = channels[document.value]
+            } else if (document.type === "latch" && typeof document.value === "boolean") {
+                touchFx.latched = document.value
+            } else if (document.type === "xy") {
+                if (typeof document.x === "number") touchFx.xPos = Math.max(0, Math.min(1, document.x))
+                if (typeof document.y === "number") touchFx.yPos = Math.max(0, Math.min(1, document.y))
+                touchFx.touched = document.active === true
+            } else if (document.type === "parameter" && document.index === 1 && typeof document.value === "number") {
+                touchFx.parameter1 = Math.max(0, Math.min(1, document.value))
+            }
+        } catch (error) {
+            lastCommand = JSON.stringify({ error: String(error), command: document })
+        }
     }
 
     Timer {
