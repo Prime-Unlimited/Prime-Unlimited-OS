@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install pytest
+      - run: python -m pip install pytest cryptography
       - run: python -m pytest -q tools/mod_release/tests/test_pipeline.py mods/remote-touch-fx/tests/test_server.py
       - run: python -m tools.mod_release validate --root .
       - run: cd modloader/device/jc11s/runtime-api && GO111MODULE=on go test ./...
