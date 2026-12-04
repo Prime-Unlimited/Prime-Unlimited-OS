@@ -338,9 +338,20 @@ while the Deck 4 pilot is still on. It reads at least six synchronized
 four-channel PCM blocks through the calibrated, process-bound gate and
 requires the resulting local stem peak to stay below 1000 ppm. The pilot is
 turned off in a `finally` path before the result is reported. The ARM64
-meter builds and the helper script passes syntax checks; this combined
-leakage check has not yet been run on JP24. It does not publish PCM or open
+meter builds and the helper script passes syntax checks. It does not publish PCM or open
 the network sender.
+
+In the approved JP24 leakage run, the pilot selected observer slot 2 with
+identity `0xaaaaec2e4d70` for Engine generation
+`15291694188464114528`. The off-window peaks were `(0, 162, 0, 0)` ppm
+and the on-window peaks were `(0, 23764, 0, 0)` ppm. The gated local stem
+reader accepted six complete synchronized blocks and measured **0 ppm**
+maximum while the Deck 4 pilot was active. This verifies exclusion for the
+silent-local-deck setup; it does not yet verify local track inclusion,
+fader/EQ behavior, route changes, or long-term feedback prevention. The
+pilot was switched off, the trial stopped early, and the original launcher
+hash, hard-link inode 391599, active Engine service, and removal of trial
+files and shared memory were verified. The network sender stayed disabled.
 
 ## Required validation before live input
 
