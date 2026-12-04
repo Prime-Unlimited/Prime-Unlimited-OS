@@ -366,6 +366,15 @@ post-fader behavior. The original launcher, hard-link inode 391599, active
 Engine service, and removal of trial files and shared memory were verified
 after early restoration.
 
+A repeated Deck 1 fader trial was stopped during Deck 4 pilot calibration:
+the pilot appeared on more than one observed channel, so no send gate was
+created and no fader measurements were taken. The owner confirmed Deck 1
+was already playing during the required silent baseline. The helper now
+rejects any baseline sample above 2000 ppm and includes off/on peak arrays
+in ambiguity errors. The test tone was turned off by the helper, and the
+original launcher, hard-link inode 391599, active Engine service, and
+removal of trial files and shared memory were verified after restoration.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the

@@ -281,7 +281,7 @@ def main():
             raise RuntimeError("four live PCM channels required")
         meter = TRIAL + "/deck-render-observer-meter /dev/shm/" + SHM[1:]
 
-        def window():
+        def window(require_quiet=False):
             measurements = [parse_channel_meter(ssh(meter)) for _ in range(4)]
             generation = measurements[0][0]
             identities = tuple(row[0] for row in measurements[0][1])
@@ -293,20 +293,26 @@ def main():
                 calls = [item[1][slot][1] for item in measurements]
                 if any(after <= before for before, after in zip(calls, calls[1:])):
                     raise RuntimeError("channel calls did not advance")
+                if require_quiet and any(item[1][slot][2] > 2000
+                                         for item in measurements):
+                    raise RuntimeError("local deck became active during quiet pilot baseline")
             peaks = tuple(int(statistics.median(item[1][slot][2]
                                                 for item in measurements))
                           for slot in range(4))
             return generation, identities, peaks
 
         ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] + " 0")
-        off = window()
+        off = window(require_quiet=True)
         try:
             ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] + " 3")
             time.sleep(.25)
             on = window()
             if off[:2] != on[:2]:
                 raise RuntimeError("Engine generation or channel identities changed")
-            selected = pilot_candidate(off[2], on[2])
+            try:
+                selected = pilot_candidate(off[2], on[2])
+            except RuntimeError as error:
+                raise RuntimeError(f"{error}: off_ppm={off[2]} on_ppm={on[2]}") from error
             stem = ssh(TRIAL + "/observer-stem-meter /dev/shm/" + SHM[1:] +
                        " " + str(on[0]) + " " + str(on[1][selected])).decode().strip()
         finally:
