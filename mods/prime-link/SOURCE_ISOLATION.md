@@ -375,6 +375,21 @@ in ambiguity errors. The test tone was turned off by the helper, and the
 original launcher, hard-link inode 391599, active Engine service, and
 removal of trial files and shared memory were verified after restoration.
 
+A third approved Deck 1 trial kept the local decks silent for calibration,
+then identified Deck 4 as observer slot 4, identity `0xaaaadace81f0`,
+Engine generation `1192959070341580890`. Off/on pilot medians were
+`(115, 0, 0, 154)` and `(159, 0, 0, 23762)` ppm; six-block local-stem pilot
+leakage was 137 ppm. During a 45-second continuous local-stem measurement,
+all 45 readings contained six valid aligned blocks. Multiple loud intervals
+ranged roughly 200,000–590,000 ppm, separated by several consecutive quiet
+readings around 130–224 ppm. The owner confirmed that the Deck 1 track kept
+playing while the channel fader was fully down in those quiet intervals.
+This verifies channel-fader response of the calibrated local stem in that
+setup; EQ, crossfader, other local decks, and routing changes remain untested.
+The trial was stopped early, and the original launcher hash,
+hard-link inode 391599, active Engine service, and removal of trial files
+and shared memory were verified.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
