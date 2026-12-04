@@ -22,7 +22,7 @@ def build(target: str, output: Path) -> None:
         "remote-touch-fx/bin/server": binary,
         "remote-touch-fx/ui/RemoteTouchFxBridge.qml": SRC / "ui" / "RemoteTouchFxBridge.qml",
         "remote-touch-fx/ui/Panel.qml": SRC / "ui" / "Panel.qml",
-        "remote-touch-fx/ui/tile.svg": SRC / "ui" / "tile.svg",
+        "remote-touch-fx/ui/tile.png": SRC / "ui" / "tile.png",
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:

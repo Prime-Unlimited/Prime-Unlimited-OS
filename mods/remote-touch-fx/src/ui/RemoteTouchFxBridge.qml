@@ -6,6 +6,12 @@ Item {
     visible: false
     property var touchFx: (PlanckGUI && PlanckGUI.views) ? PlanckGUI.views.touchFxView : null
     property string lastCommand: ""
+    property int pendingEffectIndex: -1
+
+    function activateRemoteSurface() {
+        if (!touchFx) return
+        try { touchFx.onVisibleChanged(true) } catch (error) {}
+    }
 
     function request(method, path, body, callback) {
         var xhr = new XMLHttpRequest()
@@ -43,11 +49,14 @@ Item {
         lastCommand = JSON.stringify(document)
         if (!touchFx) return
         try {
+            bridge.activateRemoteSurface()
             if (document.type === "effect" && typeof document.value === "string") {
                 var effects = ["LFO Echo", "Filter Roll", "Filter Echo", "Filter Dub Echo", "Filter Gate", "Noise Gate", "Filter Reverb", "Flanger", "LFO Filter", "Filter"]
                 var effectIndex = effects.indexOf(document.value)
-                if (effectIndex >= 0 && touchFx.fxList && effectIndex < touchFx.fxList.length)
-                    touchFx.selectEffect(touchFx.fxList[effectIndex])
+                if (effectIndex >= 0) {
+                    pendingEffectIndex = effectIndex
+                    effectSelectionTimer.restart()
+                }
             } else if (document.type === "channel") {
                 var channels = { "1": 0, "2": 1, "3": 2, "4": 3, "M": 4 }
                 if (channels[document.value] !== undefined) touchFx.assignedChannelIndex = channels[document.value]
@@ -66,6 +75,18 @@ Item {
     }
 
     Timer {
+        id: effectSelectionTimer
+        interval: 120
+        repeat: false
+        onTriggered: {
+            if (!touchFx || pendingEffectIndex < 0) return
+            bridge.activateRemoteSurface()
+            touchFx.selectEffect(pendingEffectIndex)
+            pendingEffectIndex = -1
+        }
+    }
+
+    Timer {
         interval: 50
         repeat: true
         running: true
@@ -74,6 +95,8 @@ Item {
             try { bridge.applyCommand(JSON.parse(text)) } catch (error) {}
         })
     }
+
+    Component.onCompleted: bridge.activateRemoteSurface()
 
     Timer {
         interval: 500
