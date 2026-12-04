@@ -75,6 +75,46 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "armv7l",
+      "controlCenter": {
+        "panel": "remote-touch-fx/ui/Panel.qml",
+        "tile": "remote-touch-fx/ui/tile.svg"
+      },
+      "description": "Engine OS 5.4.0 diagnostic MVP for PRIME 4+.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/833478794",
+      "entrypoint": "remote-touch-fx/start.sh",
+      "firmware": [
+        "5.4.0"
+      ],
+      "id": "remote-touch-fx-jc11s",
+      "models": [
+        "JC11S"
+      ],
+      "name": "Remote Touch FX",
+      "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
+      "release": {
+        "artifactSha256": "3e366f5d6cfda555d04cb2f138e4df3331c03c15919fe6fb6121145383ca829b",
+        "hardwareVerification": "not-performed"
+      },
+      "revision": 1,
+      "service": {
+        "binary": "remote-touch-fx/bin/server",
+        "capability": "remote-control",
+        "sha256": "e2c8cafa3c72d8f5dee6823720fa6c744beb33eed8497999cb44a2b8293874ac"
+      },
+      "sha256": "3e366f5d6cfda555d04cb2f138e4df3331c03c15919fe6fb6121145383ca829b",
+      "size": 10384,
+      "status": "development",
+      "version": "0.1.0"
+    },
+    {
+      "abi": "gnueabihf",
+      "approval": {
+        "devices": [
+          "JC11S"
+        ],
+        "maintainer": "Prime Unlimited"
+      },
+      "architecture": "armv7l",
       "description": "Development update for the managed splash service with a clean retry after verified package replacement.",
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/783278122",
       "entrypoint": "splash-manager/start.sh",
