@@ -198,3 +198,16 @@ once remote PCM is inserted into Deck 4, those channels may include the
 remote contribution. Sending that post-mix signal back as a local stem would
 create an echo/feedback loop. The outgoing source must be isolated from the
 injected remote signal before enabling bidirectional live audio.
+
+## Bounded remote PCM handoff prototype
+
+`src/audio/remote_input_ring.{h,c}` now provides a separate S32 stereo
+44.1 kHz shared-memory format for received peer audio. It has a fixed
+16,384-frame capacity, a provisional 1,024-frame prebuffer, a single
+nonblocking writer, and a nonblocking reader that returns silence on
+underflow, overrun, or an incomplete write. Its inactive state leaves the
+future Engine input hook disabled. A synthetic test passed locally and on
+JP24 ARM64 without restarting Engine. The ring is not connected to the
+peer daemon, a broker, or Engine's six-channel capture input yet; there is
+no live remote PCM playback. The prebuffer is a prototype value, not a
+validated Internet jitter setting.
