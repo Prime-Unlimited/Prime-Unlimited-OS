@@ -282,8 +282,7 @@ holds 64 stereo blocks of 256 float frames for each of the first four
 instances, using per-slot sequence stamps so a reader can reject incomplete
 or overwritten blocks. Capture is off unless a supervised trial explicitly
 passes `--pcm-capture`; the synthetic ARM64 harness passed on JP24 without
-restarting Engine. No live Engine PCM has been copied into this ring yet,
-and the ring is not connected to `local_stem` or the network sender.
+restarting Engine. The ring is not connected to the network sender.
 An opt-in `deck-render-pcm-meter` reads completed ring slots and reports only
 call number, frame count, and peak. It prints no PCM samples. Its ARM64 build
 passes. An approved JP24 Engine trial with `--pcm-capture` then returned
@@ -295,8 +294,8 @@ while the other three remained at zero. The observer peak independently read
 Engine process; the slot number differed across earlier runs. The trial was
 stopped early, and the original launcher hash, hard-link inode 391599, active
 Engine service, and removal of trial files and shared memory were verified.
-This establishes readable per-channel PCM on JP24, but the ring is not yet
-connected to `local_stem` or the network sender.
+This establishes readable per-channel PCM on JP24; the subsequent bridge
+connects it to the offline `local_stem` prototype, not to the network sender.
 
 An offline `observer_stem` bridge now reads one matching sequence from all
 four channel rings and passes it to `local_stem`. The observer generates a
@@ -352,6 +351,20 @@ fader/EQ behavior, route changes, or long-term feedback prevention. The
 pilot was switched off, the trial stopped early, and the original launcher
 hash, hard-link inode 391599, active Engine service, and removal of trial
 files and shared memory were verified. The network sender stayed disabled.
+
+A later approved Deck 1 track trial calibrated Deck 4 to observer slot 4,
+identity `0xaaaad8e83b60`, Engine generation `11116136155477429445`.
+The off/on pilot medians were `(0, 120, 0, 137)` and
+`(0, 108, 0, 23743)` ppm; six-block local-stem pilot leakage was 160 ppm.
+With a local Deck 1 track playing, 25 consecutive one-second samples each
+contained six valid aligned stem blocks and showed substantial local PCM:
+peaks ranged from 179,884 to 644,069 ppm. No clear low-fader interval was
+visible in those samples. The owner later confirmed that the fader-down
+period was absent or missed the measurement window. This observation proves
+local track inclusion but does not yet prove
+post-fader behavior. The original launcher, hard-link inode 391599, active
+Engine service, and removal of trial files and shared memory were verified
+after early restoration.
 
 ## Required validation before live input
 
