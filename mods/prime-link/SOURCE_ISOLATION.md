@@ -333,6 +333,15 @@ and removal of trial files and shared memory were verified. This is a
 successful session-local identification, not persistent Deck 4 numbering
 or an enabled sender.
 
+The next supervised calibration revision now runs an `observer-stem-meter`
+while the Deck 4 pilot is still on. It reads at least six synchronized
+four-channel PCM blocks through the calibrated, process-bound gate and
+requires the resulting local stem peak to stay below 1000 ppm. The pilot is
+turned off in a `finally` path before the result is reported. The ARM64
+meter builds and the helper script passes syntax checks; this combined
+leakage check has not yet been run on JP24. It does not publish PCM or open
+the network sender.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the

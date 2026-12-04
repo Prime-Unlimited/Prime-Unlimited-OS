@@ -177,6 +177,10 @@ def main():
             if args.pcm_capture:
                 recipes.append(("deck-render-pcm-meter", "deck_render_pcm_meter.c",
                                 ["deck_render_observer.c", "-ldl", "-lrt", "-lm"]))
+                recipes.append(("observer-stem-meter", "observer_stem_meter.c",
+                                ["observer_stem.c", "channel_calibration.c",
+                                 "local_stem.c", "deck_render_observer.c",
+                                 "-ldl", "-lrt", "-lm"]))
             if args.line_in_probe:
                 recipes.extend([
                     ("libprime-link-probe.so", "input_probe.c",
@@ -269,7 +273,8 @@ def main():
         if not args.line_in_probe or not args.pcm_capture or args.observer_target != "mixer-channel":
             raise RuntimeError("calibrate requires --line-in-probe --pcm-capture --observer-target mixer-channel")
         if ssh("test -x " + TRIAL + "/probe-select && test -x " + TRIAL +
-               "/deck-render-pcm-meter && echo ready").strip() != b"ready":
+               "/deck-render-pcm-meter && test -x " + TRIAL +
+               "/observer-stem-meter && echo ready").strip() != b"ready":
             raise RuntimeError("combined trial is not active")
         pcm_status = ssh(TRIAL + "/deck-render-pcm-meter /dev/shm/" + SHM[1:]).decode()
         if pcm_status.count("pcm=ready") != 4:
@@ -299,13 +304,18 @@ def main():
             ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] + " 3")
             time.sleep(.25)
             on = window()
+            if off[:2] != on[:2]:
+                raise RuntimeError("Engine generation or channel identities changed")
+            selected = pilot_candidate(off[2], on[2])
+            stem = ssh(TRIAL + "/observer-stem-meter /dev/shm/" + SHM[1:] +
+                       " " + str(on[0]) + " " + str(on[1][selected])).decode().strip()
         finally:
             ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] + " 0")
-        if off[:2] != on[:2]:
-            raise RuntimeError("Engine generation or channel identities changed")
-        selected = pilot_candidate(off[2], on[2])
+        peak_match = re.fullmatch(r"local_stem_blocks=(\d+) last_sequence=(\d+) peak_ppm=(\d+)", stem)
+        if peak_match is None or int(peak_match[1]) < 6 or int(peak_match[3]) > 1000:
+            raise RuntimeError("remote pilot leaked into local stem or meter failed")
         print("pilot channel slot=", selected + 1, "identity=", hex(on[1][selected]),
-              "generation=", on[0], "off_ppm=", off[2], "on_ppm=", on[2])
+              "generation=", on[0], "off_ppm=", off[2], "on_ppm=", on[2], stem)
     elif args.action == "measure":
         print(ssh(TRIAL + "/tonemeter -path /dev/shm/" + OUTPUT_SHM[1:] +
                   " -duration 2s", timeout=15).decode().strip())
