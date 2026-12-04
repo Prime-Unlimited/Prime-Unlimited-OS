@@ -63,9 +63,15 @@ Item {
             } else if (document.type === "latch" && typeof document.value === "boolean") {
                 touchFx.latched = document.value
             } else if (document.type === "xy") {
-                if (typeof document.x === "number") touchFx.xPos = Math.max(0, Math.min(1, document.x))
-                if (typeof document.y === "number") touchFx.yPos = Math.max(0, Math.min(1, document.y))
-                touchFx.touched = document.active === true
+                if (document.active === true) {
+                    if (typeof document.x === "number") touchFx.xPos = Math.max(0, Math.min(1, document.x))
+                    if (typeof document.y === "number") touchFx.yPos = Math.max(0, Math.min(1, document.y))
+                    touchFx.touched = true
+                } else {
+                    touchFx.touched = false
+                    touchFx.xPos = 0.5
+                    touchFx.yPos = 0.5
+                }
             } else if (document.type === "parameter" && document.index === 1 && typeof document.value === "number") {
                 touchFx.parameter1 = Math.max(0, Math.min(1, document.value))
             }
