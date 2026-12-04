@@ -81,8 +81,8 @@ static void reply_bytes(int fd, int status, const char *type, const void *body, 
     const char *text = status == 200 ? "OK" : status == 201 ? "Created" : status == 400 ? "Bad Request" : status == 401 ? "Unauthorized" : status == 404 ? "Not Found" : "Service Unavailable";
     char header[512];
     int n = snprintf(header, sizeof(header), "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %zu\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n", status, text, type, length);
-    if (n > 0) (void)write(fd, header, (size_t)n);
-    if (length) (void)write(fd, body, length);
+    if (n > 0) { ssize_t sent = write(fd, header, (size_t)n); (void)sent; }
+    if (length) { ssize_t sent = write(fd, body, length); (void)sent; }
 }
 
 static void reply_text(int fd, int status, const char *type, const char *body) {
