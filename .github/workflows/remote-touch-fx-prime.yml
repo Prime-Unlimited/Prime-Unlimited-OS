@@ -1,0 +1,42 @@
+name: Remote Touch FX Prime diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/remote-touch-fx]
+    paths:
+      - 'modloader/device/jc11s/runtime-api/**'
+      - 'tools/mod_release/**'
+      - 'mods/remote-touch-fx/**'
+      - 'mods/development/remote-touch-fx/**'
+      - '.github/workflows/remote-touch-fx-prime.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tools/mod_release/tests/test_pipeline.py mods/remote-touch-fx/tests/test_server.py
+      - run: python -m tools.mod_release validate --root .
+      - run: cd modloader/device/jc11s/runtime-api && GO111MODULE=on go test ./...
+      - name: Build JC11S runtime API
+        working-directory: modloader/device/jc11s/runtime-api
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags='-s -w -buildid=' -o "$GITHUB_WORKSPACE/prime-unlimited-runtime-api" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remote-touch-fx-prime-diagnostic-0.1.0
+          path: |
+            prime-unlimited-runtime-api
+            mods/development/remote-touch-fx/0.1.0/jc11s.zip
+            mods/development/remote-touch-fx/0.1.0/mod.json
+          if-no-files-found: error
