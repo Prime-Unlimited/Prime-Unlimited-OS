@@ -211,3 +211,12 @@ JP24 ARM64 without restarting Engine. The ring is not connected to the
 peer daemon, a broker, or Engine's six-channel capture input yet; there is
 no live remote PCM playback. The prebuffer is a prototype value, not a
 validated Internet jitter setting.
+
+`src/audio/remote_input_hook.c` is a separate opt-in preload prototype. It
+loads only for the exact JP24 Engine build and an existing root-owned remote
+ring. It matches the six-channel 44.1 kHz S32 capture stream, then replaces
+only channels 5/6 while the ring's session flag is active. On an active
+underflow it writes silence to that pair; when inactive it leaves the
+original capture samples untouched. A fake-ALSA integration test passed on
+JP24 ARM64 without restarting Engine. The hook has not been loaded into a
+live Engine process, and no peer-audio writer or device broker is connected.
