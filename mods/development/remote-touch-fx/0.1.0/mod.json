@@ -1,0 +1,31 @@
+{
+  "id": "remote-touch-fx",
+  "name": "Remote Touch FX",
+  "version": "0.1.0",
+  "revision": 1,
+  "description": "Pair an Android phone and operate the PRIME Touch FX surface in landscape mode.",
+  "firmware": ["5.4.0"],
+  "entrypoint": "remote-touch-fx/start.sh",
+  "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
+  "controlCenter": {
+    "tile": "remote-touch-fx/ui/tile.svg",
+    "panel": "remote-touch-fx/ui/Panel.qml"
+  },
+  "hardwareVerification": "not-performed",
+  "approval": {
+    "maintainer": "Prime Unlimited",
+    "devices": ["JC11S"]
+  },
+  "dependencies": [],
+  "conflicts": [],
+  "targets": {
+    "jc11s": {
+      "description": "Engine OS 5.4.0 diagnostic MVP for PRIME 4+.",
+      "service": {
+        "binary": "remote-touch-fx/bin/server",
+        "sha256": "e2c8cafa3c72d8f5dee6823720fa6c744beb33eed8497999cb44a2b8293874ac",
+        "capability": "remote-control"
+      }
+    }
+  }
+}

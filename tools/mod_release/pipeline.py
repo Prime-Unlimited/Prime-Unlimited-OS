@@ -251,7 +251,7 @@ def validate_zip(path: Path, entrypoint: str, service: dict | None, control_cent
         capability = service.get("capability")
         if not isinstance(binary, str) or binary not in names or names[binary].is_dir():
             raise ModReleaseError("native service file is invalid")
-        if capability not in ("splash-image", "media-import", "capture-meter") or not SHA_RE.fullmatch(str(digest or "")):
+        if capability not in ("splash-image", "media-import", "capture-meter", "remote-control") or not SHA_RE.fullmatch(str(digest or "")):
             raise ModReleaseError("native service file is invalid")
         payload = archive.read(binary)
         if _sha256(payload) != digest:

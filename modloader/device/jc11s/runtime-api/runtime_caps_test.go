@@ -122,7 +122,7 @@ func TestRuntimeDeclarationIsGeneric(t *testing.T) {
 	if err != nil || strings.Contains(string(raw), "runtime") {
 		t.Fatal("registry gained a runtime field")
 	}
-	if !knownServiceCapability("splash-image") || !knownServiceCapability("media-import") || !knownServiceCapability("capture-meter") || knownServiceCapability("midi.observe") {
+	if !knownServiceCapability("splash-image") || !knownServiceCapability("media-import") || !knownServiceCapability("capture-meter") || !knownServiceCapability("remote-control") || knownServiceCapability("midi.observe") {
 		t.Fatal("service capability allowlist changed")
 	}
 

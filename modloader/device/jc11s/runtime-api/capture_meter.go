@@ -21,7 +21,7 @@ var engineScriptPath = "/usr/Engine/Scripts/engine"
 
 func knownServiceCapability(capability string) bool {
 	switch capability {
-	case "splash-image", "media-import", captureMeterCapability:
+	case "splash-image", "media-import", "remote-control", captureMeterCapability:
 		return true
 	default:
 		return false

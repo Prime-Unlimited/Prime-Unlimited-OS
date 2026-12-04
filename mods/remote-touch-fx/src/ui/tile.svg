@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120">
+  <rect width="320" height="120" rx="14" fill="#26313e"/>
+  <g fill="none" stroke="#20e3a1" stroke-width="3"><rect x="22" y="22" width="76" height="76" rx="8"/><path d="M35 83L84 35M35 35v48h48"/></g>
+  <text x="118" y="54" fill="#fff" font-family="Arial" font-size="20" font-weight="700">REMOTE</text>
+  <text x="118" y="80" fill="#20e3a1" font-family="Arial" font-size="20" font-weight="700">TOUCH FX</text>
+</svg>
