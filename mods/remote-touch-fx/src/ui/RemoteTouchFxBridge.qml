@@ -34,6 +34,7 @@ Item {
             if (value !== undefined) result[key] = value
         }
         try { result.properties = Object.keys(touchFx).slice(0, 256) } catch (error) { result.inspectError = String(error) }
+        try { result.fxList = touchFx.fxList } catch (error) {}
         return result
     }
 
@@ -45,7 +46,8 @@ Item {
             if (document.type === "effect" && typeof document.value === "string") {
                 var effects = ["LFO Echo", "Filter Roll", "Filter Echo", "Filter Dub Echo", "Filter Gate", "Noise Gate", "Filter Reverb", "Flanger", "LFO Filter", "Filter"]
                 var effectIndex = effects.indexOf(document.value)
-                if (effectIndex >= 0) touchFx.selectEffect(effectIndex)
+                if (effectIndex >= 0 && touchFx.fxList && effectIndex < touchFx.fxList.length)
+                    touchFx.selectEffect(touchFx.fxList[effectIndex])
             } else if (document.type === "channel") {
                 var channels = { "1": 0, "2": 1, "3": 2, "4": 3, "M": 4 }
                 if (channels[document.value] !== undefined) touchFx.assignedChannelIndex = channels[document.value]
