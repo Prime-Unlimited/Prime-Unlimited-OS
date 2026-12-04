@@ -5,6 +5,8 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
+import re
+import statistics
 import subprocess
 import tempfile
 import time
@@ -62,9 +64,47 @@ def transformed(original, preload_line, line_in_probe=False,
     return "".join(lines).encode()
 
 
+def parse_channel_meter(output):
+    lines = output.decode().splitlines()
+    if not lines:
+        raise RuntimeError("empty observer meter output")
+    header = re.fullmatch(r"generation=(\d+) calls=\d+ channels=2 frames=256", lines[0])
+    if header is None:
+        raise RuntimeError("unexpected observer meter header")
+    channels = {}
+    for line in lines[1:]:
+        match = re.match(r"instance=(\d+) address=(0x[0-9a-f]+) calls=(\d+) peak_ppm=(\d+)\b", line)
+        if match is None:
+            raise RuntimeError("unexpected observer meter row")
+        slot = int(match[1])
+        if slot in channels or not 1 <= slot <= 4:
+            raise RuntimeError("unexpected channel slot")
+        channels[slot] = (int(match[2], 16), int(match[3]), int(match[4]))
+    if len(channels) != 4:
+        raise RuntimeError("exactly four channels required")
+    return int(header[1]), tuple(channels[i] for i in range(1, 5))
+
+
+def pilot_candidate(off, on):
+    selected = None
+    for index, (quiet, pilot) in enumerate(zip(off, on)):
+        if quiet > 2000:
+            raise RuntimeError("local deck not silent during calibration")
+        rise = max(0, pilot - quiet)
+        if rise >= 10000 and pilot >= 15000:
+            if selected is not None:
+                raise RuntimeError("pilot detected on multiple channels")
+            selected = index
+        elif rise > 1000:
+            raise RuntimeError("pilot leaked into another channel")
+    if selected is None:
+        raise RuntimeError("Deck 4 pilot not detected")
+    return selected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check", "start", "status", "select", "measure", "stop"))
+    parser.add_argument("action", choices=("check", "start", "status", "select", "measure", "calibrate", "stop"))
     parser.add_argument("--device", required=True)
     parser.add_argument("--ssh-port", type=int, default=2222)
     parser.add_argument("--identity-file", type=Path,
@@ -225,6 +265,47 @@ def main():
             raise RuntimeError("--pair 0..3 required")
         print(ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] +
                   " " + str(args.pair)).decode().strip())
+    elif args.action == "calibrate":
+        if not args.line_in_probe or not args.pcm_capture or args.observer_target != "mixer-channel":
+            raise RuntimeError("calibrate requires --line-in-probe --pcm-capture --observer-target mixer-channel")
+        if ssh("test -x " + TRIAL + "/probe-select && test -x " + TRIAL +
+               "/deck-render-pcm-meter && echo ready").strip() != b"ready":
+            raise RuntimeError("combined trial is not active")
+        pcm_status = ssh(TRIAL + "/deck-render-pcm-meter /dev/shm/" + SHM[1:]).decode()
+        if pcm_status.count("pcm=ready") != 4:
+            raise RuntimeError("four live PCM channels required")
+        meter = TRIAL + "/deck-render-observer-meter /dev/shm/" + SHM[1:]
+
+        def window():
+            measurements = [parse_channel_meter(ssh(meter)) for _ in range(4)]
+            generation = measurements[0][0]
+            identities = tuple(row[0] for row in measurements[0][1])
+            if generation == 0 or any(item[0] != generation or
+                                      tuple(row[0] for row in item[1]) != identities
+                                      for item in measurements):
+                raise RuntimeError("Engine generation or channel identities changed")
+            for slot in range(4):
+                calls = [item[1][slot][1] for item in measurements]
+                if any(after <= before for before, after in zip(calls, calls[1:])):
+                    raise RuntimeError("channel calls did not advance")
+            peaks = tuple(int(statistics.median(item[1][slot][2]
+                                                for item in measurements))
+                          for slot in range(4))
+            return generation, identities, peaks
+
+        ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] + " 0")
+        off = window()
+        try:
+            ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] + " 3")
+            time.sleep(.25)
+            on = window()
+        finally:
+            ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] + " 0")
+        if off[:2] != on[:2]:
+            raise RuntimeError("Engine generation or channel identities changed")
+        selected = pilot_candidate(off[2], on[2])
+        print("pilot channel slot=", selected + 1, "identity=", hex(on[1][selected]),
+              "generation=", on[0], "off_ppm=", off[2], "on_ppm=", on[2])
     elif args.action == "measure":
         print(ssh(TRIAL + "/tonemeter -path /dev/shm/" + OUTPUT_SHM[1:] +
                   " -duration 2s", timeout=15).decode().strip())

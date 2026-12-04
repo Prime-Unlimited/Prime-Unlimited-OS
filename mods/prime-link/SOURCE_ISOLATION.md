@@ -313,6 +313,16 @@ test on JP24 without an Engine restart. The off/on windows are still supplied
 by a test caller; live window collection, routing invalidation, and leakage
 monitoring remain to be implemented.
 
+The guarded trial helper now has a `calibrate` action for a supervised run.
+It requires the combined MixerChannel, Line In probe, and PCM-ring trial;
+checks that all four PCM channels are live; collects four off and four on
+meter readings; requires advancing calls and unchanged instance identities
+within one Engine generation; then applies the same provisional pilot and
+leakage thresholds. The test tone is switched off in a `finally` path even
+when the on-window fails. This reports a candidate identity only: it does
+not open the sender or persist a gate. Parser and ambiguity checks passed
+offline; this action has not yet been run on JP24.
+
 ## Required validation before live input
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
