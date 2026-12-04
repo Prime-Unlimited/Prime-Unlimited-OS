@@ -321,7 +321,17 @@ within one Engine generation; then applies the same provisional pilot and
 leakage thresholds. The test tone is switched off in a `finally` path even
 when the on-window fails. This reports a candidate identity only: it does
 not open the sender or persist a gate. Parser and ambiguity checks passed
-offline; this action has not yet been run on JP24.
+offline before the following JP24 run.
+
+In an approved JP24 run, `calibrate` selected observer slot 1 with object
+identity `0xffff90c6d420` for Engine generation
+`17113944167948008545`. The median off-window peaks were
+`(150, 0, 0, 0)` ppm; the on-window peaks were `(23704, 0, 0, 0)` ppm.
+The helper turned the pilot off, the trial was stopped early, and the
+original launcher SHA-256, hard-link inode 391599, active Engine service,
+and removal of trial files and shared memory were verified. This is a
+successful session-local identification, not persistent Deck 4 numbering
+or an enabled sender.
 
 ## Required validation before live input
 
