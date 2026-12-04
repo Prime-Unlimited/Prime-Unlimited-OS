@@ -79,8 +79,8 @@
         "panel": "remote-touch-fx/ui/Panel.qml",
         "tile": "remote-touch-fx/ui/tile.svg"
       },
-      "description": "Engine OS 5.4.0 native Touch FX control and pairing confirmation for PRIME 4+.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/833585808",
+      "description": "Engine OS 5.4.0 native Touch FX control with native effect-ID resolution for PRIME 4+.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/833656418",
       "entrypoint": "remote-touch-fx/start.sh",
       "firmware": [
         "5.4.0"
@@ -92,19 +92,19 @@
       "name": "Remote Touch FX",
       "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
       "release": {
-        "artifactSha256": "f8329bed3aecb1bbda53db48ffa13500c3c9f241917fe1343b975598fd9cc366",
+        "artifactSha256": "d81f654f0e976876b4d5a1d27a72e687f57a28277b0f367545dc82860c6df4e2",
         "hardwareVerification": "not-performed"
       },
-      "revision": 2,
+      "revision": 3,
       "service": {
         "binary": "remote-touch-fx/bin/server",
         "capability": "remote-control",
         "sha256": "98ea27cdc58e08c70d31a386970061f4db99c33c216e8f3e830bd0caf5bf612c"
       },
-      "sha256": "f8329bed3aecb1bbda53db48ffa13500c3c9f241917fe1343b975598fd9cc366",
-      "size": 11029,
+      "sha256": "d81f654f0e976876b4d5a1d27a72e687f57a28277b0f367545dc82860c6df4e2",
+      "size": 11153,
       "status": "development",
-      "version": "0.1.1"
+      "version": "0.1.2"
     },
     {
       "abi": "gnueabihf",
