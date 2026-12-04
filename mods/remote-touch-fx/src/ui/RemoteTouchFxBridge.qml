@@ -65,7 +65,7 @@ Item {
             } else if (document.type === "xy") {
                 if (document.active === true) {
                     if (typeof document.x === "number") touchFx.xPos = Math.max(0, Math.min(1, document.x))
-                    if (typeof document.y === "number") touchFx.yPos = Math.max(0, Math.min(1, document.y))
+                    if (typeof document.y === "number") touchFx.yPos = 1 - Math.max(0, Math.min(1, document.y))
                     touchFx.touched = true
                 } else {
                     touchFx.touched = false
