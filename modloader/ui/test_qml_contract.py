@@ -61,6 +61,7 @@ class QmlContractTests(unittest.TestCase):
         self.assertIn('mutation("publish", id', text)
         self.assertIn('"/api/v1/publish-status"', text)
         self.assertIn('modelData.status === "development"', text)
+        self.assertIn('publishState.status === "published" && publishState.modId === modelData.id', text)
         self.assertIn('"PUBLISHING..."', text)
         self.assertIn('selfUpdate.progress', text)
         self.assertIn('"Download 0%"', text)

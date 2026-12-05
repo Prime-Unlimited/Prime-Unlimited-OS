@@ -569,6 +569,7 @@ Rectangle {
                     }
                     Rectangle {
                         visible: developerMode && modelData.status === "development"
+                            && !(publishState.status === "published" && publishState.modId === modelData.id)
                         width: 104; height: 48; radius: 9; x: parent.width - 444; y: 19
                         color: publishState.status === "publishing" && publishState.modId === modelData.id ? "#6b512e" : "#d77921"
                         Text { anchors.centerIn: parent; color: "white"; font.pixelSize: 10; font.bold: true

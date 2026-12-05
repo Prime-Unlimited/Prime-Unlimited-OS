@@ -152,6 +152,26 @@ func TestReadyAndDevelopmentVersionsShareStableIdentity(t *testing.T) {
 	}
 }
 
+func TestPublishedDevelopmentArtifactSelectsReadyEntry(t *testing.T) {
+	ready := validV2Mod()
+	ready.Status = "ready"
+	ready.Release = &releaseInfo{HardwareVerification: "recorded-separately", ArtifactSHA256: ready.SHA256}
+	development := ready
+	development.Status = "development"
+	development.Release = &releaseInfo{HardwareVerification: "not-performed", ArtifactSHA256: development.SHA256}
+
+	if preferCatalogCandidate(development, ready, true) {
+		t.Fatal("identical published artifact still preferred development entry")
+	}
+	if !preferCatalogCandidate(ready, development, true) {
+		t.Fatal("ready entry not selected for identical published artifact")
+	}
+	development.Revision++
+	if !preferCatalogCandidate(development, ready, true) {
+		t.Fatal("new development revision did not restore publish candidate")
+	}
+}
+
 func TestCatalogRejectsDuplicateIdentityWithinSameChannel(t *testing.T) {
 	first := validV2Mod()
 	second := first

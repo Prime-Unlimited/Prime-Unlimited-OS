@@ -286,10 +286,18 @@ func preferCatalogCandidate(candidate, current mod, developer bool) bool {
 	candidateDev := candidate.publicationStatus() == "development"
 	currentDev := current.publicationStatus() == "development"
 	if developer && candidateDev != currentDev {
+		if samePublishedArtifact(candidate, current) {
+			return !candidateDev
+		}
 		return candidateDev
 	}
 	comparison := compareCatalogVersions(current.Version, candidate.Version)
 	return comparison < 0 || (comparison == 0 && current.Revision < candidate.Revision)
+}
+
+func samePublishedArtifact(left, right mod) bool {
+	return left.Version == right.Version && left.Revision == right.Revision &&
+		left.SHA256 != "" && left.SHA256 == right.SHA256
 }
 
 func (s *server) visibleCatalogMods(developer bool) []mod {

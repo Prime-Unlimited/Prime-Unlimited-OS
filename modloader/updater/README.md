@@ -23,7 +23,10 @@ Endpoints:
 The service checks automatically at startup. Mutation endpoints use the same
 device-owned bearer token as the main runtime; it is never stored in GitHub.
 
-Current signed channel: Modloader `0.2.0` revision `30`. Revision 8 extended
+Current signed channel: Modloader `0.2.0` revision `31`. Revision 31 removes the
+Publish action immediately after a successful workflow and permanently treats
+an identical ready artifact as published; a newer development revision restores
+the action. Revision 8 extended
 the signed update and rollback boundary to the QRC-backed Control Center tile.
 The manifest pins the
 immutable GitHub assets for JC11S and JP24 by asset ID, byte size and SHA-256.
