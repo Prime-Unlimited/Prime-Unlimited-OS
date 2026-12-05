@@ -69,17 +69,24 @@ func (c *githubDeviceClient) githubJSON(ctx context.Context, method, endpoint, t
 func (c *githubDeviceClient) dispatchPromotion(ctx context.Context, token, modID, version, device, digest string) error {
 	inputs := map[string]string{"mod": modID, "version": version, "jc11s_sha256": "", "jp24_sha256": ""}
 	inputs[device+"_sha256"] = digest
-	_, status, err := c.githubJSON(ctx, http.MethodPost, "/actions/workflows/mod-promote.yml/dispatches", token, map[string]any{
-		"ref": "feat/prime-unlimited-mod-loader", "inputs": inputs,
+	data, status, err := c.githubJSON(ctx, http.MethodPost, "/dispatches", token, map[string]any{
+		"event_type": "mod_promote", "client_payload": inputs,
 	})
 	if err != nil || status != http.StatusNoContent {
-		return errors.New("GitHub workflow could not be started")
+		var response struct {
+			Message string `json:"message"`
+		}
+		_ = json.Unmarshal(data, &response)
+		if response.Message != "" {
+			return fmt.Errorf("GitHub publish dispatch failed (HTTP %d): %s", status, response.Message)
+		}
+		return fmt.Errorf("GitHub publish dispatch failed (HTTP %d)", status)
 	}
 	return nil
 }
 
 func (c *githubDeviceClient) latestPromotion(ctx context.Context, token string, started time.Time) (string, string, error) {
-	query := url.Values{"branch": {"feat/prime-unlimited-mod-loader"}, "event": {"workflow_dispatch"}, "per_page": {"10"}}
+	query := url.Values{"branch": {"feat/prime-unlimited-mod-loader"}, "event": {"repository_dispatch"}, "per_page": {"10"}}
 	data, status, err := c.githubJSON(ctx, http.MethodGet, "/actions/workflows/mod-promote.yml/runs?"+query.Encode(), token, nil)
 	if err != nil || status != http.StatusOK {
 		return "", "", errors.New("GitHub workflow status is unavailable")

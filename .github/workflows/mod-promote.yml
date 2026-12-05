@@ -1,6 +1,8 @@
 name: Mod promotion
 
 on:
+  repository_dispatch:
+    types: [mod_promote]
   workflow_call:
     inputs:
       mod:
@@ -63,10 +65,10 @@ jobs:
       - name: Promote the confirmed artifact and re-sign catalogs
         env:
           CATALOG_ED25519_PRIVATE: ${{ secrets.CATALOG_ED25519_PRIVATE }}
-          MOD: ${{ inputs.mod }}
-          VERSION: ${{ inputs.version }}
-          JC11S_SHA256: ${{ inputs.jc11s_sha256 }}
-          JP24_SHA256: ${{ inputs.jp24_sha256 }}
+          MOD: ${{ github.event.client_payload.mod || inputs.mod }}
+          VERSION: ${{ github.event.client_payload.version || inputs.version }}
+          JC11S_SHA256: ${{ github.event.client_payload.jc11s_sha256 || inputs.jc11s_sha256 }}
+          JP24_SHA256: ${{ github.event.client_payload.jp24_sha256 || inputs.jp24_sha256 }}
           RUN_ID: ${{ github.run_id }}
         run: |
           if [ -z "$CATALOG_ED25519_PRIVATE" ]; then
@@ -109,8 +111,8 @@ jobs:
           python -m tools.mod_release validate --root .
       - name: Commit the ready catalogs
         env:
-          MOD: ${{ inputs.mod }}
-          VERSION: ${{ inputs.version }}
+          MOD: ${{ github.event.client_payload.mod || inputs.mod }}
+          VERSION: ${{ github.event.client_payload.version || inputs.version }}
         run: |
           git config user.name "prime-unlimited-mod-pipeline"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

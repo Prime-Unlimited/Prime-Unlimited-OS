@@ -15,15 +15,21 @@ func TestDispatchPromotionUsesDeviceDigestAndReleaseBranch(t *testing.T) {
 		Inputs map[string]string `json:"inputs"`
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/actions/workflows/mod-promote.yml/dispatches" {
+		if r.Method != http.MethodPost || r.URL.Path != "/dispatches" {
 			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}
 		if r.Header.Get("Authorization") != "Bearer token" {
 			t.Fatal("missing workflow authorization")
 		}
-		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		var raw struct {
+			EventType     string            `json:"event_type"`
+			ClientPayload map[string]string `json:"client_payload"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
 			t.Fatal(err)
 		}
+		payload.Ref = raw.EventType
+		payload.Inputs = raw.ClientPayload
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer server.Close()
@@ -32,7 +38,7 @@ func TestDispatchPromotionUsesDeviceDigestAndReleaseBranch(t *testing.T) {
 	if err := client.dispatchPromotion(context.Background(), "token", "clock", "1.2.3", "jc11s", "digest"); err != nil {
 		t.Fatal(err)
 	}
-	if payload.Ref != "feat/prime-unlimited-mod-loader" || payload.Inputs["mod"] != "clock" || payload.Inputs["jc11s_sha256"] != "digest" || payload.Inputs["jp24_sha256"] != "" {
+	if payload.Ref != "mod_promote" || payload.Inputs["mod"] != "clock" || payload.Inputs["jc11s_sha256"] != "digest" || payload.Inputs["jp24_sha256"] != "" {
 		t.Fatalf("unexpected dispatch payload: %#v", payload)
 	}
 }
