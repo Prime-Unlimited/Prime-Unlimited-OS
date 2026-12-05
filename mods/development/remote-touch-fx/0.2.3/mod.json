@@ -1,0 +1,35 @@
+{
+  "id": "remote-touch-fx",
+  "name": "Remote Touch FX",
+  "version": "0.2.3",
+  "revision": 10,
+  "description": "Control PRIME Touch FX from the Android app or any paired browser on the local network.",
+  "firmware": ["5.3.0"],
+  "entrypoint": "remote-touch-fx/start.sh",
+  "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
+  "controlCenter": {"tile": "remote-touch-fx/ui/tile.png", "panel": "remote-touch-fx/ui/Panel.qml"},
+  "hardwareVerification": "not-performed",
+  "approval": {"maintainer": "Prime Unlimited", "devices": ["JC11S", "JP24"]},
+  "dependencies": [],
+  "conflicts": [],
+  "targets": {
+    "jc11s": {
+      "firmware": ["5.4.0"],
+      "description": "Existing JC11S implementation with routable LAN browser access.",
+      "service": {
+        "binary": "remote-touch-fx/bin/server",
+        "sha256": "a4bc1000546ac0e212abc80baed950d10d3f12d910a04625a469509b35057f92",
+        "capability": "remote-control"
+      }
+    },
+    "jp24": {
+      "firmware": ["5.3.0", "5.4.0"],
+      "description": "Unverified JP24/aarch64 development port; hardware confirmation is still required.",
+      "service": {
+        "binary": "remote-touch-fx/bin/server",
+        "sha256": "1fa0dded60708689704f5bb26368bdbd543ed7e72893ad3daa88410100498978",
+        "capability": "remote-control"
+      }
+    }
+  }
+}
