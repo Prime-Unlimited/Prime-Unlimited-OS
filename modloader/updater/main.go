@@ -74,9 +74,18 @@ type status struct {
 	UpdateAvailable   bool          `json:"updateAvailable"`
 	Checking          bool          `json:"checking"`
 	Busy              bool          `json:"busy"`
+	Phase             string        `json:"phase,omitempty"`
+	Progress          int           `json:"progress,omitempty"`
 	LastCheck         int64         `json:"lastCheck,omitempty"`
 	Error             string        `json:"error,omitempty"`
 	RollbackAvailable bool          `json:"rollbackAvailable"`
+}
+
+func (s *server) progress(phase string, percent int) {
+	s.mu.Lock()
+	s.state.Phase = phase
+	s.state.Progress = percent
+	s.mu.Unlock()
 }
 type server struct {
 	root, model, architecture, abi, manifestURL, signatureURL, trustPath, tokenPath string
@@ -463,6 +472,9 @@ func (s *server) install(ctx context.Context) error {
 		return errors.New("updater busy")
 	}
 	s.state.Busy = true
+	s.state.Phase = "Preparing update"
+	s.state.Progress = 5
+	s.state.Error = ""
 	a := s.selected
 	available := s.state.Available
 	s.mu.Unlock()
@@ -470,6 +482,7 @@ func (s *server) install(ctx context.Context) error {
 	if available == nil || !s.state.UpdateAvailable {
 		return errors.New("no update available")
 	}
+	s.progress("Downloading signed package", 15)
 	data, e := s.fetch(ctx, a.URL, maxBundle)
 	if e != nil {
 		return e
@@ -477,24 +490,29 @@ func (s *server) install(ctx context.Context) error {
 	if int64(len(data)) != a.Size || digest(data) != a.SHA256 {
 		return errors.New("update artifact verification failed")
 	}
+	s.progress("Verifying package", 35)
 	stage := filepath.Join(s.root, "updater/stage")
 	_ = os.RemoveAll(stage)
 	if e = extract(data, stage); e != nil {
 		return e
 	}
+	s.progress("Creating rollback backup", 50)
 	if e = s.backup(); e != nil {
 		return e
 	}
 	if e = guardAllowlist(allowed); e != nil {
 		return e
 	}
+	s.progress("Installing Modloader", 65)
 	for _, target := range allowed {
 		if e = copyFile(filepath.Join(stage, target), filepath.Join(s.root, target)); e != nil {
 			_ = s.restore()
 			return e
 		}
 	}
+	s.progress("Restarting Modloader service", 85)
 	if e = restartRuntime(); e == nil {
+		s.progress("Checking updated service", 92)
 		e = health()
 	}
 	if e != nil {
@@ -506,6 +524,9 @@ func (s *server) install(ctx context.Context) error {
 	s.state.Installed = *available
 	s.state.UpdateAvailable = false
 	s.state.RollbackAvailable = true
+	s.state.Phase = "Update installed"
+	s.state.Progress = 100
+	s.state.Error = ""
 	s.mu.Unlock()
 	return nil
 }

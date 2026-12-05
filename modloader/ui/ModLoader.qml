@@ -24,6 +24,7 @@ Rectangle {
     property string developerUserCode: ""
     property string developerMessage: ""
     property bool showUpdatePrompt: false
+    property string updaterError: ""
     property var selfUpdate: ({"installed":{"version":"?","revision":0},"available":{"version":"?","revision":0},"updateAvailable":false,"rollbackAvailable":false})
     property int selectedTab: 0
     property var serviceAccess: null
@@ -137,6 +138,7 @@ Rectangle {
             if (request.status === 200) {
                 try {
                     selfUpdate = JSON.parse(request.responseText)
+                    if (selfUpdate.updateAvailable && !updaterBusy) showUpdatePrompt = true
                     if (done) done(selfUpdate)
                 }
                 catch (e) { statusText = "Invalid self-updater response" }
@@ -161,6 +163,8 @@ Rectangle {
     function updaterMutation(action, promptOnAvailable) {
         if (!authToken || updaterBusy) return
         var request = new XMLHttpRequest(); request.timeout = 720000; updaterBusy = true
+        updaterError = ""
+        if (action === "update") showUpdatePrompt = true
         statusText = action === "check" ? "Checking for Modloader updates..." : "Updating Modloader..."
         request.onreadystatechange = function() {
             if (request.readyState !== XMLHttpRequest.DONE) return
@@ -175,7 +179,8 @@ Rectangle {
                     restartModLoader()
                     return
                 }
-            } catch(e) { statusText = "Invalid updater response" }
+                if (!succeeded && action === "update") updaterError = payload.error || "Self-update failed"
+            } catch(e) { statusText = "Invalid updater response"; if (action === "update") updaterError = statusText }
             refreshSelfUpdate(function(state) {
                 if (action === "check" && promptOnAvailable && state.updateAvailable)
                     showUpdatePrompt = true
@@ -190,11 +195,17 @@ Rectangle {
                 if (payload && payload.error) message = payload.error
             } catch (e) {}
             statusText = message
+            if (action === "update") updaterError = message
             refreshSelfUpdate()
         }
-        request.ontimeout = function() { updaterBusy=false; statusText="Self-updater timed out" }
+        request.ontimeout = function() { updaterBusy=false; statusText="Self-updater timed out"; if (action === "update") updaterError=statusText }
         request.open("POST", "http://127.0.0.1:8099/api/v1/" + action)
         request.setRequestHeader("Authorization", "Bearer " + authToken); request.send()
+    }
+
+    Timer {
+        interval: 500; repeat: true; running: updaterBusy
+        onTriggered: refreshSelfUpdate()
     }
 
     function selfUpdateButtonText() {
@@ -667,23 +678,49 @@ Rectangle {
         visible: showUpdatePrompt
         anchors.fill: parent; color: "#d9101215"; z: 20
         Rectangle {
-            width: 520; height: 210; radius: 14; anchors.centerIn: parent; color: "#22262b"
+            width: 600; height: 330; radius: 14; anchors.centerIn: parent; color: "#22262b"
             Text {
-                x: 24; y: 24; width: 472; wrapMode: Text.WordWrap
+                x: 24; y: 22; width: 552; wrapMode: Text.WordWrap
                 color: "white"; font.pixelSize: 20; font.bold: true
-                text: "MODLOADER UPDATE AVAILABLE\n\nv" + selfUpdate.available.version + "-r" + selfUpdate.available.revision + " installieren?"
+                text: updaterBusy ? "MODLOADER WIRD AKTUALISIERT" : (updaterError !== "" ? "UPDATE FEHLGESCHLAGEN" : "MODLOADER UPDATE AVAILABLE")
+            }
+            Text {
+                x: 24; y: 66; width: 552; wrapMode: Text.WordWrap
+                color: updaterError !== "" ? "#ff9b78" : "#d5d8dc"; font.pixelSize: 17
+                text: updaterError !== "" ? updaterError : (updaterBusy ? (selfUpdate.phase || "Update wird vorbereitet...") : "v" + selfUpdate.available.version + "-r" + selfUpdate.available.revision + " installieren?")
+            }
+            Rectangle {
+                x: 24; y: 130; width: 552; height: 24; radius: 12
+                visible: updaterBusy
+                color: "#3a3f45"
+                Rectangle {
+                    height: parent.height; radius: 12; color: "#ff541c"
+                    width: parent.width * Math.max(0, Math.min(100, Number(selfUpdate.progress || 5))) / 100
+                }
+            }
+            Text {
+                x: 24; y: 166; width: 552; visible: updaterBusy
+                horizontalAlignment: Text.AlignHCenter; color: "white"; font.pixelSize: 18; font.bold: true
+                text: Math.max(0, Math.min(100, Number(selfUpdate.progress || 5))) + "%"
+            }
+            Text {
+                x: 24; y: 202; width: 552; visible: updaterBusy
+                horizontalAlignment: Text.AlignHCenter; color: "#aab0b8"; font.pixelSize: 14
+                text: "Gerät nicht ausschalten. Engine und laufende Wiedergabe bleiben aktiv."
             }
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter; y: 136; spacing: 18
+                anchors.horizontalCenter: parent.horizontalCenter; y: 258; spacing: 18
                 Rectangle {
+                    visible: !updaterBusy
                     width: 170; height: 52; radius: 10; color: "#33373c"
-                    Text { anchors.centerIn: parent; text: "NO"; color: "white"; font.bold: true }
-                    MouseArea { anchors.fill: parent; onClicked: showUpdatePrompt = false }
+                    Text { anchors.centerIn: parent; text: updaterError !== "" ? "SCHLIESSEN" : "SPÄTER"; color: "white"; font.bold: true }
+                    MouseArea { anchors.fill: parent; onClicked: { showUpdatePrompt = false; updaterError = "" } }
                 }
                 Rectangle {
+                    visible: !updaterBusy
                     width: 170; height: 52; radius: 10; color: "#ff541c"
-                    Text { anchors.centerIn: parent; text: "YES"; color: "white"; font.bold: true }
-                    MouseArea { anchors.fill: parent; onClicked: { showUpdatePrompt = false; updaterMutation("update", false) } }
+                    Text { anchors.centerIn: parent; text: updaterError !== "" ? "ERNEUT VERSUCHEN" : "INSTALLIEREN"; color: "white"; font.bold: true }
+                    MouseArea { anchors.fill: parent; onClicked: updaterMutation("update", false) }
                 }
             }
         }

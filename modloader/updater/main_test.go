@@ -259,3 +259,14 @@ func TestUpdaterMutationAuthorization(t *testing.T) {
 		t.Fatalf("status response=%s", w.Body.String())
 	}
 }
+
+func TestUpdaterStatusExposesInstallationProgress(t *testing.T) {
+	s := &server{state: status{Installed: versionState{"0.2.0", 29}}}
+	s.progress("Verifying package", 35)
+	r := httptest.NewRequest(http.MethodGet, "/api/v1/status", nil)
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"phase":"Verifying package"`) || !strings.Contains(w.Body.String(), `"progress":35`) {
+		t.Fatalf("status response=%s", w.Body.String())
+	}
+}
