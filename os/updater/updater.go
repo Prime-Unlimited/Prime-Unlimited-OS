@@ -44,6 +44,36 @@ const (
 	defaultDevelopURL = "https://raw.githubusercontent.com/Prime-Unlimited/Prime-Unlimited-OS/os-development/os/update/manifest.json"
 )
 
+// promoteSlotUpdater makes a signed updater delivered inside an OS slot survive
+// the next boot. It only accepts the updater from the currently active slot.
+func promoteSlotUpdater(root, executable string) error {
+	current, err := os.ReadFile(filepath.Join(root, "os", "current"))
+	if err != nil {
+		return nil
+	}
+	slot := strings.TrimSpace(string(current))
+	if slot != "a" && slot != "b" {
+		return nil
+	}
+	expected := filepath.Clean(filepath.Join(root, "os", "slots", slot, "bin", "prime-os-updater"))
+	if filepath.Clean(executable) != expected {
+		return nil
+	}
+	payload, err := os.ReadFile(expected)
+	if err != nil {
+		return err
+	}
+	if len(payload) == 0 || len(payload) > maxArtifact {
+		return errors.New("updater payload invalid")
+	}
+	target := filepath.Join(root, "bin", "prime-os-updater")
+	installed, err := os.ReadFile(target)
+	if err == nil && bytes.Equal(installed, payload) {
+		return nil
+	}
+	return writeAtomic(target, payload, 0o755)
+}
+
 type manifest struct {
 	SchemaVersion  int        `json:"schemaVersion"`
 	Product        string     `json:"product"`

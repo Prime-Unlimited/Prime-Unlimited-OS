@@ -1,6 +1,15 @@
 # prime-os-updater
 
-Phase 1 OS updater. It listens on `127.0.0.1:8100` and installs only `restart: none` packages under `/data/prime-unlimited/os` plus `os-version` and `os-version.qml`.
+The OS updater listens on `127.0.0.1:8100` and installs signed `restart: none`
+packages into alternating slots under `/data/prime-unlimited/os`. Stable packages
+contain the target-specific runtime broker and updater. When a signed package ships
+a newer updater, the process re-executes it from the active slot and promotes that
+verified binary to `/data/prime-unlimited/bin/prime-os-updater`, so it survives the
+next device boot.
+
+The embedded `UpdateNotice.qml` provides the compact guided update dialog used on
+both JC11S and JP24. It shows availability, explicit confirmation, installation
+phases, progress, completion, and errors without restarting Engine.
 
 It does not restart Engine, edit `LD_PRELOAD`, or accept `restart: engine` or `lib/` payloads. Those return `restart required` and are not extracted.
 

@@ -45,7 +45,9 @@ jobs:
       - name: Build brokers reproducibly
         run: |
           os/broker/build.sh
+          os/updater/build.sh
           sha256sum os/broker/build/jc11s/prime-runtime-broker os/broker/build/jp24/prime-runtime-broker
+          sha256sum os/updater/build/jc11s/prime-os-updater os/updater/build/jp24/prime-os-updater
       - name: Build and verify signed channel
         env:
           OS_UPDATE_ED25519_PRIVATE: ${{ secrets.OS_UPDATE_ED25519_PRIVATE }}
@@ -61,6 +63,8 @@ jobs:
           (cd os/channel && go run . \
             -jc11s ../broker/build/jc11s/prime-runtime-broker \
             -jp24 ../broker/build/jp24/prime-runtime-broker \
+            -jc11s-updater ../updater/build/jc11s/prime-os-updater \
+            -jp24-updater ../updater/build/jp24/prime-os-updater \
             -out ../../release -key "$key" \
             -trust trust/prime-unlimited-os-1.json \
             -version "$VERSION" -notes "$NOTES")
@@ -69,8 +73,14 @@ jobs:
           root = pathlib.Path('release')
           manifest = json.loads((root / 'manifest.json').read_text())
           binaries = {
-              'JC11S': pathlib.Path('os/broker/build/jc11s/prime-runtime-broker'),
-              'JP24': pathlib.Path('os/broker/build/jp24/prime-runtime-broker'),
+              'JC11S': {
+                  'bin/prime-runtime-broker': pathlib.Path('os/broker/build/jc11s/prime-runtime-broker'),
+                  'bin/prime-os-updater': pathlib.Path('os/updater/build/jc11s/prime-os-updater'),
+              },
+              'JP24': {
+                  'bin/prime-runtime-broker': pathlib.Path('os/broker/build/jp24/prime-runtime-broker'),
+                  'bin/prime-os-updater': pathlib.Path('os/updater/build/jp24/prime-os-updater'),
+              },
           }
           archives = {'JC11S': root / 'jc11s.zip', 'JP24': root / 'jp24.zip'}
           for artifact in manifest['artifacts']:
@@ -79,10 +89,11 @@ jobs:
               assert len(payload) == artifact['size']
               assert hashlib.sha256(payload).hexdigest() == artifact['sha256']
               with zipfile.ZipFile(archives[model]) as archive:
-                  packaged = archive.read('bin/prime-runtime-broker')
-              built = binaries[model].read_bytes()
-              assert packaged == built
-              assert artifact['files'][0]['sha256'] == hashlib.sha256(built).hexdigest()
+                  assert sorted(archive.namelist()) == sorted(binaries[model])
+                  for entry in artifact['files']:
+                      built = binaries[model][entry['path']].read_bytes()
+                      assert archive.read(entry['path']) == built
+                      assert entry['sha256'] == hashlib.sha256(built).hexdigest()
           PY
       - name: Publish immutable stable channel branch
         env:

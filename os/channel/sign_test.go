@@ -20,7 +20,7 @@ func TestChannelPackageIsRestartNone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, jcZip, jpZip, err := buildManifest("0.1.1", "Broker", []byte("jc11s-broker"), []byte("jp24-broker"))
+	raw, jcZip, jpZip, err := buildManifest("0.1.1", "Broker", []byte("jc11s-broker"), []byte("jp24-broker"), []byte("jc11s-updater"), []byte("jp24-updater"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestChannelPackageIsRestartNone(t *testing.T) {
 		t.Fatalf("unexpected Engine compatibility: %v", doc.EngineVersions)
 	}
 	for _, item := range doc.Artifacts {
-		if len(item.Files) != 1 || item.Files[0].Path != "bin/prime-runtime-broker" || item.Files[0].Mode != "0755" {
+		if len(item.Files) != 2 || item.Files[0].Path != "bin/prime-runtime-broker" || item.Files[1].Path != "bin/prime-os-updater" || item.Files[1].Mode != "0755" {
 			t.Fatalf("%+v", item)
 		}
 		if !strings.HasPrefix(item.URL, "https://raw.githubusercontent.com/Prime-Unlimited/Prime-Unlimited-OS/os-stable/") {
@@ -98,7 +98,7 @@ func TestManifestRejectsUnversionedOrEmptyRelease(t *testing.T) {
 	for _, test := range []struct{ version, notes string }{
 		{"", "notes"}, {"0.1", "notes"}, {"0.1.x", "notes"}, {"0.1.2", ""},
 	} {
-		if _, _, _, err := buildManifest(test.version, test.notes, []byte("jc11s"), []byte("jp24")); err == nil {
+		if _, _, _, err := buildManifest(test.version, test.notes, []byte("jc11s"), []byte("jp24"), []byte("ju"), []byte("pu")); err == nil {
 			t.Fatalf("accepted version %q notes %q", test.version, test.notes)
 		}
 	}

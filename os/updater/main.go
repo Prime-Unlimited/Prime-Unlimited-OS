@@ -27,6 +27,12 @@ func main() {
 		fmt.Fprintf(os.Stderr, "%s\n", err.Error())
 		os.Exit(2)
 	}
+	if executable, err := os.Executable(); err == nil {
+		if err := promoteSlotUpdater(*root, executable); err != nil {
+			fmt.Fprintf(os.Stderr, "promote updater: %s\n", err.Error())
+			os.Exit(1)
+		}
+	}
 	updater := &server{
 		root:         *root,
 		model:        *model,

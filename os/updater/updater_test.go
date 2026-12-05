@@ -37,6 +37,40 @@ func testUpdater(t *testing.T) *server {
 	return updater
 }
 
+func TestPromoteSlotUpdaterPersistsOnlyCurrentSignedSlot(t *testing.T) {
+	root := t.TempDir()
+	current := filepath.Join(root, "os", "slots", "b", "bin", "prime-os-updater")
+	if err := os.MkdirAll(filepath.Dir(current), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "os", "current"), []byte("b\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(current, []byte("new updater"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "bin", "prime-os-updater"), []byte("old updater"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := promoteSlotUpdater(root, current); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(root, "bin", "prime-os-updater"))
+	if err != nil || string(got) != "new updater" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+	if err := promoteSlotUpdater(root, filepath.Join(root, "os", "slots", "a", "bin", "prime-os-updater")); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = os.ReadFile(filepath.Join(root, "bin", "prime-os-updater"))
+	if string(got) != "new updater" {
+		t.Fatalf("inactive slot replaced updater: %q", got)
+	}
+}
+
 type published struct {
 	srv    *httptest.Server
 	hits   atomic.Int32

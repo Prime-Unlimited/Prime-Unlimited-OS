@@ -59,15 +59,15 @@ type trustKey struct {
 	PublicKey string `json:"publicKey"`
 }
 
-func buildManifest(version, notes string, jc11s, jp24 []byte) ([]byte, []byte, []byte, error) {
+func buildManifest(version, notes string, jc11s, jp24, jc11sUpdater, jp24Updater []byte) ([]byte, []byte, []byte, error) {
 	if !semver3(version) || notes == "" || len(notes) > 16<<10 {
 		return nil, nil, nil, errors.New("manifest invalid")
 	}
-	jcZip, err := zipBroker(jc11s)
+	jcZip, err := zipPayload(jc11s, jc11sUpdater)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	jpZip, err := zipBroker(jp24)
+	jpZip, err := zipPayload(jp24, jp24Updater)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -81,8 +81,8 @@ func buildManifest(version, notes string, jc11s, jp24 []byte) ([]byte, []byte, [
 		Restart:        "none",
 		KeyID:          osKeyID,
 		Artifacts: []artifact{
-			brokerArtifact("JC11S", "armv7l", "gnueabihf", "jc11s.zip", jc11s, jcZip),
-			brokerArtifact("JP24", "aarch64", "gnu", "jp24.zip", jp24, jpZip),
+			payloadArtifact("JC11S", "armv7l", "gnueabihf", "jc11s.zip", jc11s, jc11sUpdater, jcZip),
+			payloadArtifact("JP24", "aarch64", "gnu", "jp24.zip", jp24, jp24Updater, jpZip),
 		},
 	}
 	raw, err := json.Marshal(doc)
@@ -110,27 +110,39 @@ func semver3(value string) bool {
 	return true
 }
 
-func brokerArtifact(model, arch, abi, name string, binary, payload []byte) artifact {
-	sum := sha256.Sum256(binary)
+func payloadArtifact(model, arch, abi, name string, broker, updater, payload []byte) artifact {
+	brokerSum := sha256.Sum256(broker)
+	updaterSum := sha256.Sum256(updater)
 	zipSum := sha256.Sum256(payload)
 	return artifact{
 		Model: model, Architecture: arch, ABI: abi,
 		URL: channelURL + name, Size: int64(len(payload)), SHA256: hex.EncodeToString(zipSum[:]),
-		Files: []file{{Path: "bin/prime-runtime-broker", SHA256: hex.EncodeToString(sum[:]), Mode: "0755"}},
+		Files: []file{
+			{Path: "bin/prime-runtime-broker", SHA256: hex.EncodeToString(brokerSum[:]), Mode: "0755"},
+			{Path: "bin/prime-os-updater", SHA256: hex.EncodeToString(updaterSum[:]), Mode: "0755"},
+		},
 	}
 }
 
-func zipBroker(binary []byte) ([]byte, error) {
+func zipPayload(broker, updater []byte) ([]byte, error) {
 	var buf bytes.Buffer
 	writer := zip.NewWriter(&buf)
-	header := &zip.FileHeader{Name: "bin/prime-runtime-broker", Method: zip.Deflate}
-	header.SetMode(0o755)
-	entry, err := writer.CreateHeader(header)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := entry.Write(binary); err != nil {
-		return nil, err
+	for _, item := range []struct {
+		name string
+		data []byte
+	}{
+		{"bin/prime-runtime-broker", broker},
+		{"bin/prime-os-updater", updater},
+	} {
+		header := &zip.FileHeader{Name: item.name, Method: zip.Deflate}
+		header.SetMode(0o755)
+		entry, err := writer.CreateHeader(header)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := entry.Write(item.data); err != nil {
+			return nil, err
+		}
 	}
 	if err := writer.Close(); err != nil {
 		return nil, err
