@@ -23,7 +23,7 @@ Endpoints:
 The service checks automatically at startup. Mutation endpoints use the same
 device-owned bearer token as the main runtime; it is never stored in GitHub.
 
-Current signed channel: Modloader `0.2.0` revision `33`. Revision 34 enables the
+Current signed channel: Modloader `0.2.0` revision `34`. Revision 34 enables the
 JP24 5.4.0 live USB import path only for the exact verified Engine binary
 SHA-256 and an approved enabled media-import Mod. The existing firmware and
 architecture checks still reject all other profiles. Revision 32 removes the
