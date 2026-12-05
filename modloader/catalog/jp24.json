@@ -126,6 +126,43 @@
       "sha256": "277111480ab656b822bbc75a0abce2d13d12d6eb12eb6c42285850df878bec95",
       "size": 832490,
       "version": "0.1.4"
+    },
+    {
+      "abi": "gnu",
+      "approval": {
+        "devices": [
+          "JP24"
+        ],
+        "maintainer": "Prime Unlimited"
+      },
+      "architecture": "aarch64",
+      "description": "JP24 5.4.0 import confirmed by the device owner; exact Engine binary gate in Modloader r34.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/836381038",
+      "entrypoint": "usb-copy/start.sh",
+      "firmware": [
+        "5.3.0",
+        "5.4.0"
+      ],
+      "id": "usb-copy-jp24",
+      "models": [
+        "JP24"
+      ],
+      "name": "USB Copy",
+      "overlay": "usb-copy/ui/USBCopy.qml",
+      "release": {
+        "artifactSha256": "e1ce4ba1ce409946cbfd0f7500161634b24baa9d2cf3be8db1785fd8be63450c",
+        "hardwareVerification": "recorded-separately"
+      },
+      "revision": 1,
+      "service": {
+        "binary": "usb-copy/bin/usb-copy-service-aarch64",
+        "capability": "media-import",
+        "sha256": "ffe06d8f1a8369691be9d45e2884d9ad65f72d7f12d519d86c2e577e10e80d67"
+      },
+      "sha256": "e1ce4ba1ce409946cbfd0f7500161634b24baa9d2cf3be8db1785fd8be63450c",
+      "size": 837228,
+      "status": "development",
+      "version": "0.1.7"
     }
   ],
   "schemaVersion": 2

@@ -1,0 +1,11 @@
+{
+  "assets": {
+    "jp24": {
+      "id": 836381038,
+      "name": "usb-copy-v0.1.7-jp24.zip",
+      "sha256": "e1ce4ba1ce409946cbfd0f7500161634b24baa9d2cf3be8db1785fd8be63450c",
+      "size": 837228
+    }
+  },
+  "tag": "mod-usb-copy-v0.1.7"
+}
