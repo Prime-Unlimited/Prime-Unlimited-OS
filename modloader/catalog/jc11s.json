@@ -79,8 +79,8 @@
         "panel": "remote-touch-fx/ui/Panel.qml",
         "tile": "remote-touch-fx/ui/tile.png"
       },
-      "description": "Engine OS 5.4.0 Touch FX control with corrected vertical HI/LO mapping.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/834500853",
+      "description": "Engine OS 5.4.0 Touch FX control with Android and paired HTTP clients.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/834694308",
       "entrypoint": "remote-touch-fx/start.sh",
       "firmware": [
         "5.4.0"
@@ -92,19 +92,19 @@
       "name": "Remote Touch FX",
       "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
       "release": {
-        "artifactSha256": "b44714e2d7616e85b342a126c68e191fadd3b7a230b9243d7bc24fbb0bcd3188",
+        "artifactSha256": "7ebe6ba125e00acd0b3a0e4c595f2096809a02451876ae890522dfee8c0f53ae",
         "hardwareVerification": "not-performed"
       },
-      "revision": 6,
+      "revision": 7,
       "service": {
         "binary": "remote-touch-fx/bin/server",
         "capability": "remote-control",
-        "sha256": "707c7de9bc7a0b5ec681858492a4e80a04cbe6edf32e0b5be498f7eed4387fae"
+        "sha256": "6cffdbb53aeb006a81fe9b6eb05219f40757c46a9a4583d19b09f9b5d6883f6e"
       },
-      "sha256": "b44714e2d7616e85b342a126c68e191fadd3b7a230b9243d7bc24fbb0bcd3188",
-      "size": 22038,
+      "sha256": "7ebe6ba125e00acd0b3a0e4c595f2096809a02451876ae890522dfee8c0f53ae",
+      "size": 23187,
       "status": "development",
-      "version": "0.1.5"
+      "version": "0.2.0"
     },
     {
       "abi": "gnueabihf",
