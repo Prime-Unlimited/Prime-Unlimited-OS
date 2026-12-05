@@ -4,7 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Semantic Prime Unlimited OS version
+        description: Semantic OS version, for example 0.1.2
+        required: true
+        type: string
+      notes:
+        description: User-visible release notes
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        description: Semantic OS version
         required: true
         type: string
       notes:
@@ -13,9 +23,91 @@ on:
         type: string
 
 jobs:
-  publish:
-    uses: Prime-Unlimited/Prime-Unlimited-OS/.github/workflows/os-stable-update.yml@feat/prime-unlimited-mod-loader
-    with:
-      version: ${{ inputs.version }}
-      notes: ${{ inputs.notes }}
-    secrets: inherit
+  build-test-publish:
+    runs-on: ubuntu-24.04
+    environment: mod-release
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.24.x'}
+      - name: Install ARM runtime compiler
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-linux-gnueabihf
+      - name: Test runtime, broker, channel, and updater
+        run: |
+          (cd os/runtime/client && go test ./...)
+          (cd os/broker && go test ./...)
+          (cd os/channel && go test ./...)
+          (cd os/updater && go test ./...)
+          os/runtime/build.sh
+          os/runtime/launch_test.sh
+      - name: Build brokers reproducibly
+        run: |
+          os/broker/build.sh
+          os/updater/build.sh
+          sha256sum os/broker/build/jc11s/prime-runtime-broker os/broker/build/jp24/prime-runtime-broker
+          sha256sum os/updater/build/jc11s/prime-os-updater os/updater/build/jp24/prime-os-updater
+      - name: Build and verify signed channel
+        env:
+          OS_UPDATE_ED25519_PRIVATE: ${{ secrets.OS_UPDATE_ED25519_PRIVATE }}
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          test -n "$OS_UPDATE_ED25519_PRIVATE" || { echo "OS_UPDATE_ED25519_PRIVATE is not configured."; exit 1; }
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$OS_UPDATE_ED25519_PRIVATE" > "$key"
+          mkdir -p release
+          (cd os/channel && go run . \
+            -jc11s ../broker/build/jc11s/prime-runtime-broker \
+            -jp24 ../broker/build/jp24/prime-runtime-broker \
+            -jc11s-updater ../updater/build/jc11s/prime-os-updater \
+            -jp24-updater ../updater/build/jp24/prime-os-updater \
+            -out ../../release -key "$key" \
+            -trust trust/prime-unlimited-os-1.json \
+            -version "$VERSION" -notes "$NOTES")
+          python3 - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          root = pathlib.Path('release')
+          manifest = json.loads((root / 'manifest.json').read_text())
+          binaries = {
+              'JC11S': {
+                  'bin/prime-runtime-broker': pathlib.Path('os/broker/build/jc11s/prime-runtime-broker'),
+                  'bin/prime-os-updater': pathlib.Path('os/updater/build/jc11s/prime-os-updater'),
+              },
+              'JP24': {
+                  'bin/prime-runtime-broker': pathlib.Path('os/broker/build/jp24/prime-runtime-broker'),
+                  'bin/prime-os-updater': pathlib.Path('os/updater/build/jp24/prime-os-updater'),
+              },
+          }
+          archives = {'JC11S': root / 'jc11s.zip', 'JP24': root / 'jp24.zip'}
+          for artifact in manifest['artifacts']:
+              model = artifact['model']
+              payload = archives[model].read_bytes()
+              assert len(payload) == artifact['size']
+              assert hashlib.sha256(payload).hexdigest() == artifact['sha256']
+              with zipfile.ZipFile(archives[model]) as archive:
+                  assert sorted(archive.namelist()) == sorted(binaries[model])
+                  for entry in artifact['files']:
+                      built = binaries[model][entry['path']].read_bytes()
+                      assert archive.read(entry['path']) == built
+                      assert entry['sha256'] == hashlib.sha256(built).hexdigest()
+          PY
+      - name: Publish immutable stable channel branch
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          worktree=$(mktemp -d)
+          trap 'git worktree remove --force "$worktree" 2>/dev/null || true; rm -rf "$worktree"' EXIT
+          git fetch origin os-stable
+          git worktree add --detach "$worktree" origin/os-stable
+          cp release/manifest.json release/manifest.sig.json release/jc11s.zip release/jp24.zip "$worktree/os/update/"
+          cd "$worktree"
+          git config user.name "prime-unlimited-os-pipeline"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add os/update
+          git diff --cached --quiet && { echo "Stable channel already contains this release."; exit 0; }
+          git commit -m "chore(os): publish signed Prime Unlimited OS ${VERSION}"
+          git push origin HEAD:os-stable
