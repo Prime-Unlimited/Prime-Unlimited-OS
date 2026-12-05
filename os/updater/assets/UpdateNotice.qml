@@ -15,60 +15,64 @@ Item {
     property bool busy: false
     property bool completed: !updateAvailable && installed !== "" && installed === available
 
-    Rectangle { anchors.fill: parent; color: "#d9101215" }
+    Rectangle { anchors.fill: parent; color: "#99000000" }
+    MouseArea { anchors.fill: parent }
 
     Rectangle {
-        width: 650
-        height: 390
+        width: Math.min(parent.width - 48, 560)
+        height: 360
         anchors.centerIn: parent
-        radius: 16
-        color: "#191c20"
-        border.color: notice.completed ? "#56c596" : "#ff541c"
-        border.width: 2
+        radius: 10
+        color: "#20262d"
+        border.color: "#58616a"
+        border.width: 1
 
         Text {
-            x: 28; y: 24; width: 594
-            color: "#f4f2ee"; font.pixelSize: 24; font.bold: true
+            x: 24; y: 22; width: parent.width - 48
+            horizontalAlignment: Text.AlignHCenter
+            color: "#f4f6f8"; font.pixelSize: 25; font.weight: Font.DemiBold
             text: notice.completed ? "PRIME UNLIMITED OS AKTUALISIERT" : (notice.busy ? "PRIME UNLIMITED OS WIRD AKTUALISIERT" : "PRIME UNLIMITED OS UPDATE")
         }
         Text {
-            x: 28; y: 68; width: 594
-            color: "#d5d8de"; font.pixelSize: 17; wrapMode: Text.WordWrap
+            x: 24; y: 66; width: parent.width - 48
+            horizontalAlignment: Text.AlignHCenter
+            color: "#d9dee3"; font.pixelSize: 18; wrapMode: Text.WordWrap
             text: notice.completed ? ("Version " + notice.installed + " wurde erfolgreich installiert.") : ("Version " + (notice.available || "?") + " ist verfügbar. Installiert ist " + (notice.installed || "?") + ".")
         }
         Text {
-            x: 28; y: 108; width: 594; height: 76
+            x: 24; y: 108; width: parent.width - 48; height: 70
             visible: !notice.busy && !notice.completed
-            color: "#bfc3c9"; font.pixelSize: 14; wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            color: "#b9c1c8"; font.pixelSize: 14; wrapMode: Text.WordWrap
             maximumLineCount: 4; elide: Text.ElideRight
             text: notice.notes
         }
         Text {
-            x: 28; y: 195; width: 594
+            x: 24; y: 174; width: parent.width - 48
             visible: notice.busy || notice.completed
             horizontalAlignment: Text.AlignHCenter
             color: notice.completed ? "#73d6a3" : "#f4f2ee"; font.pixelSize: 18; font.bold: true
             text: notice.completed ? "Installation abgeschlossen" : (notice.phase || "Update wird vorbereitet")
         }
         Rectangle {
-            x: 28; y: 236; width: 594; height: 26; radius: 13
+            x: 24; y: 218; width: parent.width - 48; height: 22; radius: 11
             visible: notice.busy || notice.completed
             color: "#3a3f45"
             Rectangle {
-                height: parent.height; radius: 13
+                height: parent.height; radius: 11
                 color: notice.completed ? "#56c596" : "#ff541c"
                 width: parent.width * Math.max(0, Math.min(100, notice.completed ? 100 : notice.progress)) / 100
             }
         }
         Text {
-            x: 28; y: 272; width: 594
+            x: 24; y: 248; width: parent.width - 48
             visible: notice.busy || notice.completed
             horizontalAlignment: Text.AlignHCenter
             color: "white"; font.pixelSize: 18; font.bold: true
             text: (notice.completed ? 100 : Math.max(0, Math.min(100, notice.progress))) + "%"
         }
         Text {
-            x: 28; y: 305; width: 594
+            x: 24; y: 280; width: parent.width - 48
             visible: notice.message !== ""
             horizontalAlignment: Text.AlignHCenter
             color: "#ff9b78"; font.pixelSize: 14; wrapMode: Text.WordWrap
@@ -76,22 +80,22 @@ Item {
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 326; spacing: 16
+            y: 300; spacing: 12
             Rectangle {
                 visible: !notice.busy && !notice.completed
-                width: 180; height: 46; radius: 9; color: "#33373c"
+                width: 160; height: 42; radius: 8; color: "#33373c"
                 Text { anchors.centerIn: parent; color: "white"; font.bold: true; text: "SPÄTER" }
                 MouseArea { anchors.fill: parent; onClicked: notice.post("/api/v1/later") }
             }
             Rectangle {
                 visible: !notice.busy && !notice.completed && !notice.restartPending
-                width: 210; height: 46; radius: 9; color: "#ff541c"
+                width: 200; height: 42; radius: 8; color: "#ff541c"
                 Text { anchors.centerIn: parent; color: "white"; font.bold: true; text: "JETZT INSTALLIEREN" }
                 MouseArea { anchors.fill: parent; onClicked: notice.post("/api/v1/install") }
             }
             Rectangle {
                 visible: notice.completed
-                width: 210; height: 46; radius: 9; color: "#56a97f"
+                width: 190; height: 42; radius: 8; color: "#56a97f"
                 Text { anchors.centerIn: parent; color: "white"; font.bold: true; text: "SCHLIESSEN" }
                 MouseArea { anchors.fill: parent; onClicked: notice.post("/api/v1/dismiss") }
             }
