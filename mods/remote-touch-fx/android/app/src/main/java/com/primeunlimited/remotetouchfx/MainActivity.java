@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.view.*;
 import android.webkit.*;
+import android.webkit.JavascriptInterface;
 import android.widget.*;
 import java.io.*;
 import java.net.*;
@@ -81,6 +82,10 @@ public final class MainActivity extends Activity {
     private void openController(String host, int port, String token) {
         WebView web = new WebView(this); web.setBackgroundColor(Color.rgb(16,21,29)); WebSettings settings = web.getSettings(); settings.setJavaScriptEnabled(true); settings.setDomStorageEnabled(true); settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.setWebViewClient(new WebViewClient() { @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) { if (response.getStatusCode() == 401) getPreferences(MODE_PRIVATE).edit().remove("token_" + host).apply(); } });
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void close() { runOnUiThread(() -> finishAndRemoveTask()); }
+            @JavascriptInterface public void pairingLost() { runOnUiThread(() -> { getPreferences(MODE_PRIVATE).edit().remove("token_" + host).apply(); recreate(); }); }
+        }, "NativeApp");
         root.removeAllViews(); root.addView(web, new FrameLayout.LayoutParams(-1,-1)); web.loadUrl("http://" + host + ":" + port + "/?token=" + token);
     }
 

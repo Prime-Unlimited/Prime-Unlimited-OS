@@ -2,6 +2,7 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <ifaddrs.h>
 #include <netinet/in.h>
 #include <signal.h>
 #include <stdio.h>
@@ -29,6 +30,19 @@ static char bridge_state[BODY_MAX] = "{\"bridgeOnline\":false}";
 static time_t bridge_seen;
 static time_t paired_at;
 static char paired_address[INET_ADDRSTRLEN];
+
+static void lan_address(char *out, size_t capacity) {
+    struct ifaddrs *interfaces = NULL;
+    snprintf(out, capacity, "127.0.0.1");
+    if (getifaddrs(&interfaces) != 0) return;
+    for (struct ifaddrs *item = interfaces; item; item = item->ifa_next) {
+        if (!item->ifa_addr || item->ifa_addr->sa_family != AF_INET) continue;
+        struct sockaddr_in *address = (struct sockaddr_in *)item->ifa_addr;
+        if ((ntohl(address->sin_addr.s_addr) >> 24) == 127) continue;
+        if (inet_ntop(AF_INET, &address->sin_addr, out, capacity)) break;
+    }
+    freeifaddrs(interfaces);
+}
 
 static void stop_server(int sig) { (void)sig; running = 0; }
 
@@ -147,7 +161,9 @@ static void handle_http(int fd, const struct sockaddr_in *peer) {
         reply_bytes(fd, 200, "text/html; charset=utf-8", web_app, web_app_len); return;
     }
     if (!strcmp(method, "GET") && !strcmp(target, "/v1/info")) {
-        reply_text(fd, 200, "application/json", "{\"protocol\":1,\"name\":\"Prime Remote Touch FX\",\"model\":\"Prime\",\"port\":9139}"); return;
+        char address[INET_ADDRSTRLEN], response[256]; lan_address(address, sizeof(address));
+        snprintf(response, sizeof(response), "{\"protocol\":1,\"name\":\"Prime Remote Touch FX\",\"model\":\"Prime\",\"port\":9139,\"httpUrl\":\"http://%s:9139/\"}", address);
+        reply_text(fd, 200, "application/json", response); return;
     }
     if (!strcmp(method, "POST") && !strcmp(target, "/v1/pair/start") && is_loopback(peer)) {
         new_pairing_code();

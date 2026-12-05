@@ -3,13 +3,11 @@ name: Remote Touch FX Android
 on:
   workflow_dispatch:
   push:
+    tags: ['remote-touch-fx-android-v*']
     branches: [feat/remote-touch-fx]
-    paths:
-      - 'mods/remote-touch-fx/android/**'
-      - '.github/workflows/remote-touch-fx-android.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -28,6 +26,12 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: remote-touch-fx-android-0.1.0
+          name: remote-touch-fx-android-0.2.0
           path: mods/remote-touch-fx/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish tagged APK
+        if: startsWith(github.ref, 'refs/tags/remote-touch-fx-android-v')
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          cp mods/remote-touch-fx/android/app/build/outputs/apk/debug/app-debug.apk remote-touch-fx-android-0.2.0.apk
+          gh release create "$GITHUB_REF_NAME" remote-touch-fx-android-0.2.0.apk --repo "$GITHUB_REPOSITORY" --verify-tag --title "Remote Touch FX Android 0.2.0" --notes "Android controller for Remote Touch FX 0.2.0."

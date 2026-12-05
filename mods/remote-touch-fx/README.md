@@ -5,7 +5,7 @@ the same LAN. The PRIME Control Center panel starts a five-minute, six-digit
 pairing window. The Android app discovers the service by UDP broadcast, pairs
 once, and opens the controller in forced landscape mode.
 
-Version 0.1.5 uses the `TouchFxViewInterface` verified on Engine OS 5.4.0.
+Version 0.2.0 uses the `TouchFxViewInterface` verified on Engine OS 5.4.0.
 Effect selection, channel assignment, latch, XY touch and the first effect
 parameter are forwarded to the native Engine interface. The PRIME panel polls
 the local service and replaces the pairing code with an explicit confirmation
@@ -19,6 +19,17 @@ the Android touch surface clears `touched`, resets X/Y to the neutral center,
 and hides the Android pointer instead of preserving the previous position.
 The Android top-to-bottom Y coordinate is inverted for Engine's bottom-to-top
 Touch FX axis, so the visible HI and LO regions match the native effect.
+
+The PRIME panel offers separate QR codes for the Android APK published in the
+GitHub release and for the controller's local HTTP address. The browser client
+uses the same six-digit pairing flow and therefore works without installing an
+app. The Android title-bar close button exits the app. If a saved pairing is
+revoked or rejected, the app removes only that PRIME's saved token and returns
+to discovery and pairing instead of remaining on a disconnected controller.
+
+The Android launcher icon is built from `android/app-icon.svg`; the packaged
+512 px PNG lives in the Android drawable resources. GitHub Actions builds the
+APK and attaches it to the matching `remote-touch-fx-android-v*` release tag.
 
 Ports: UDP 9138 discovery, TCP 9139 controller/API. Traffic remains in the
 local network. No cloud account is used.
