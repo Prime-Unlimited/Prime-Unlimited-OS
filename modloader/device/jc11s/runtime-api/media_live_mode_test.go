@@ -74,6 +74,23 @@ func TestJC11S54LiveProfileIsExact(t *testing.T) {
 	}
 }
 
+func TestJP2454LiveProfileIsExact(t *testing.T) {
+	s := &server{mediaImportWrites: true, mediaImportLive: true, model: "JP24", firmware: "5.4.0", architecture: "aarch64", abi: "gnu"}
+	if !s.mediaLiveAvailable() || mediaLiveEngineSHA(s.model, s.firmware, s.architecture, s.abi) != mediaLiveEngineSHAJP2454 {
+		t.Fatal("verified JP24 5.4 profile rejected")
+	}
+	for _, mutate := range []func(){
+		func() { s.firmware = "5.5.0" },
+		func() { s.firmware = "5.4.0"; s.architecture = "armv7l" },
+		func() { s.architecture = "aarch64"; s.abi = "gnueabihf" },
+	} {
+		mutate()
+		if s.mediaLiveAvailable() {
+			t.Fatal("unverified JP24 profile accepted")
+		}
+	}
+}
+
 func TestAdditionalAudioContainersRequireVerifiedLiveProfile(t *testing.T) {
 	s := &server{mediaImportWrites: true, mediaImportLive: true, model: "JP24", firmware: "5.3.0", architecture: "aarch64", abi: "gnu"}
 	for _, ext := range []string{"mp3", "WAV", "flac", "aiff"} {

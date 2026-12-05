@@ -9,7 +9,12 @@ else
     # yet, so it remains exact to the currently verified JP24 firmware.
     FIRMWARE=5.3.0
 fi
+set --
+if [ "$FIRMWARE" = 5.4.0 ]; then
+    set -- -media-import-live -media-import-writes
+fi
 exec "$ROOT/bin/prime-unlimited-runtime-api" \
+    "$@" \
     -listen 127.0.0.1:8098 \
     -model JP24 \
     -firmware "$FIRMWARE" \
