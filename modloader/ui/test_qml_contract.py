@@ -1,3 +1,6 @@
+import base64
+import re
+import struct
 import unittest
 from pathlib import Path
 
@@ -113,8 +116,16 @@ class QmlContractTests(unittest.TestCase):
         tiles = Path(__file__).with_name("ControlCenterTiles.qml").read_text(encoding="utf-8")
         self.assertIn('/api/v1/control-center-tiles', tiles)
         self.assertIn('tileComponent.createObject(flow', tiles)
-        self.assertIn('prime_unlimited_mod_loader.svg', tiles)
+        self.assertIn('data:image/png;base64,', tiles)
         self.assertIn('panelLoader.source = source + "?" + Date.now()', tiles)
+
+        match = re.search(r'data:image/png;base64,([A-Za-z0-9+/=]+)', tiles)
+        self.assertIsNotNone(match)
+        embedded = base64.b64decode(match.group(1), validate=True)
+        artwork = Path(__file__).with_name("assets") / "prime_unlimited_mod_loader.png"
+        self.assertEqual(embedded, artwork.read_bytes())
+        self.assertEqual(embedded[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(struct.unpack(">II", embedded[16:24]), (256, 104))
 
 
     def test_modloader_does_not_own_the_os_about_control(self):
