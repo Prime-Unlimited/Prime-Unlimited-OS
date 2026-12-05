@@ -20,6 +20,34 @@ type onceAudioSource struct {
 	frame *audio.AudioFrame
 }
 
+type controllerRemoteSink struct {
+	mu     sync.Mutex
+	frames int
+	active bool
+}
+
+func (s *controllerRemoteSink) WriteRemote(frame audio.AudioFrame) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if frame.Kind != audio.AudioKindRemote {
+		return io.ErrUnexpectedEOF
+	}
+	s.frames++
+	return nil
+}
+func (s *controllerRemoteSink) Activate() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.active = true
+	return nil
+}
+func (s *controllerRemoteSink) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.active = false
+	return nil
+}
+
 func (s *onceAudioSource) Next(uint32) (*audio.AudioFrame, uint64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -72,6 +100,9 @@ func TestControllerDeckAndAudioSession(t *testing.T) {
 	}
 	host.audioSource = makeSource(1000)
 	guest.audioSource = makeSource(3000)
+	hostSink, guestSink := new(controllerRemoteSink), new(controllerRemoteSink)
+	host.audioSink = func() (audio.RemoteFrameSink, error) { return hostSink, nil }
+	guest.audioSink = func() (audio.RemoteFrameSink, error) { return guestSink, nil }
 	deckAddress, audioAddress := freeTCPAddress(t), freeTCPAddress(t)
 	hostBody := `{"address":"` + deckAddress + `","audioAddress":"` + audioAddress + `","peerFingerprint":"` + guest.fingerprint + `"}`
 	guestBody := `{"address":"` + deckAddress + `","audioAddress":"` + audioAddress + `","peerFingerprint":"` + host.fingerprint + `"}`
@@ -106,6 +137,14 @@ func TestControllerDeckAndAudioSession(t *testing.T) {
 	remote, _, ready = host.remoteAudio.Load()
 	if !ready || remote.Kind != audio.AudioKindRemote || binary.LittleEndian.Uint32(remote.PCM[:4]) != 3000 {
 		t.Fatalf("host remote stem: %+v ready=%t", remote, ready)
+	}
+	for _, sink := range []*controllerRemoteSink{hostSink, guestSink} {
+		sink.mu.Lock()
+		frames, active := sink.frames, sink.active
+		sink.mu.Unlock()
+		if frames == 0 || !active {
+			t.Fatalf("remote ring sink inactive: frames=%d active=%t", frames, active)
+		}
 	}
 }
 

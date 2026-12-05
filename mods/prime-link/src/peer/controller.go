@@ -26,6 +26,7 @@ type Controller struct {
 	listener      net.Listener
 	audioListener net.Listener
 	audioSource   func() (audio.FrameSource, io.Closer, error)
+	audioSink     func() (audio.RemoteFrameSink, error)
 	commonMix     audio.LatestMix
 	remoteAudio   audio.LatestMix
 	streamDone    chan struct{}
@@ -47,6 +48,14 @@ func (c *Controller) EnableAudioBroker(socket, token string) {
 			return nil, nil, err
 		}
 		return source, ring, nil
+	}
+}
+
+// EnableRemoteAudioBroker opens the writable Deck 4 ring only after the
+// separate media connection has authenticated its pinned peer.
+func (c *Controller) EnableRemoteAudioBroker(socket, token string) {
+	c.audioSink = func() (audio.RemoteFrameSink, error) {
+		return audio.AttachRemoteRing(socket, token)
 	}
 }
 
@@ -331,10 +340,16 @@ func (c *Controller) start(host bool, address, audioAddress, pin string) error {
 					mediaErr = media.HandshakeContext(ctx)
 				}
 				if mediaErr == nil {
-					if host {
-						mediaErr = audio.RunHostAudio(ctx, media, source, &c.commonMix, &c.remoteAudio)
-					} else {
-						mediaErr = audio.RunGuestAudio(ctx, media, source, &c.commonMix, &c.remoteAudio)
+					var sink audio.RemoteFrameSink
+					if c.audioSink != nil {
+						sink, mediaErr = c.audioSink()
+					}
+					if mediaErr == nil {
+						if host {
+							mediaErr = audio.RunHostAudioWithSink(ctx, media, source, &c.commonMix, &c.remoteAudio, sink)
+						} else {
+							mediaErr = audio.RunGuestAudioWithSink(ctx, media, source, &c.commonMix, &c.remoteAudio, sink)
+						}
 					}
 				}
 				if media != nil {

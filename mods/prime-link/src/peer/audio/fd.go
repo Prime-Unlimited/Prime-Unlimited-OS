@@ -20,8 +20,8 @@ func AttachOutputRing(socketPath, token string) (*Ring, error) {
 	return MapOutputRing(file)
 }
 
-// AttachRemoteRing receives a scoped writable FD only from a future remote
-// input broker. It does not open the root-owned ring path by name.
+// AttachRemoteRing receives a scoped writable FD from the remote input
+// broker. It does not open the root-owned ring path by name.
 func AttachRemoteRing(socketPath, token string) (*RemoteRingWriter, error) {
 	file, err := requestRingDescriptor(socketPath, token)
 	if err != nil {

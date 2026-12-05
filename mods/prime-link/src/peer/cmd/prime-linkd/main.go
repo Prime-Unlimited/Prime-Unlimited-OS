@@ -22,9 +22,10 @@ func main() {
 		log.Fatal("Prime Link requires the managed Modloader service")
 	}
 	var credentials struct {
-		BrokerToken string `json:"brokerToken"`
-		AudioSocket string `json:"audioSocket"`
-		AudioSource string `json:"audioSource"`
+		BrokerToken       string `json:"brokerToken"`
+		AudioSocket       string `json:"audioSocket"`
+		AudioSource       string `json:"audioSource"`
+		RemoteAudioSocket string `json:"remoteAudioSocket"`
 	}
 	decoder := json.NewDecoder(io.LimitReader(os.Stdin, 32769))
 	if err := decoder.Decode(&credentials); err != nil {
@@ -45,6 +46,9 @@ func main() {
 		controller.EnableAudioBroker(credentials.AudioSocket, credentials.BrokerToken)
 	} else if credentials.AudioSocket != "" {
 		log.Print("audio sender disabled: local source is not isolated from remote Deck 4")
+	}
+	if credentials.RemoteAudioSocket != "" {
+		controller.EnableRemoteAudioBroker(credentials.RemoteAudioSocket, credentials.BrokerToken)
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/v1/decks", bridge)
