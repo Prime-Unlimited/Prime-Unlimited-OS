@@ -88,3 +88,13 @@ func TestDeckAudioOverlayToken(t *testing.T) {
 		t.Fatalf("deck-audio overlay token: %d", w.Code)
 	}
 }
+
+func TestPrimeLinkAudioOverlayCapabilityIsIdentityScoped(t *testing.T) {
+	spec := &serviceSpec{Capability: "prime-link-audio"}
+	if !overlayBridgeCapable("prime-link", spec) {
+		t.Fatal("Prime Link audio service lost its deck overlay")
+	}
+	if overlayBridgeCapable("another-mod", spec) || overlayBridgeCapable("prime-link", nil) {
+		t.Fatal("unrelated service gained Prime Link overlay access")
+	}
+}

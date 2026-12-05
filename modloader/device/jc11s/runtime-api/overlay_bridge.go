@@ -5,6 +5,11 @@ import (
 	"path/filepath"
 )
 
+func overlayBridgeCapable(id string, spec *serviceSpec) bool {
+	return spec != nil && (spec.Capability == "deck-telemetry" || spec.Capability == "deck-audio" ||
+		(id == "prime-link" && spec.Capability == "prime-link-audio"))
+}
+
 // The trusted OverlayHost may hand a service's scoped broker token only to
 // its matching enabled deck-telemetry overlay. Package QML never sees the
 // root mutation token.
@@ -31,7 +36,7 @@ func (s *server) handleOverlayBridgeToken(w http.ResponseWriter, r *http.Request
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "safety state unavailable"})
 		return
 	}
-	if !ok || !item.Enabled || item.Overlay == "" || item.Service == nil || (item.Service.Capability != "deck-telemetry" && item.Service.Capability != "deck-audio") || safety.SafeMode || safety.Mods[id].Quarantined || !s.serviceApproved(item) {
+	if !ok || !item.Enabled || item.Overlay == "" || !overlayBridgeCapable(id, item.Service) || safety.SafeMode || safety.Mods[id].Quarantined || !s.serviceApproved(item) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "bridge unavailable"})
 		return
 	}
