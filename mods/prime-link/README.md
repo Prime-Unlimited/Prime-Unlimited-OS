@@ -67,7 +67,11 @@ JP24. `AUDIO_TRANSPORT.md` lists the wire format and the remaining media
 integration work.
 
 The draft Modloader adds a scoped Unix descriptor broker for the root-owned
-playback ring. `src/peer/audio/fd.go` and `source.go` attach to that ring and
+playback ring. A separate capability-scoped broker provides a writable Deck 4
+remote-input ring only to the approved `prime-link` service with
+`prime-link-audio`; each descriptor request clears the active flag. The daemon
+is not yet attached to this broker in a live session, and no Engine input hook
+is loaded by the managed package. `src/peer/audio/fd.go` and `source.go` attach to the playback ring and
 convert new eight-channel blocks into bounded stereo transport frames. This
 runtime change passed isolated JP24 tests but is not deployed with the tap;
 When a managed `deck-audio` service receives `audioSocket`, `prime-linkd`

@@ -38,6 +38,10 @@ func (s *server) serveAudioRingClient(conn *net.UnixConn) {
 }
 
 func (s *server) audioRingAuthorized(token string) bool {
+	return s.ringAuthorized(token, "deck-audio", "")
+}
+
+func (s *server) ringAuthorized(token, capability, modID string) bool {
 	if len(token) != 64 {
 		return false
 	}
@@ -52,7 +56,8 @@ func (s *server) audioRingAuthorized(token string) bool {
 		return false
 	}
 	for id, item := range state.Mods {
-		if !item.Enabled || item.Service == nil || item.Service.Capability != "deck-audio" ||
+		if (modID != "" && id != modID) || !item.Enabled || item.Service == nil ||
+			item.Service.Capability != capability ||
 			safety.Mods[id].Quarantined || !s.serviceApproved(item) {
 			continue
 		}

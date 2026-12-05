@@ -30,15 +30,16 @@ type serviceSpec struct {
 }
 
 type serviceCredentials struct {
-	AudioSocket   string     `json:"audioSocket,omitempty"`
-	AudioSource   string     `json:"audioSource,omitempty"`
-	RuntimeSocket string     `json:"runtimeSocket,omitempty"`
-	RuntimeToken  string     `json:"runtimeToken,omitempty"`
-	RuntimeMod    string     `json:"runtimeMod,omitempty"`
-	TLS           serviceTLS `json:"tls"`
-	BrokerURL     string     `json:"brokerUrl"`
-	BrokerToken   string     `json:"brokerToken"`
-	WebToken      string     `json:"webToken"`
+	AudioSocket       string     `json:"audioSocket,omitempty"`
+	AudioSource       string     `json:"audioSource,omitempty"`
+	RemoteAudioSocket string     `json:"remoteAudioSocket,omitempty"`
+	RuntimeSocket     string     `json:"runtimeSocket,omitempty"`
+	RuntimeToken      string     `json:"runtimeToken,omitempty"`
+	RuntimeMod        string     `json:"runtimeMod,omitempty"`
+	TLS               serviceTLS `json:"tls"`
+	BrokerURL         string     `json:"brokerUrl"`
+	BrokerToken       string     `json:"brokerToken"`
+	WebToken          string     `json:"webToken"`
 }
 
 type serviceRecord struct {
@@ -252,6 +253,9 @@ func startManagedService(root string, item installedMod) error {
 		credentials.AudioSocket = audioRingSocketPath()
 		credentials.AudioSource = "post-mix-playback"
 	}
+	if item.ID == "prime-link" && item.Service.Capability == "prime-link-audio" {
+		credentials.RemoteAudioSocket = remoteRingSocketPath()
+	}
 	if runtimeCapture {
 		token, err := readOwnedFile(filepath.Join(root, "os", "broker.token"), 128, "broker token")
 		if err != nil || len(strings.TrimSpace(string(token))) != 64 {
@@ -280,7 +284,7 @@ func startManagedService(root string, item installedMod) error {
 		command = []string{executable, "--runtime-managed"}
 	}
 	addressFamilies := "AF_INET AF_UNIX"
-	if item.Service.Capability == "deck-telemetry" || item.Service.Capability == "deck-audio" {
+	if item.Service.Capability == "deck-telemetry" || item.Service.Capability == "deck-audio" || item.Service.Capability == "prime-link-audio" {
 		addressFamilies = "AF_INET AF_INET6 AF_UNIX"
 	}
 	args := []string{"--quiet", "--unit=" + serviceName(item.ID),

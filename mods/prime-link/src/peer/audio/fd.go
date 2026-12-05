@@ -12,6 +12,26 @@ import (
 // receives one read-only descriptor. The scoped token is sent only over the
 // local socket and never appears in process arguments or a URL.
 func AttachOutputRing(socketPath, token string) (*Ring, error) {
+	file, err := requestRingDescriptor(socketPath, token)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return MapOutputRing(file)
+}
+
+// AttachRemoteRing receives a scoped writable FD only from a future remote
+// input broker. It does not open the root-owned ring path by name.
+func AttachRemoteRing(socketPath, token string) (*RemoteRingWriter, error) {
+	file, err := requestRingDescriptor(socketPath, token)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return MapRemoteRingWriter(file)
+}
+
+func requestRingDescriptor(socketPath, token string) (*os.File, error) {
 	if socketPath == "" || len(token) != 64 {
 		return nil, errors.New("invalid audio broker credentials")
 	}
@@ -63,7 +83,5 @@ func AttachOutputRing(socketPath, token string) (*Ring, error) {
 		return nil, errors.New("expected one audio ring descriptor")
 	}
 	syscall.CloseOnExec(descriptors[0])
-	file := os.NewFile(uintptr(descriptors[0]), "prime-link-output-ring")
-	defer file.Close()
-	return MapOutputRing(file)
+	return os.NewFile(uintptr(descriptors[0]), "prime-link-audio-ring"), nil
 }

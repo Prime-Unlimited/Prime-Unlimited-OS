@@ -76,3 +76,59 @@ func TestAttachOutputRingReceivesDescriptor(t *testing.T) {
 		t.Fatal("accepted weak token")
 	}
 }
+
+func TestAttachRemoteRingReceivesWritableDescriptor(t *testing.T) {
+	file, err := os.CreateTemp(t.TempDir(), "remote-ring-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	if err := file.Truncate(remoteRingBytes); err != nil {
+		t.Fatal(err)
+	}
+	header := make([]byte, remoteHeaderBytes)
+	copy(header, "PLR1")
+	binary.LittleEndian.PutUint32(header[4:8], 1)
+	binary.LittleEndian.PutUint32(header[8:12], 44100)
+	binary.LittleEndian.PutUint32(header[12:16], 2)
+	binary.LittleEndian.PutUint32(header[16:20], remoteCapacity)
+	if _, err := file.WriteAt(header, 0); err != nil {
+		t.Fatal(err)
+	}
+	socket := filepath.Join(t.TempDir(), "remote.sock")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: socket, Net: "unix"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	token := strings.Repeat("b", 64)
+	done := make(chan error, 1)
+	go func() {
+		conn, acceptErr := listener.AcceptUnix()
+		if acceptErr != nil {
+			done <- acceptErr
+			return
+		}
+		defer conn.Close()
+		var request [65]byte
+		_, readErr := conn.Read(request[:])
+		if readErr != nil || string(request[:]) != token+"\n" {
+			done <- readErr
+			return
+		}
+		_, _, writeErr := conn.WriteMsgUnix([]byte{1}, syscall.UnixRights(int(file.Fd())), nil)
+		done <- writeErr
+	}()
+	writer, err := AttachRemoteRing(socket, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer writer.Close()
+	if err := writer.WriteRemote(AudioFrame{Kind: AudioKindRemote, Sequence: 1,
+		PCM: make([]byte, 256*StereoFrameBytes)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}

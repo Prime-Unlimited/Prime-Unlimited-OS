@@ -1759,6 +1759,12 @@ func main() {
 		} else {
 			defer audioListener.Close()
 		}
+		remoteListener, remoteErr := startRemoteRingBroker(runtimeServer)
+		if remoteErr != nil {
+			log.Printf("Prime Link remote ring broker unavailable: %v", remoteErr)
+		} else {
+			defer remoteListener.Close()
+		}
 	}
 	if err := reconcileAbandonedMediaJobs(*root, time.Now()); err != nil {
 		log.Printf("import interruption check: %v", err)
