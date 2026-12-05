@@ -32,9 +32,21 @@ def build(target, output):
     # existing bundle and thereby learn these paths. Ship them from r25 on.
     if version["revision"] >= 25:
         files[ROOT/"modloader/device/jc11s/ui-hook/detect-engine-version.sh"] = work/"bin/detect-engine-version.sh"
-    if target == "jc11s" and version["revision"] >= 25:
-        files[ROOT/"modloader/device/jc11s/ui-hook/make-engine-wrapper.sh"] = work/"bin/make-engine-wrapper.sh"
-        files[ROOT/"modloader/device/jc11s/ui-hook/refresh-firmware-launchers.sh"] = work/"bin/refresh-firmware-launchers.sh"
+    if version["revision"] >= 25:
+        # Installed r24-r30 updaters require these two allowlisted paths on
+        # BOTH targets. JP24 must carry inert guards instead of JC11S launcher
+        # scripts, which could otherwise rewrite its customized Engine wrapper.
+        if target == "jc11s":
+            files[ROOT/"modloader/device/jc11s/ui-hook/make-engine-wrapper.sh"] = work/"bin/make-engine-wrapper.sh"
+            files[ROOT/"modloader/device/jc11s/ui-hook/refresh-firmware-launchers.sh"] = work/"bin/refresh-firmware-launchers.sh"
+        elif version["revision"] >= 31:
+            guard = ROOT/"modloader/device/jp24/updater/jc11s-launcher-guard.sh"
+            files[guard] = work/"bin/make-engine-wrapper.sh"
+            # A mapping cannot hold the same source twice; copy the second
+            # guarded entry explicitly before creating the deterministic ZIP.
+            dest = work/"bin/refresh-firmware-launchers.sh"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(guard.read_bytes())
     for source,dest in files.items(): dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(source.read_bytes())
     archive=output/f"prime-unlimited-modloader-v{version['version']}-r{version['revision']}-{target}.zip"
     with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED,compresslevel=9) as z:
