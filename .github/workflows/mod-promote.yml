@@ -1,8 +1,10 @@
 name: Mod promotion
 
-# GitHub only accepts workflow_dispatch when this entry point exists on the
+# GitHub only accepts dispatch events when this entry point exists on the
 # default branch. All promotion logic remains versioned with the Modloader.
 on:
+  repository_dispatch:
+    types: [mod_promote]
   workflow_dispatch:
     inputs:
       mod:
@@ -31,8 +33,8 @@ jobs:
   promote:
     uses: Prime-Unlimited/Prime-Unlimited-OS/.github/workflows/mod-promote.yml@feat/prime-unlimited-mod-loader
     with:
-      mod: ${{ inputs.mod }}
-      version: ${{ inputs.version }}
-      jc11s_sha256: ${{ inputs.jc11s_sha256 }}
-      jp24_sha256: ${{ inputs.jp24_sha256 }}
+      mod: ${{ github.event.client_payload.mod || inputs.mod }}
+      version: ${{ github.event.client_payload.version || inputs.version }}
+      jc11s_sha256: ${{ github.event.client_payload.jc11s_sha256 || inputs.jc11s_sha256 }}
+      jp24_sha256: ${{ github.event.client_payload.jp24_sha256 || inputs.jp24_sha256 }}
     secrets: inherit
