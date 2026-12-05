@@ -348,8 +348,14 @@ func TestInstallIsTransactional(t *testing.T) {
 	if err != nil || info.Mode().Perm() != 0o755 {
 		t.Fatalf("updater mode: %v %v", info, err)
 	}
+	if _, err := os.Stat(filepath.Join(updater.root, "os", "notice.json")); err != nil {
+		t.Fatal("completion notice disappeared before confirmation", err)
+	}
+	if err := updater.dismissNotice(); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := os.Stat(filepath.Join(updater.root, "os", "notice.json")); !os.IsNotExist(err) {
-		t.Fatal("notice remained after install")
+		t.Fatal("completion notice remained after dismissal")
 	}
 	matches, _ := filepath.Glob(filepath.Join(updater.root, "os", "incoming", "*.partial"))
 	if len(matches) != 0 {
@@ -791,6 +797,15 @@ func TestAboutExtrasStaysIndependentOfTheModloader(t *testing.T) {
 	for _, banned := range []string{"127.0.0.1:8098", "127.0.0.1:8099", "ModLoader.qml", "__PRIME_UNLIMITED_AUTH_TOKEN__"} {
 		if strings.Contains(body, banned) {
 			t.Fatalf("about extras depends on the modloader via %s", banned)
+		}
+	}
+}
+
+func TestUpdateNoticeOwnsTheCompleteInstallFlow(t *testing.T) {
+	body := string(noticeQML)
+	for _, needle := range []string{"PRIME UNLIMITED OS WIRD AKTUALISIERT", "/api/v1/install", "/api/v1/dismiss", "payload.progress", "interval: 500", "150000"} {
+		if !strings.Contains(body, needle) {
+			t.Fatalf("update notice missing %s", needle)
 		}
 	}
 }

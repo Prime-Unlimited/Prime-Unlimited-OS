@@ -92,6 +92,9 @@ type statusDoc struct {
 	Offline         bool   `json:"offline"`
 	Restart         string `json:"restart"`
 	RestartPending  bool   `json:"restartPending"`
+	Busy            bool   `json:"busy"`
+	Phase           string `json:"phase,omitempty"`
+	Progress        int    `json:"progress,omitempty"`
 	Error           string `json:"error"`
 }
 
@@ -102,6 +105,13 @@ type journal struct {
 	Previous        string            `json:"previous"`
 	PreviousVersion string            `json:"previousVersion"`
 	Files           map[string]string `json:"files"`
+}
+
+func (s *server) setProgress(phase string, progress int) {
+	s.mu.Lock()
+	s.status.Phase = phase
+	s.status.Progress = progress
+	s.mu.Unlock()
 }
 
 type server struct {
@@ -553,6 +563,10 @@ func (s *server) writeNotice(installed string, doc manifest) error {
 
 func (s *server) install(ctx context.Context) error {
 	s.mu.Lock()
+	if s.status.Busy {
+		s.mu.Unlock()
+		return errors.New("updater busy")
+	}
 	if !s.haveChecked || time.Since(s.checkedAt) > checkFresh {
 		s.status.Error = "check required"
 		s.mu.Unlock()
@@ -560,7 +574,16 @@ func (s *server) install(ctx context.Context) error {
 	}
 	doc := s.manifest
 	selected := s.selected
+	s.status.Busy = true
+	s.status.Phase = "Update wird vorbereitet"
+	s.status.Progress = 5
+	s.status.Error = ""
 	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.status.Busy = false
+		s.mu.Unlock()
+	}()
 	if doc.Restart != "none" {
 		s.mu.Lock()
 		s.status.Error = "restart required"
@@ -575,6 +598,7 @@ func (s *server) install(ctx context.Context) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
+	s.setProgress("Paket wird heruntergeladen", 15)
 	partial := filepath.Join(s.root, "os", "incoming", selected.SHA256+".partial")
 	final := filepath.Join(s.root, "os", "incoming", selected.SHA256+".bin")
 	body, err := s.downloadVerified(ctx, selected.URL, partial, final, selected.Size, selected.SHA256)
@@ -590,6 +614,7 @@ func (s *server) install(ctx context.Context) error {
 		s.mu.Unlock()
 		return err
 	}
+	s.setProgress("Signatur und Paket werden geprüft", 40)
 	return s.applyVerified(doc, selected, body)
 }
 
@@ -650,6 +675,7 @@ func ownedInRoot(root, path string) error {
 }
 
 func (s *server) applyVerified(doc manifest, selected artifact, body []byte) error {
+	s.setProgress("Inaktiver System-Slot wird vorbereitet", 55)
 	slot, previous := s.inactiveSlot()
 	slotDir := filepath.Join(s.root, "os", "slots", slot)
 	if err := os.RemoveAll(slotDir); err != nil {
@@ -666,6 +692,7 @@ func (s *server) applyVerified(doc manifest, selected artifact, body []byte) err
 		s.mu.Unlock()
 		return err
 	}
+	s.setProgress("Rollback-Daten werden geschrieben", 70)
 	previousVersion := s.installedVersion()
 	rec := journal{State: "staged", Slot: slot, Version: doc.Version, Previous: previous, PreviousVersion: previousVersion, Files: files}
 	if err := writeJSONFile(filepath.Join(s.root, "os", "journal"), rec); err != nil {
@@ -677,6 +704,7 @@ func (s *server) applyVerified(doc manifest, selected artifact, body []byte) err
 	if err := os.Rename(filepath.Join(s.root, "os", "current.next"), filepath.Join(s.root, "os", "current")); err != nil {
 		return err
 	}
+	s.setProgress("Neuer System-Slot wird aktiviert", 85)
 	if err := writeVersionFiles(s.root, doc.Version); err != nil {
 		return err
 	}
@@ -685,6 +713,7 @@ func (s *server) applyVerified(doc manifest, selected artifact, body []byte) err
 		return err
 	}
 	if s.health != nil {
+		s.setProgress("Systemdienste werden geprüft", 92)
 		if err := s.health(); err != nil {
 			_ = s.rollback(rec)
 			s.mu.Lock()
@@ -693,17 +722,22 @@ func (s *server) applyVerified(doc manifest, selected artifact, body []byte) err
 			return err
 		}
 	}
-	_ = removeFile(filepath.Join(s.root, "os", "notice.json"))
 	s.mu.Lock()
 	s.status.Installed = doc.Version
 	s.status.UpdateAvailable = false
 	s.status.RestartPending = false
 	s.status.Error = ""
+	s.status.Phase = "Prime Unlimited OS wurde aktualisiert"
+	s.status.Progress = 100
 	s.mu.Unlock()
 	if s.reexec != nil && files["bin/prime-os-updater"] != "" {
 		return s.reexec(filepath.Join(slotDir, "bin", "prime-os-updater"), os.Args)
 	}
 	return nil
+}
+
+func (s *server) dismissNotice() error {
+	return removeFile(filepath.Join(s.root, "os", "notice.json"))
 }
 
 func (s *server) rollback(rec journal) error {
@@ -923,7 +957,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		doc := notesView{Version: s.manifest.Version, Notes: s.manifest.Notes}
 		s.mu.Unlock()
 		writeJSON(w, http.StatusOK, doc)
-	case "/api/v1/check", "/api/v1/install", "/api/v1/later", "/api/v1/restart-accept":
+	case "/api/v1/check", "/api/v1/install", "/api/v1/later", "/api/v1/restart-accept", "/api/v1/dismiss":
 		if r.Method != http.MethodPost {
 			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 			return
@@ -940,6 +974,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			err = s.install(r.Context())
 		case "/api/v1/later":
 			err = s.later()
+		case "/api/v1/dismiss":
+			err = s.dismissNotice()
 		default:
 			err = s.acceptRestart()
 		}
