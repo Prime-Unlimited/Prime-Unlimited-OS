@@ -54,10 +54,6 @@
       ],
       "name": "Remote Touch FX",
       "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
-      "release": {
-        "artifactSha256": "120a51709a75e97efeebe950a4eb610655429fee7eca071208961ab66cba3258",
-        "hardwareVerification": "not-performed"
-      },
       "revision": 10,
       "service": {
         "binary": "remote-touch-fx/bin/server",
@@ -66,7 +62,6 @@
       },
       "sha256": "120a51709a75e97efeebe950a4eb610655429fee7eca071208961ab66cba3258",
       "size": 23604,
-      "status": "development",
       "version": "0.2.3"
     },
     {
