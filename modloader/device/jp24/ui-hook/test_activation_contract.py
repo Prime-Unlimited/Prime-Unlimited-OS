@@ -61,7 +61,7 @@ class JP24ActivationContract(unittest.TestCase):
         self.assertIn("detect-engine-version.sh", start)
         self.assertIn('-firmware "$FIRMWARE"', start)
 
-    def run_start_script(self, relative, detector_version=None):
+    def run_start_arguments(self, relative, detector_version=None):
         with tempfile.TemporaryDirectory() as temporary:
             root = pathlib.Path(temporary)
             root.joinpath("bin").mkdir()
@@ -83,8 +83,11 @@ class JP24ActivationContract(unittest.TestCase):
                 env=environment,
                 check=True,
             )
-            values = arguments.read_text().splitlines()
-            return values[values.index("-firmware") + 1]
+            return arguments.read_text().splitlines()
+
+    def run_start_script(self, relative, detector_version=None):
+        values = self.run_start_arguments(relative, detector_version)
+        return values[values.index("-firmware") + 1]
 
     def test_r24_bridge_falls_back_to_verified_53_without_detector(self):
         self.assertEqual(self.run_start_script("runtime-api"), "5.3.0")
@@ -93,6 +96,12 @@ class JP24ActivationContract(unittest.TestCase):
     def test_r25_detector_forwards_54_to_both_services(self):
         self.assertEqual(self.run_start_script("runtime-api", "5.4.0"), "5.4.0")
         self.assertEqual(self.run_start_script("os-updater", "5.4.0"), "5.4.0")
+
+    def test_jp24_live_import_flags_are_limited_to_54(self):
+        for firmware, expected in ((None, False), ("5.3.0", False), ("5.4.0", True)):
+            args = self.run_start_arguments("runtime-api", firmware)
+            self.assertEqual("-media-import-live" in args, expected)
+            self.assertEqual("-media-import-writes" in args, expected)
 
     def test_verifier_rejects_legacy_audio_interposer(self):
         verify = self.text("verify-device.sh")

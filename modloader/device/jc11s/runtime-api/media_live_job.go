@@ -19,6 +19,7 @@ import (
 
 const (
 	mediaLiveEngineSHAJP2453  = "63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed"
+	mediaLiveEngineSHAJP2454  = "15962b58e8772b8f664dde1a532af54a627a4711b3a6802e1d5481dd11494903"
 	mediaLiveEngineSHAJC11S54 = "3e6342d98cc2affd8a5f8afae93f0b72ac25b7d2485bb3f61e40214ca46e6c53"
 )
 
@@ -26,6 +27,8 @@ func mediaLiveEngineSHA(model, firmware, architecture, abi string) string {
 	switch {
 	case model == "JP24" && firmware == "5.3.0" && architecture == "aarch64" && abi == "gnu":
 		return mediaLiveEngineSHAJP2453
+	case model == "JP24" && firmware == "5.4.0" && architecture == "aarch64" && abi == "gnu":
+		return mediaLiveEngineSHAJP2454
 	case model == "JC11S" && firmware == "5.4.0" && architecture == "armv7l" && abi == "gnueabihf":
 		return mediaLiveEngineSHAJC11S54
 	default:
