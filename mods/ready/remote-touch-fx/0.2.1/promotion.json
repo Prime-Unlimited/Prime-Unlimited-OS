@@ -1,0 +1,12 @@
+{
+  "modId": "remote-touch-fx",
+  "version": "0.2.1",
+  "confirmedBy": "github-environment:mod-release",
+  "workflowRun": "github-run-47491292048",
+  "targets": {
+    "jc11s": {
+      "sha256": "677c161c21605c88bc0ec83ac1a53e5313f47be10dc3e0546c3004bb4c487617",
+      "assetId": 834721067
+    }
+  }
+}
