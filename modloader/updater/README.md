@@ -30,6 +30,20 @@ immutable GitHub assets for JC11S and JP24 by asset ID, byte size and SHA-256.
 Earlier r1/r2 build-validation releases are not referenced by a signed manifest
 and therefore cannot be installed by the updater.
 
+JP24 compatibility note: r24 introduced three new allowlisted launcher-helper
+paths. Older r23 updaters reject r25-r30 JP24 bundles because of the new
+`bin/detect-engine-version.sh` entry. After the signed r24 bridge, the r24
+updater rejects those same JP24 bundles as incomplete: they omit the two
+JC11S-only helper paths that its global allowlist requires. Revision 31 is the
+repair release candidate. Its JP24 bundle includes both paths as scripts that
+exit without changing launchers; its JC11S bundle carries the real helpers.
+The release workflow checks both target bundles against the exact inherited
+allowlist. Do not change the signed r30 manifest to point at a different ZIP.
+Publish a new signed r31 manifest only after the r31 release artifacts pass
+the reproducibility and allowlist checks. A device still on r23 first needs
+the signed r24 bridge manifest, then can install signed r31 from the current
+channel. The bridge manifest is preserved in commit `38e28bd`.
+
 Revision 8 is the compatibility bridge for QRC-backed Control Center updates.
 The revision 7 updater accepts exactly seven archive entries, so r8 embeds the
 canonical, 1156-byte-slot-checked `ControlCenterTab.qml` in the signed updater
