@@ -1,0 +1,12 @@
+{
+  "modId": "usb-copy",
+  "version": "0.1.7",
+  "confirmedBy": "github-environment:mod-release",
+  "workflowRun": "github-run-47513578380",
+  "targets": {
+    "jp24": {
+      "sha256": "e1ce4ba1ce409946cbfd0f7500161634b24baa9d2cf3be8db1785fd8be63450c",
+      "assetId": 836381038
+    }
+  }
+}
