@@ -11,11 +11,12 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "aarch64",
-      "description": "Compact local clock and monotonic stopwatch overlay with stable native touch dragging (JP24 hardware test).",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/770107451",
+      "description": "Clock and stopwatch overlay confirmed by the JP24 owner on Engine OS 5.4.0.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/836327922",
       "entrypoint": "prime-clock/start.sh",
       "firmware": [
-        "5.3.0"
+        "5.3.0",
+        "5.4.0"
       ],
       "id": "prime-clock-jp24",
       "models": [
@@ -24,9 +25,9 @@
       "name": "Prime Clock",
       "overlay": "prime-clock/ui/PrimeClock.qml",
       "revision": 1,
-      "sha256": "6e3884644734590d522ab5df54e43de88f15efe1a48a8a5e142323a48bf92756",
-      "size": 2634,
-      "version": "0.1.2"
+      "sha256": "9acc13958839b7b4a97bf9dcdff921da25a7c5a1c055d06491c70d3ea65ece0a",
+      "size": 2631,
+      "version": "0.1.3"
     },
     {
       "abi": "gnu",
@@ -73,11 +74,12 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "aarch64",
-      "description": "Development update for the managed splash service with a clean retry after verified package replacement.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/783278190",
+      "description": "Splash Manager display and controls confirmed by the JP24 owner on Engine OS 5.4.0.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/836327985",
       "entrypoint": "splash-manager/start.sh",
       "firmware": [
-        "5.3.0"
+        "5.3.0",
+        "5.4.0"
       ],
       "id": "splash-manager-jp24",
       "models": [
@@ -90,9 +92,9 @@
         "capability": "splash-image",
         "sha256": "324b3c54ab5bfc94e8ba1ce73c4afe3d43babf6b3deed6261dfbc86051d15014"
       },
-      "sha256": "d7805278586a8d978819ea9e8bc4e8c1b9e95b78f5bdc6bc3e452d67d2f8e2fd",
-      "size": 2565982,
-      "version": "1.1.3"
+      "sha256": "fad0b2efde10eedd4a8dcdfa13b1ef34496f977f3e673b55409ee12da5f95d5c",
+      "size": 2578065,
+      "version": "1.1.4"
     },
     {
       "abi": "gnu",

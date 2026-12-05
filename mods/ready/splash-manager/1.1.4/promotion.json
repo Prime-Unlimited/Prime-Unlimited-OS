@@ -1,0 +1,12 @@
+{
+  "modId": "splash-manager",
+  "version": "1.1.4",
+  "confirmedBy": "github-environment:mod-release",
+  "workflowRun": "github-run-47512174464",
+  "targets": {
+    "jp24": {
+      "sha256": "fad0b2efde10eedd4a8dcdfa13b1ef34496f977f3e673b55409ee12da5f95d5c",
+      "assetId": 836327985
+    }
+  }
+}
