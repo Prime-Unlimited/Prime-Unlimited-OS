@@ -1,0 +1,12 @@
+{
+  "modId": "prime-clock",
+  "version": "0.1.3",
+  "confirmedBy": "github-environment:mod-release",
+  "workflowRun": "github-run-47512160488",
+  "targets": {
+    "jp24": {
+      "sha256": "9acc13958839b7b4a97bf9dcdff921da25a7c5a1c055d06491c70d3ea65ece0a",
+      "assetId": 836327922
+    }
+  }
+}

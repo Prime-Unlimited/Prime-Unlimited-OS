@@ -11,32 +11,6 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "aarch64",
-      "description": "Compact local clock and monotonic stopwatch overlay with stable native touch dragging (JP24 hardware test).",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/770107451",
-      "entrypoint": "prime-clock/start.sh",
-      "firmware": [
-        "5.3.0"
-      ],
-      "id": "prime-clock-jp24",
-      "models": [
-        "JP24"
-      ],
-      "name": "Prime Clock",
-      "overlay": "prime-clock/ui/PrimeClock.qml",
-      "revision": 1,
-      "sha256": "6e3884644734590d522ab5df54e43de88f15efe1a48a8a5e142323a48bf92756",
-      "size": 2634,
-      "version": "0.1.2"
-    },
-    {
-      "abi": "gnu",
-      "approval": {
-        "devices": [
-          "JP24"
-        ],
-        "maintainer": "Prime Unlimited"
-      },
-      "architecture": "aarch64",
       "description": "Clock and stopwatch overlay confirmed by the JP24 owner on Engine OS 5.4.0.",
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/836327922",
       "entrypoint": "prime-clock/start.sh",
@@ -50,14 +24,9 @@
       ],
       "name": "Prime Clock",
       "overlay": "prime-clock/ui/PrimeClock.qml",
-      "release": {
-        "artifactSha256": "9acc13958839b7b4a97bf9dcdff921da25a7c5a1c055d06491c70d3ea65ece0a",
-        "hardwareVerification": "recorded-separately"
-      },
       "revision": 1,
       "sha256": "9acc13958839b7b4a97bf9dcdff921da25a7c5a1c055d06491c70d3ea65ece0a",
       "size": 2631,
-      "status": "development",
       "version": "0.1.3"
     },
     {
