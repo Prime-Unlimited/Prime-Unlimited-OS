@@ -79,6 +79,41 @@
         "panel": "remote-touch-fx/ui/Panel.qml",
         "tile": "remote-touch-fx/ui/tile.png"
       },
+      "description": "Engine OS 5.4.0 Touch FX control using the routable PRIME LAN address for HTTP access.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/835043196",
+      "entrypoint": "remote-touch-fx/start.sh",
+      "firmware": [
+        "5.4.0"
+      ],
+      "id": "remote-touch-fx-jc11s",
+      "models": [
+        "JC11S"
+      ],
+      "name": "Remote Touch FX",
+      "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
+      "revision": 9,
+      "service": {
+        "binary": "remote-touch-fx/bin/server",
+        "capability": "remote-control",
+        "sha256": "a4bc1000546ac0e212abc80baed950d10d3f12d910a04625a469509b35057f92"
+      },
+      "sha256": "87ba2bfd27dfb0989533c07bb6799a24b5df46d8e50ce55189619509e8daf365",
+      "size": 23325,
+      "version": "0.2.2"
+    },
+    {
+      "abi": "gnueabihf",
+      "approval": {
+        "devices": [
+          "JC11S"
+        ],
+        "maintainer": "Prime Unlimited"
+      },
+      "architecture": "armv7l",
+      "controlCenter": {
+        "panel": "remote-touch-fx/ui/Panel.qml",
+        "tile": "remote-touch-fx/ui/tile.png"
+      },
       "description": "Engine OS 5.4.0 Touch FX control with unobstructed pairing and QR presentation.",
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/834721067",
       "entrypoint": "remote-touch-fx/start.sh",
