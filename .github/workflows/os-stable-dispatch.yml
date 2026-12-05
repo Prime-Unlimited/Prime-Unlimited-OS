@@ -1,0 +1,21 @@
+name: Prime Unlimited OS stable release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Semantic Prime Unlimited OS version
+        required: true
+        type: string
+      notes:
+        description: User-visible release notes
+        required: true
+        type: string
+
+jobs:
+  publish:
+    uses: Prime-Unlimited/Prime-Unlimited-OS/.github/workflows/os-stable-update.yml@feat/prime-unlimited-mod-loader
+    with:
+      version: ${{ inputs.version }}
+      notes: ${{ inputs.notes }}
+    secrets: inherit
