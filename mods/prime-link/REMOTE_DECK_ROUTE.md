@@ -219,4 +219,14 @@ only channels 5/6 while the ring's session flag is active. On an active
 underflow it writes silence to that pair; when inactive it leaves the
 original capture samples untouched. A fake-ALSA integration test passed on
 JP24 ARM64 without restarting Engine. The hook has not been loaded into a
-live Engine process, and no peer-audio writer or device broker is connected.
+live Engine process, and no device broker is connected.
+
+The Go peer now has a `RemoteRingWriter` for an already-scoped writable FD.
+It accepts only stereo S32 `AudioKindRemote` frames with continuous sequence
+and sample positions, writes the C ring layout, and deactivates permanently
+on a gap or close. Optional `RunHostAudioWithSink` and
+`RunGuestAudioWithSink` paths deliver frames to this sink only after the
+authenticated media connection has accepted them. The writer and session
+sink lifecycle passed targeted Go tests, including an ARM64 writer test on
+JP24. The controller does not yet request a writable FD or attach the sink;
+the existing live sender remains gated and remote injection is still off.

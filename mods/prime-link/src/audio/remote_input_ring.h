@@ -2,6 +2,7 @@
 #define PRIME_LINK_REMOTE_INPUT_RING_H
 
 #include <stdatomic.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #define PRIME_LINK_REMOTE_CAPACITY 16384u
@@ -24,6 +25,15 @@ struct prime_link_remote_reader {
     uint64_t cursor;
     uint32_t primed;
 };
+
+_Static_assert(offsetof(struct prime_link_remote_ring, active) == 20,
+               "remote active offset");
+_Static_assert(offsetof(struct prime_link_remote_ring, write_seq) == 24,
+               "remote write sequence offset");
+_Static_assert(offsetof(struct prime_link_remote_ring, write_guard) == 32,
+               "remote write guard offset");
+_Static_assert(offsetof(struct prime_link_remote_ring, pcm) == 40,
+               "remote PCM offset");
 
 void prime_link_remote_ring_init(struct prime_link_remote_ring *ring);
 int prime_link_remote_ring_write(struct prime_link_remote_ring *ring,

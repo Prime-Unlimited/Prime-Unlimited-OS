@@ -3,6 +3,7 @@ package audio
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"net"
 	"sync"
 	"testing"
@@ -12,6 +13,35 @@ import (
 type testSource struct {
 	mu    sync.Mutex
 	frame *AudioFrame
+}
+
+type recordingRemoteSink struct {
+	mu        sync.Mutex
+	frames    int
+	activated bool
+	closed    bool
+}
+
+func (s *recordingRemoteSink) WriteRemote(frame AudioFrame) error {
+	if frame.Kind != AudioKindRemote {
+		return errors.New("non-remote frame")
+	}
+	s.mu.Lock()
+	s.frames++
+	s.mu.Unlock()
+	return nil
+}
+func (s *recordingRemoteSink) Activate() error {
+	s.mu.Lock()
+	s.activated = true
+	s.mu.Unlock()
+	return nil
+}
+func (s *recordingRemoteSink) Close() error {
+	s.mu.Lock()
+	s.closed = true
+	s.mu.Unlock()
+	return nil
 }
 
 func (s *testSource) Next(maxFrames uint32) (*AudioFrame, uint64, error) {
@@ -36,13 +66,14 @@ func TestContinuousCommonMix(t *testing.T) {
 	defer cancel()
 	hostMix, guestMix := new(LatestMix), new(LatestMix)
 	hostRemote, guestRemote := new(LatestMix), new(LatestMix)
+	hostSink, guestSink := new(recordingRemoteSink), new(recordingRemoteSink)
 	hostDone := make(chan error, 1)
 	guestDone := make(chan error, 1)
 	go func() {
-		hostDone <- RunHostAudio(ctx, host, &testSource{frame: constantFrame(AudioKindLocal, 1000)}, hostMix, hostRemote)
+		hostDone <- RunHostAudioWithSink(ctx, host, &testSource{frame: constantFrame(AudioKindLocal, 1000)}, hostMix, hostRemote, hostSink)
 	}()
 	go func() {
-		guestDone <- RunGuestAudio(ctx, guest, &testSource{frame: constantFrame(AudioKindLocal, 3000)}, guestMix, guestRemote)
+		guestDone <- RunGuestAudioWithSink(ctx, guest, &testSource{frame: constantFrame(AudioKindLocal, 3000)}, guestMix, guestRemote, guestSink)
 	}()
 	for {
 		frame, _, ready := guestMix.Load()
@@ -76,6 +107,14 @@ func TestContinuousCommonMix(t *testing.T) {
 	cancel()
 	<-hostDone
 	<-guestDone
+	for _, sink := range []*recordingRemoteSink{hostSink, guestSink} {
+		sink.mu.Lock()
+		if sink.frames != 1 || !sink.activated || !sink.closed {
+			t.Fatalf("remote sink lifecycle: frames=%d active=%t closed=%t",
+				sink.frames, sink.activated, sink.closed)
+		}
+		sink.mu.Unlock()
+	}
 }
 
 func TestLatestMixDropsOldBlocksForSlowSubscriber(t *testing.T) {
