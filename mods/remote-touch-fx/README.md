@@ -33,3 +33,8 @@ APK and attaches it to the matching `remote-touch-fx-android-v*` release tag.
 
 Ports: UDP 9138 discovery, TCP 9139 controller/API. Traffic remains in the
 local network. No cloud account is used.
+
+Version 0.2.3 also packages the same service and UI bridge for JP24/aarch64.
+That target is deliberately development-only until its Engine 5.3/5.4 Touch FX
+interface has been confirmed on JP24 hardware; publishing it does not imply a
+hardware approval or change the verified JC11S path.
