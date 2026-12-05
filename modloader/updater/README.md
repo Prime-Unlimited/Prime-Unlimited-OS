@@ -23,10 +23,11 @@ Endpoints:
 The service checks automatically at startup. Mutation endpoints use the same
 device-owned bearer token as the main runtime; it is never stored in GitHub.
 
-Current signed channel: Modloader `0.2.0` revision `32`. Revision 32 removes the
+Current signed channel: Modloader `0.2.0` revision `33`. Revision 32 removes the
 Publish action immediately after a successful workflow and permanently treats
 an identical ready artifact as published; a newer development revision restores
-the action. Revision 31 added the JP24 updater allowlist bridge described below.
+the action. Revision 33 also makes newer ready releases override stale older
+development catalog entries. Revision 31 added the JP24 updater allowlist bridge described below.
 Revision 8 extended
 the signed update and rollback boundary to the QRC-backed Control Center tile.
 The manifest pins the

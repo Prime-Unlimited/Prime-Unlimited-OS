@@ -152,8 +152,9 @@ func TestReadyAndDevelopmentVersionsShareStableIdentity(t *testing.T) {
 	}
 }
 
-func TestPublishedDevelopmentArtifactSelectsReadyEntry(t *testing.T) {
+func TestPublishedOrNewerReadyArtifactWinsInDeveloperMode(t *testing.T) {
 	ready := validV2Mod()
+	ready.Version = "1.0.0"
 	ready.Status = "ready"
 	ready.Release = &releaseInfo{HardwareVerification: "recorded-separately", ArtifactSHA256: ready.SHA256}
 	development := ready
@@ -169,6 +170,11 @@ func TestPublishedDevelopmentArtifactSelectsReadyEntry(t *testing.T) {
 	development.Revision++
 	if !preferCatalogCandidate(development, ready, true) {
 		t.Fatal("new development revision did not restore publish candidate")
+	}
+	development.Version = "0.0.1"
+	development.Revision = 999
+	if preferCatalogCandidate(development, ready, true) {
+		t.Fatal("older development version replaced newer ready release")
 	}
 }
 
