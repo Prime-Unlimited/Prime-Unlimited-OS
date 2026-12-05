@@ -45,6 +45,9 @@ func TestDispatchPromotionUsesDeviceDigestAndReleaseBranch(t *testing.T) {
 
 func TestLatestPromotionReportsCompletedConclusion(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("event") != "repository_dispatch" || r.URL.Query().Has("branch") {
+			t.Fatalf("unexpected workflow query: %s", r.URL.RawQuery)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"workflow_runs":[{"status":"completed","conclusion":"failure","created_at":"2026-11-22T16:00:00Z"}]}`))
 	}))

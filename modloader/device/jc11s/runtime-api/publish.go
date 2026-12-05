@@ -86,7 +86,7 @@ func (c *githubDeviceClient) dispatchPromotion(ctx context.Context, token, modID
 }
 
 func (c *githubDeviceClient) latestPromotion(ctx context.Context, token string, started time.Time) (string, string, error) {
-	query := url.Values{"branch": {"feat/prime-unlimited-mod-loader"}, "event": {"repository_dispatch"}, "per_page": {"10"}}
+	query := url.Values{"event": {"repository_dispatch"}, "per_page": {"10"}}
 	data, status, err := c.githubJSON(ctx, http.MethodGet, "/actions/workflows/mod-promote.yml/runs?"+query.Encode(), token, nil)
 	if err != nil || status != http.StatusOK {
 		return "", "", errors.New("GitHub workflow status is unavailable")
