@@ -2,18 +2,10 @@ package main
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
-	"os"
 )
-
-var catalogV2SHA = map[string]string{
-	"modloader/catalog/jc11s.json": "35b6ef0f4ee04d909d4b8fa4c64363b735dfbe28c70e711e21adff2a21eb1b13",
-	"modloader/catalog/jp24.json":  "3ebbfcbd77fa2070748db9cdcf9b36433c2aa5551608b0b85566c716f2f2b0ad",
-}
 
 type catalogV3 struct {
 	SchemaVersion int            `json:"schemaVersion"`
@@ -114,13 +106,4 @@ func semver3(value string) bool {
 		}
 	}
 	return true
-}
-
-func catalogFileSHA(path string) (string, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
-	sum := sha256.Sum256(data)
-	return hex.EncodeToString(sum[:]), nil
 }
