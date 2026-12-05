@@ -79,8 +79,8 @@
         "panel": "remote-touch-fx/ui/Panel.qml",
         "tile": "remote-touch-fx/ui/tile.png"
       },
-      "description": "Engine OS 5.4.0 Touch FX control using the routable PRIME LAN address for HTTP access.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/835043196",
+      "description": "Existing JC11S implementation with routable LAN browser access.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/835174408",
       "entrypoint": "remote-touch-fx/start.sh",
       "firmware": [
         "5.4.0"
@@ -91,7 +91,7 @@
       ],
       "name": "Remote Touch FX",
       "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
-      "revision": 9,
+      "revision": 10,
       "service": {
         "binary": "remote-touch-fx/bin/server",
         "capability": "remote-control",
@@ -99,7 +99,7 @@
       },
       "sha256": "87ba2bfd27dfb0989533c07bb6799a24b5df46d8e50ce55189619509e8daf365",
       "size": 23325,
-      "version": "0.2.2"
+      "version": "0.2.3"
     },
     {
       "abi": "gnueabihf",
@@ -114,8 +114,8 @@
         "panel": "remote-touch-fx/ui/Panel.qml",
         "tile": "remote-touch-fx/ui/tile.png"
       },
-      "description": "Existing JC11S implementation with routable LAN browser access.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/835174408",
+      "description": "Engine OS 5.4.0 Touch FX control with unobstructed pairing and QR presentation.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/834721067",
       "entrypoint": "remote-touch-fx/start.sh",
       "firmware": [
         "5.4.0"
@@ -127,19 +127,19 @@
       "name": "Remote Touch FX",
       "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
       "release": {
-        "artifactSha256": "87ba2bfd27dfb0989533c07bb6799a24b5df46d8e50ce55189619509e8daf365",
+        "artifactSha256": "677c161c21605c88bc0ec83ac1a53e5313f47be10dc3e0546c3004bb4c487617",
         "hardwareVerification": "not-performed"
       },
-      "revision": 10,
+      "revision": 8,
       "service": {
         "binary": "remote-touch-fx/bin/server",
         "capability": "remote-control",
-        "sha256": "a4bc1000546ac0e212abc80baed950d10d3f12d910a04625a469509b35057f92"
+        "sha256": "6cffdbb53aeb006a81fe9b6eb05219f40757c46a9a4583d19b09f9b5d6883f6e"
       },
-      "sha256": "87ba2bfd27dfb0989533c07bb6799a24b5df46d8e50ce55189619509e8daf365",
-      "size": 23325,
+      "sha256": "677c161c21605c88bc0ec83ac1a53e5313f47be10dc3e0546c3004bb4c487617",
+      "size": 23159,
       "status": "development",
-      "version": "0.2.3"
+      "version": "0.2.1"
     },
     {
       "abi": "gnueabihf",
