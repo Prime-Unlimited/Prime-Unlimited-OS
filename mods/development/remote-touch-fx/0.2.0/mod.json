@@ -1,0 +1,25 @@
+{
+  "id": "remote-touch-fx",
+  "name": "Remote Touch FX",
+  "version": "0.2.0",
+  "revision": 7,
+  "description": "Control PRIME Touch FX from the Android app or any paired browser on the local network.",
+  "firmware": ["5.4.0"],
+  "entrypoint": "remote-touch-fx/start.sh",
+  "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
+  "controlCenter": {"tile": "remote-touch-fx/ui/tile.png", "panel": "remote-touch-fx/ui/Panel.qml"},
+  "hardwareVerification": "not-performed",
+  "approval": {"maintainer": "Prime Unlimited", "devices": ["JC11S"]},
+  "dependencies": [],
+  "conflicts": [],
+  "targets": {
+    "jc11s": {
+      "description": "Engine OS 5.4.0 Touch FX control with Android and paired HTTP clients.",
+      "service": {
+        "binary": "remote-touch-fx/bin/server",
+        "sha256": "6cffdbb53aeb006a81fe9b6eb05219f40757c46a9a4583d19b09f9b5d6883f6e",
+        "capability": "remote-control"
+      }
+    }
+  }
+}
