@@ -32,8 +32,26 @@ static time_t paired_at;
 static char paired_address[INET_ADDRSTRLEN];
 
 static void lan_address(char *out, size_t capacity) {
+    int probe = socket(AF_INET, SOCK_DGRAM, 0);
+    if (probe >= 0) {
+        struct sockaddr_in destination, local;
+        socklen_t local_length = sizeof(local);
+        memset(&destination, 0, sizeof(destination));
+        destination.sin_family = AF_INET;
+        destination.sin_port = htons(53);
+        inet_pton(AF_INET, "1.1.1.1", &destination.sin_addr);
+        if (connect(probe, (struct sockaddr *)&destination, sizeof(destination)) == 0 &&
+            getsockname(probe, (struct sockaddr *)&local, &local_length) == 0 &&
+            local.sin_addr.s_addr != htonl(INADDR_ANY) &&
+            (ntohl(local.sin_addr.s_addr) >> 24) != 127 &&
+            inet_ntop(AF_INET, &local.sin_addr, out, capacity)) {
+            close(probe);
+            return;
+        }
+        close(probe);
+    }
     struct ifaddrs *interfaces = NULL;
-    snprintf(out, capacity, "127.0.0.1");
+    out[0] = 0;
     if (getifaddrs(&interfaces) != 0) return;
     for (struct ifaddrs *item = interfaces; item; item = item->ifa_next) {
         if (!item->ifa_addr || item->ifa_addr->sa_family != AF_INET) continue;
@@ -162,7 +180,10 @@ static void handle_http(int fd, const struct sockaddr_in *peer) {
     }
     if (!strcmp(method, "GET") && !strcmp(target, "/v1/info")) {
         char address[INET_ADDRSTRLEN], response[256]; lan_address(address, sizeof(address));
-        snprintf(response, sizeof(response), "{\"protocol\":1,\"name\":\"Prime Remote Touch FX\",\"model\":\"Prime\",\"port\":9139,\"httpUrl\":\"http://%s:9139/\"}", address);
+        if (address[0])
+            snprintf(response, sizeof(response), "{\"protocol\":1,\"name\":\"Prime Remote Touch FX\",\"model\":\"Prime\",\"port\":9139,\"httpUrl\":\"http://%s:9139/\"}", address);
+        else
+            snprintf(response, sizeof(response), "{\"protocol\":1,\"name\":\"Prime Remote Touch FX\",\"model\":\"Prime\",\"port\":9139,\"httpUrl\":\"\"}");
         reply_text(fd, 200, "application/json", response); return;
     }
     if (!strcmp(method, "POST") && !strcmp(target, "/v1/pair/start") && is_loopback(peer)) {
