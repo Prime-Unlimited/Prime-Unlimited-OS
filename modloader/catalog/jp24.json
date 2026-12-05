@@ -37,6 +37,47 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "aarch64",
+      "controlCenter": {
+        "panel": "remote-touch-fx/ui/Panel.qml",
+        "tile": "remote-touch-fx/ui/tile.png"
+      },
+      "description": "Unverified JP24/aarch64 development port; hardware confirmation is still required.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/835174410",
+      "entrypoint": "remote-touch-fx/start.sh",
+      "firmware": [
+        "5.3.0",
+        "5.4.0"
+      ],
+      "id": "remote-touch-fx-jp24",
+      "models": [
+        "JP24"
+      ],
+      "name": "Remote Touch FX",
+      "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
+      "release": {
+        "artifactSha256": "120a51709a75e97efeebe950a4eb610655429fee7eca071208961ab66cba3258",
+        "hardwareVerification": "not-performed"
+      },
+      "revision": 10,
+      "service": {
+        "binary": "remote-touch-fx/bin/server",
+        "capability": "remote-control",
+        "sha256": "1fa0dded60708689704f5bb26368bdbd543ed7e72893ad3daa88410100498978"
+      },
+      "sha256": "120a51709a75e97efeebe950a4eb610655429fee7eca071208961ab66cba3258",
+      "size": 23604,
+      "status": "development",
+      "version": "0.2.3"
+    },
+    {
+      "abi": "gnu",
+      "approval": {
+        "devices": [
+          "JP24"
+        ],
+        "maintainer": "Prime Unlimited"
+      },
+      "architecture": "aarch64",
       "description": "Development update for the managed splash service with a clean retry after verified package replacement.",
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/783278190",
       "entrypoint": "splash-manager/start.sh",
