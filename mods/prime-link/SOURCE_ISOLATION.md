@@ -392,6 +392,15 @@ and shared memory were verified.
 
 ## Required validation before live input
 
+An offline `local_stem_ring` producer now accepts the pilot-calibrated
+four-channel observer result and writes interleaved S32_LE stereo blocks to a
+bounded ring with a separate `PLS1` header. The ring activates only after a
+valid block for the calibrated Engine generation. Invalid calibration, a
+missing observer block, or a skipped sequence clears its active flag; recovery
+requires a fresh ring and calibration. This component passed isolated macOS
+and JP24 ARM64 tests. It is not connected to the Engine launcher or the
+network sender, so these checks remain prerequisites for live audio.
+
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
    post-mix playback channels as the local stem once remote insertion is on.
 2. With local decks silent, feed a known remote tone to Deck 4 and confirm
