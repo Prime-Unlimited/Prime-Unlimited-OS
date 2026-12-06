@@ -38,6 +38,38 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "aarch64",
+      "description": "Deck button that opens the signed OS update dialog on JP24.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/841288152",
+      "entrypoint": "os-updater/start.sh",
+      "firmware": [
+        "5.3.0",
+        "5.4.0"
+      ],
+      "id": "os-updater-jp24",
+      "models": [
+        "JP24"
+      ],
+      "name": "OS update",
+      "overlay": "os-updater/ui/UpdatePopup.qml",
+      "release": {
+        "artifactSha256": "ce1795e8898bd55a171b32dff5553876dd7971f8100fb46b370efac402ae0ca2",
+        "hardwareVerification": "not-performed"
+      },
+      "revision": 1,
+      "sha256": "ce1795e8898bd55a171b32dff5553876dd7971f8100fb46b370efac402ae0ca2",
+      "size": 1360,
+      "status": "development",
+      "version": "0.1.1"
+    },
+    {
+      "abi": "gnu",
+      "approval": {
+        "devices": [
+          "JP24"
+        ],
+        "maintainer": "Prime Unlimited"
+      },
+      "architecture": "aarch64",
       "description": "Clock and stopwatch overlay confirmed by the JP24 owner on Engine OS 5.4.0.",
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/836327922",
       "entrypoint": "prime-clock/start.sh",

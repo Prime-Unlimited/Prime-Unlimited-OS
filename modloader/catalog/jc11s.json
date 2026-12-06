@@ -38,6 +38,38 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "armv7l",
+      "description": "Deck button that opens the signed OS update dialog on JC11S.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/841288073",
+      "entrypoint": "os-updater/start.sh",
+      "firmware": [
+        "5.3.0",
+        "5.4.0"
+      ],
+      "id": "os-updater-jc11s",
+      "models": [
+        "JC11S"
+      ],
+      "name": "OS update",
+      "overlay": "os-updater/ui/UpdatePopup.qml",
+      "release": {
+        "artifactSha256": "ce1795e8898bd55a171b32dff5553876dd7971f8100fb46b370efac402ae0ca2",
+        "hardwareVerification": "not-performed"
+      },
+      "revision": 1,
+      "sha256": "ce1795e8898bd55a171b32dff5553876dd7971f8100fb46b370efac402ae0ca2",
+      "size": 1360,
+      "status": "development",
+      "version": "0.1.1"
+    },
+    {
+      "abi": "gnueabihf",
+      "approval": {
+        "devices": [
+          "JC11S"
+        ],
+        "maintainer": "Prime Unlimited"
+      },
+      "architecture": "armv7l",
       "description": "Read-only eight-channel capture meters for the Prime 4+. Uses the central Prime Runtime when available and retains the verified legacy tap only on devices without that runtime. Never loads a competing audio interposer beside the central runtime.",
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/807747316",
       "entrypoint": "prime-audio-analyzer/start.sh",
