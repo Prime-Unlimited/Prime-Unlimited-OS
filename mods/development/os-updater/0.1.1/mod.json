@@ -1,0 +1,22 @@
+{
+  "id": "os-updater",
+  "name": "OS update",
+  "version": "0.1.1",
+  "revision": 1,
+  "description": "Opens the signed Prime Unlimited OS update dialog. This mod does not install a package and does not skip signature checks.",
+  "firmware": ["5.3.0", "5.4.0"],
+  "entrypoint": "os-updater/start.sh",
+  "overlay": "os-updater/ui/UpdatePopup.qml",
+  "hardwareVerification": "not-performed",
+  "approval": {"maintainer": "Prime Unlimited", "devices": ["JC11S", "JP24"]},
+  "dependencies": [],
+  "conflicts": [],
+  "targets": {
+    "jc11s": {
+      "description": "Deck button that opens the signed OS update dialog on JC11S."
+    },
+    "jp24": {
+      "description": "Deck button that opens the signed OS update dialog on JP24."
+    }
+  }
+}

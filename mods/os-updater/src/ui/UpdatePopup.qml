@@ -3,11 +3,11 @@ import QtQuick 2.12
 Item {
     id: trigger
     anchors.fill: parent
-    property string detail: "OS-Update"
+    property string detail: "OS update"
     property bool busy: false
 
     Rectangle {
-        width: 168
+        width: 220
         height: 40
         radius: 8
         color: "#e6191d22"
@@ -17,11 +17,16 @@ Item {
         y: 16
 
         Text {
-            anchors.centerIn: parent
+            anchors.fill: parent
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
             text: trigger.detail
             color: "white"
             font.pixelSize: 16
             font.bold: true
+            elide: Text.ElideRight
         }
 
         MouseArea {
@@ -31,39 +36,58 @@ Item {
         }
     }
 
+    Loader {
+        id: tokenLoader
+        width: 0
+        height: 0
+        visible: false
+        clip: true
+        active: false
+        onStatusChanged: {
+            if (tokenLoader.status === Loader.Ready) {
+                var token = String(tokenLoader.item && tokenLoader.item.token || "").replace(/\s+/g, "")
+                tokenLoader.source = ""
+                if (!/^[0-9a-fA-F]{64}$/.test(token)) trigger.finish("Not ready")
+                else trigger.postCheck(token)
+                return
+            }
+            if (tokenLoader.status === Loader.Error) trigger.finish("Not ready")
+        }
+    }
+
+    Timer {
+        id: giveUp
+        interval: 12000
+        onTriggered: trigger.finish("Timed out")
+    }
+
     function openUpdate() {
         if (trigger.busy) return
         trigger.busy = true
-        trigger.detail = "Prüfung läuft"
-        var tokenRequest = new XMLHttpRequest()
-        tokenRequest.timeout = 4000
-        tokenRequest.onreadystatechange = function() {
-            if (tokenRequest.readyState !== XMLHttpRequest.DONE) return
-            var token = String(tokenRequest.responseText || "").replace(/\s+/g, "")
-            if (token.length !== 64) {
-                trigger.busy = false
-                trigger.detail = "Updater nicht bereit"
-                return
-            }
-            trigger.postCheck(token)
-        }
-        tokenRequest.onerror = function() { trigger.busy = false; trigger.detail = "Updater nicht bereit" }
-        tokenRequest.ontimeout = function() { trigger.busy = false; trigger.detail = "Updater nicht bereit" }
-        tokenRequest.open("GET", "file:///data/prime-unlimited/os/auth.token")
-        tokenRequest.send()
+        trigger.detail = "Checking"
+        giveUp.restart()
+        tokenLoader.active = true
+        tokenLoader.source = "file:///data/prime-unlimited/os/ui/UpdateNotice.qml"
+    }
+
+    function finish(label) {
+        giveUp.stop()
+        tokenLoader.source = ""
+        trigger.busy = false
+        trigger.detail = label
     }
 
     function postCheck(token) {
         var request = new XMLHttpRequest()
-        request.timeout = 20000
+        request.timeout = 10000
         request.onreadystatechange = function() {
             if (request.readyState !== XMLHttpRequest.DONE) return
-            trigger.busy = false
-            if (request.status >= 200 && request.status < 300) trigger.detail = "Dialog angefordert"
-            else trigger.detail = "Prüfung fehlgeschlagen"
+            if (request.status >= 200 && request.status < 300) trigger.finish("Requested")
+            else if (request.status === 401 || request.status === 403) trigger.finish("Not ready")
+            else trigger.finish("Check failed")
         }
-        request.onerror = function() { trigger.busy = false; trigger.detail = "Updater nicht erreichbar" }
-        request.ontimeout = function() { trigger.busy = false; trigger.detail = "Prüfung zu langsam" }
+        request.onerror = function() { trigger.finish("Unreachable") }
+        request.ontimeout = function() { trigger.finish("Timed out") }
         request.open("POST", "http://127.0.0.1:8100/api/v1/check")
         request.setRequestHeader("Authorization", "Bearer " + token)
         request.send("{}")

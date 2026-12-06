@@ -22,7 +22,8 @@ def build(destination: Path) -> None:
     print(destination.name, len(blob), hashlib.sha256(blob).hexdigest())
 
 def main() -> None:
-    out = REPO / "mods/development/os-updater/0.1.0"
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").replace("\r", "").strip()
+    out = REPO / "mods" / "development" / "os-updater" / version
     for name in ("jc11s.zip", "jp24.zip"):
         build(out / name)
 
