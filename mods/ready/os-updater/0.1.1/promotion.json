@@ -1,0 +1,16 @@
+{
+  "modId": "os-updater",
+  "version": "0.1.1",
+  "confirmedBy": "github-environment:mod-release",
+  "workflowRun": "github-run-47662235054",
+  "targets": {
+    "jc11s": {
+      "sha256": "ce1795e8898bd55a171b32dff5553876dd7971f8100fb46b370efac402ae0ca2",
+      "assetId": 841288073
+    },
+    "jp24": {
+      "sha256": "ce1795e8898bd55a171b32dff5553876dd7971f8100fb46b370efac402ae0ca2",
+      "assetId": 841288152
+    }
+  }
+}
