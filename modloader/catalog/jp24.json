@@ -24,14 +24,9 @@
       ],
       "name": "OS-Update",
       "overlay": "os-updater/ui/UpdatePopup.qml",
-      "release": {
-        "artifactSha256": "0bc380ff6f1c8c3e5a59194153f0d39b4a97db899d6f0bf11dfca6a26ae07c63",
-        "hardwareVerification": "not-performed"
-      },
       "revision": 1,
       "sha256": "0bc380ff6f1c8c3e5a59194153f0d39b4a97db899d6f0bf11dfca6a26ae07c63",
       "size": 1170,
-      "status": "development",
       "version": "0.1.0"
     },
     {
