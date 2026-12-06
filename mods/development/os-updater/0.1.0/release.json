@@ -1,0 +1,17 @@
+{
+  "assets": {
+    "jc11s": {
+      "id": 841216830,
+      "name": "os-updater-v0.1.0-jc11s.zip",
+      "sha256": "0bc380ff6f1c8c3e5a59194153f0d39b4a97db899d6f0bf11dfca6a26ae07c63",
+      "size": 1170
+    },
+    "jp24": {
+      "id": 841216922,
+      "name": "os-updater-v0.1.0-jp24.zip",
+      "sha256": "0bc380ff6f1c8c3e5a59194153f0d39b4a97db899d6f0bf11dfca6a26ae07c63",
+      "size": 1170
+    }
+  },
+  "tag": "mod-os-updater-v0.1.0"
+}
