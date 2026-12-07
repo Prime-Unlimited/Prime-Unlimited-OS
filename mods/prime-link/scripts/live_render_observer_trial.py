@@ -21,6 +21,8 @@ SHM = "/prime-link-deck-trial"
 PROBE_SHM = "/prime-link-probe-render"
 OUTPUT_SHM = "/prime-link-output-render"
 TIMER = "prime-link-render-restore"
+STEM_UNIT = "prime-link-stem-trial"
+STEM_RING = "/dev/shm/prime-link-local-stem"
 LAUNCHERS = {
     "f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d":
         "LD_PRELOAD=/data/prime-unlimited/lib/libprime-ui-hook.so",
@@ -104,7 +106,7 @@ def pilot_candidate(off, on):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check", "start", "status", "select", "measure", "calibrate", "stop"))
+    parser.add_argument("action", choices=("check", "start", "status", "select", "measure", "calibrate", "stem", "stem-measure", "stop"))
     parser.add_argument("--device", required=True)
     parser.add_argument("--ssh-port", type=int, default=2222)
     parser.add_argument("--identity-file", type=Path,
@@ -157,6 +159,9 @@ def main():
         if args.line_in_probe and ssh("test -e /dev/shm/" + OUTPUT_SHM[1:] +
                                       " && echo exists || true").strip():
             raise RuntimeError("output tap ring already exists")
+        if args.pcm_capture and ssh("test -e " + STEM_RING +
+                                    " && echo exists || true").strip():
+            raise RuntimeError("local stem ring already exists")
         if ssh("systemctl is-active engine.service").strip() != b"active":
             raise RuntimeError("Engine is not active")
         if args.action == "check":
@@ -181,6 +186,12 @@ def main():
                                 ["observer_stem.c", "channel_calibration.c",
                                  "local_stem.c", "deck_render_observer.c",
                                  "-ldl", "-lrt", "-lm"]))
+                recipes.append(("local-stem-producer", "local_stem_producer.c",
+                                ["local_stem_ring.c", "observer_stem.c",
+                                 "channel_calibration.c", "local_stem.c",
+                                 "deck_render_observer.c", "-ldl", "-lrt", "-lm"]))
+                recipes.append(("local-stem-ring-meter", "local_stem_ring_meter.c",
+                                ["-lrt"]))
             if args.line_in_probe:
                 recipes.extend([
                     ("libprime-link-probe.so", "input_probe.c",
@@ -204,6 +215,8 @@ def main():
             restore = ("#!/bin/sh\nset -eu\n"
                        "test \"$(sha256sum " + TRIAL + "/original | cut -d' ' -f1)\" = " + baseline_sha + "\n"
                        "rm -f " + MARKER + "\n"
+                       "systemctl stop " + STEM_UNIT + ".service 2>/dev/null || true\n"
+                       "rm -f " + STEM_RING + "\n"
                        "if test -x " + TRIAL + "/probe-select && test -e /dev/shm/" +
                        PROBE_SHM[1:] + "; then " + TRIAL + "/probe-select /dev/shm/" +
                        PROBE_SHM[1:] + " 0 || true; fi\n"
@@ -269,7 +282,7 @@ def main():
             raise RuntimeError("--pair 0..3 required")
         print(ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] +
                   " " + str(args.pair)).decode().strip())
-    elif args.action == "calibrate":
+    elif args.action in ("calibrate", "stem"):
         if not args.line_in_probe or not args.pcm_capture or args.observer_target != "mixer-channel":
             raise RuntimeError("calibrate requires --line-in-probe --pcm-capture --observer-target mixer-channel")
         if ssh("test -x " + TRIAL + "/probe-select && test -x " + TRIAL +
@@ -315,13 +328,39 @@ def main():
                 raise RuntimeError(f"{error}: off_ppm={off[2]} on_ppm={on[2]}") from error
             stem = ssh(TRIAL + "/observer-stem-meter /dev/shm/" + SHM[1:] +
                        " " + str(on[0]) + " " + str(on[1][selected])).decode().strip()
+            peak_match = re.fullmatch(r"local_stem_blocks=(\d+) last_sequence=(\d+) peak_ppm=(\d+)", stem)
+            if peak_match is None or int(peak_match[1]) < 6 or int(peak_match[3]) > 1000:
+                raise RuntimeError("remote pilot leaked into local stem or meter failed")
+            if args.action == "stem":
+                if ssh("test -e " + STEM_RING + " && echo exists || true").strip():
+                    raise RuntimeError("local stem ring already exists")
+                if ssh("systemctl is-active --quiet " + STEM_UNIT + ".service && echo active || true").strip():
+                    raise RuntimeError("local stem producer already active")
+                command = ("systemd-run --quiet --unit=" + STEM_UNIT +
+                           " --property=Type=exec --property=RuntimeMaxSec=120 " +
+                           TRIAL + "/local-stem-producer /dev/shm/" + SHM[1:] +
+                           " " + STEM_RING + " " +
+                           " ".join(str(value) for value in off[2] + on[2]))
+                try:
+                    ssh(command)
+                    time.sleep(.25)
+                    ring_meter = ssh(TRIAL + "/local-stem-ring-meter " + STEM_RING,
+                                     timeout=15).decode().strip()
+                    match = re.fullmatch(r"local_stem_reads=(\d+) last_frames=(\d+) peak_ppm=(\d+)", ring_meter)
+                    if match is None or int(match[1]) < 10 or int(match[3]) > 1000:
+                        raise RuntimeError("remote pilot leaked into published local stem")
+                except Exception:
+                    ssh("systemctl stop " + STEM_UNIT + ".service 2>/dev/null || true; rm -f " + STEM_RING)
+                    raise
         finally:
             ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] + " 0")
-        peak_match = re.fullmatch(r"local_stem_blocks=(\d+) last_sequence=(\d+) peak_ppm=(\d+)", stem)
-        if peak_match is None or int(peak_match[1]) < 6 or int(peak_match[3]) > 1000:
-            raise RuntimeError("remote pilot leaked into local stem or meter failed")
         print("pilot channel slot=", selected + 1, "identity=", hex(on[1][selected]),
               "generation=", on[0], "off_ppm=", off[2], "on_ppm=", on[2], stem)
+        if args.action == "stem":
+            print("published ring:", ring_meter)
+    elif args.action == "stem-measure":
+        print(ssh(TRIAL + "/local-stem-ring-meter " + STEM_RING,
+                  timeout=15).decode().strip())
     elif args.action == "measure":
         print(ssh(TRIAL + "/tonemeter -path /dev/shm/" + OUTPUT_SHM[1:] +
                   " -duration 2s", timeout=15).decode().strip())

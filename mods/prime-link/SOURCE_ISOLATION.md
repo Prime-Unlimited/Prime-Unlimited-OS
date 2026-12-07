@@ -390,6 +390,17 @@ The trial was stopped early, and the original launcher hash,
 hard-link inode 391599, active Engine service, and removal of trial files
 and shared memory were verified.
 
+On 2026-12-07 the JP24 reported a different Engine ELF: SHA-256
+`15962b58e8772b8f664dde1a532af54a627a4711b3a6802e1d5481dd11494903`,
+50,607,944 bytes. The earlier tests used
+`63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed`,
+49,089,864 bytes. The launcher hash and hard-link inode were unchanged and
+Engine was active. The guarded trial preflight rejected the new ELF before
+any restart or preload. An offline disassembly at the former MixerChannel
+function address `0x17e1ce0` showed unrelated audio conversion instructions,
+so the prior hook offsets cannot be reused. New Engine layout analysis and
+fresh on-device validation are required before the live stem trial.
+
 ## Required validation before live input
 
 An offline `local_stem_ring` producer now accepts the pilot-calibrated
@@ -422,6 +433,14 @@ and deactivates the ring after 250 ms without a new block. It accepts only the
 dedicated `/dev/shm/prime-link-local-stem` output path. Its state-machine test
 passed locally and on JP24 ARM64; the full ARM64 program compiled and its
 argument guard ran on JP24. It is not packaged or launched by Engine yet.
+
+The guarded observer trial script now stages this producer and a read-only
+`PLS1` ring meter when PCM capture is enabled. Its `stem` action calibrates
+Deck 4 with the existing off/on pilot, starts a transient producer, requires
+the published ring's pilot peak to stay below 1000 ppm, and stops the
+producer during the existing automatic restore. The `stem-measure` action
+reads the active ring for a later local-deck comparison. These actions have
+not run on the changed Engine ELF because the preflight blocks them.
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
    post-mix playback channels as the local stem once remote insertion is on.
