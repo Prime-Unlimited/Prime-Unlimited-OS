@@ -33,6 +33,7 @@ type serviceCredentials struct {
 	AudioSocket       string     `json:"audioSocket,omitempty"`
 	AudioSource       string     `json:"audioSource,omitempty"`
 	RemoteAudioSocket string     `json:"remoteAudioSocket,omitempty"`
+	StemAudioSocket   string     `json:"stemAudioSocket,omitempty"`
 	RuntimeSocket     string     `json:"runtimeSocket,omitempty"`
 	RuntimeToken      string     `json:"runtimeToken,omitempty"`
 	RuntimeMod        string     `json:"runtimeMod,omitempty"`
@@ -255,6 +256,7 @@ func startManagedService(root string, item installedMod) error {
 	}
 	if item.ID == "prime-link" && item.Service.Capability == "prime-link-audio" {
 		credentials.RemoteAudioSocket = remoteRingSocketPath()
+		credentials.StemAudioSocket = stemRingSocketPath()
 	}
 	if runtimeCapture {
 		token, err := readOwnedFile(filepath.Join(root, "os", "broker.token"), 128, "broker token")

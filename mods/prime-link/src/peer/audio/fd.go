@@ -31,6 +31,16 @@ func AttachRemoteRing(socketPath, token string) (*RemoteRingWriter, error) {
 	return MapRemoteRingWriter(file)
 }
 
+// AttachStemRing receives only a read-only calibrated local-stem descriptor.
+func AttachStemRing(socketPath, token string) (*StemRing, error) {
+	file, err := requestRingDescriptor(socketPath, token)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return MapStemRing(file)
+}
+
 func requestRingDescriptor(socketPath, token string) (*os.File, error) {
 	if socketPath == "" || len(token) != 64 {
 		return nil, errors.New("invalid audio broker credentials")

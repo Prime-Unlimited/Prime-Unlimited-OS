@@ -75,6 +75,12 @@ is loaded by the managed package. The daemon attaches the remote ring
 after a pinned media TLS handshake when its managed credentials provide the
 socket; it closes and deactivates the ring when media ends. The sender safety
 gate still requires an isolated local source before a live session can start.
+The calibrated local-stem `PLS1` ring now has a separate read-only descriptor
+broker and Go reader. The broker grants its socket only to the approved
+`prime-link-audio` service; credentials still omit the `pre-mix-local` source
+label. The reader fails on a faulted ring, Engine-generation change, overrun,
+or 250 ms without new samples. A live Engine producer and leakage validation
+are still required before enabling the sender.
 `src/peer/audio/fd.go` and `source.go` attach to the playback ring and
 convert new eight-channel blocks into bounded stereo transport frames. This
 runtime change passed isolated JP24 tests but is not deployed with the tap;

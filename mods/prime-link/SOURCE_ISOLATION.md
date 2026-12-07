@@ -401,6 +401,14 @@ requires a fresh ring and calibration. This component passed isolated macOS
 and JP24 ARM64 tests. It is not connected to the Engine launcher or the
 network sender, so these checks remain prerequisites for live audio.
 
+A read-only `PLS1` reader and a separate Modloader descriptor broker now
+exist. The reader rejects inactive or faulted rings, a changed Engine
+generation, overrun, and a source stall beyond 250 ms. Only the approved
+`prime-link` service with `prime-link-audio` can request its descriptor. The
+managed credentials carry the broker socket but do not label it as an
+authorized `pre-mix-local` send source yet. The broker and reader passed
+isolated JP24 ARM64 tests; no live Engine stem producer is installed.
+
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
    post-mix playback channels as the local stem once remote insertion is on.
 2. With local decks silent, feed a known remote tone to Deck 4 and confirm

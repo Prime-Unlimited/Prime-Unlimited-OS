@@ -1765,6 +1765,12 @@ func main() {
 		} else {
 			defer remoteListener.Close()
 		}
+		stemListener, stemErr := startStemRingBroker(runtimeServer)
+		if stemErr != nil {
+			log.Printf("Prime Link local stem ring broker unavailable: %v", stemErr)
+		} else {
+			defer stemListener.Close()
+		}
 	}
 	if err := reconcileAbandonedMediaJobs(*root, time.Now()); err != nil {
 		log.Printf("import interruption check: %v", err)
