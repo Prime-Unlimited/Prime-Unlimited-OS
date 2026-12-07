@@ -413,6 +413,16 @@ credential explicitly labels it `pre-mix-local`. The old post-mix playback
 socket cannot satisfy that sender selection. The current credential leaves
 the label empty, so this wiring does not start network audio.
 
+A root-only `local_stem_producer` prototype now maps the Engine observer
+read-only, derives the Deck 4 exclusion identity from four-channel off/on
+pilot measurements, and creates the `PLS1` ring only after the pilot is
+unambiguous. It polls the aligned 256-frame MixerChannel blocks, skips
+repeated observations, stops on a sequence gap or Engine-generation change,
+and deactivates the ring after 250 ms without a new block. It accepts only the
+dedicated `/dev/shm/prime-link-local-stem` output path. Its state-machine test
+passed locally and on JP24 ARM64; the full ARM64 program compiled and its
+argument guard ran on JP24. It is not packaged or launched by Engine yet.
+
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
    post-mix playback channels as the local stem once remote insertion is on.
 2. With local decks silent, feed a known remote tone to Deck 4 and confirm
