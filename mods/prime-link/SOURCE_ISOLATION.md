@@ -408,6 +408,10 @@ generation, overrun, and a source stall beyond 250 ms. Only the approved
 managed credentials carry the broker socket but do not label it as an
 authorized `pre-mix-local` send source yet. The broker and reader passed
 isolated JP24 ARM64 tests; no live Engine stem producer is installed.
+The managed daemon now selects only this stem socket if a future trusted
+credential explicitly labels it `pre-mix-local`. The old post-mix playback
+socket cannot satisfy that sender selection. The current credential leaves
+the label empty, so this wiring does not start network audio.
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
    post-mix playback channels as the local stem once remote insertion is on.

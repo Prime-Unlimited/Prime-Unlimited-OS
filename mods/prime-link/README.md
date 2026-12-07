@@ -84,9 +84,9 @@ are still required before enabling the sender.
 `src/peer/audio/fd.go` and `source.go` attach to the playback ring and
 convert new eight-channel blocks into bounded stereo transport frames. This
 runtime change passed isolated JP24 tests but is not deployed with the tap;
-When a managed `deck-audio` service receives `audioSocket`, `prime-linkd`
-can attach the scoped read-only output ring and run a continuous common-mix
-loop. Both `/v1/host` and `/v1/join` must then include a distinct literal-IP
+The legacy `deck-audio` output ring remains available for diagnostics, but
+`prime-linkd` uses only the calibrated stem socket for its sender. Both
+`/v1/host` and `/v1/join` must then include a distinct literal-IP
 `audioAddress` with its own reachable TCP port alongside `address`. Both TLS
 connections use the same ephemeral identities and exact peer certificate pins.
 `GET /v1/audio/status` reports whether a recent common block exists, its

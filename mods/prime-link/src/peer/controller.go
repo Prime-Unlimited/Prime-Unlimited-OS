@@ -34,15 +34,15 @@ type Controller struct {
 	lastError     string
 }
 
-// EnableAudioBroker grants this daemon a read-only ring through its scoped
-// Modloader credentials. The ring is attached only when a session starts.
-func (c *Controller) EnableAudioBroker(socket, token string) {
+// EnableStemAudioBroker is the only sender setup for a calibrated local stem.
+// It refuses to start while the producer has not activated its safety gate.
+func (c *Controller) EnableStemAudioBroker(socket, token string) {
 	c.audioSource = func() (audio.FrameSource, io.Closer, error) {
-		ring, err := audio.AttachOutputRing(socket, token)
+		ring, err := audio.AttachStemRing(socket, token)
 		if err != nil {
 			return nil, nil, err
 		}
-		source, err := audio.NewSource(ring, 0, 1)
+		source, err := audio.NewStemSource(ring)
 		if err != nil {
 			_ = ring.Close()
 			return nil, nil, err
