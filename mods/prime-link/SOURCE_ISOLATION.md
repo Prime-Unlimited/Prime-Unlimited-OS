@@ -420,6 +420,12 @@ reads reached 200,000 ppm. The fixture, producer, meter, and both temporary
 shared-memory files were removed; `engine.service` remained active. This
 validates the ring data path without claiming live Engine routing.
 
+A second isolated JP24 check started the same producer through a transient
+`systemd-run` service with `Type=exec` and `RuntimeMaxSec=120`. The unit became
+active and the read-only meter saw 50 valid reads at 0 ppm while only the
+synthetic Deck 4 pilot was present. Stopping the unit removed the ring; the
+fixture and binaries were cleaned up and `engine.service` stayed active.
+
 ## Required validation before live input
 
 An offline `local_stem_ring` producer now accepts the pilot-calibrated
