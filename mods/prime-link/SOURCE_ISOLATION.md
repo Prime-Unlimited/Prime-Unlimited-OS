@@ -410,7 +410,20 @@ the new file for MixerChannel, rejected it for TrackDeck, and the isolated
 observer hook test passed. The guarded trial preflight then passed with
 modified launcher SHA-256
 `5de85ab65f7cd41ad5058dccf066dc35bf3392038c0c89065bdd2f3341371eb6`.
-No live Engine hook has yet run on the newer build.
+On 2026-12-09 the guarded observer also ran against the newer live Engine.
+The first immediate status check after restart found no calls because Engine
+had not yet initialized its audio channels. Waiting for all four PCM channels
+resolved that startup race. A fully automatic `stem` trial selected observer
+slot 1, identity `0xaaaaf3f38920`, generation `14269438989447380747`.
+The quiet Deck 4 pilot baseline was `(159, 0, 0, 96)` ppm and the enabled
+pilot was `(23740, 0, 0, 135)` ppm. The calibrated local stem meter reported
+six valid blocks and a pilot peak of 196 ppm. The transient producer published
+99 valid ring reads with a peak of 486 ppm; a subsequent independent ring
+measurement saw 99 valid reads and 591 ppm. All are below the trial's
+1000 ppm leakage limit. The trial then restored the launcher and Engine,
+removed its files, and left `engine.service` active. This validates live
+Deck 4 pilot exclusion and ring publication on the newer build; it does not
+yet validate local deck audio in that ring or a network session.
 
 An isolated JP24 end-to-end test on 2026-12-09 used a synthetic observer
 record in `/dev/shm/prime-link-deck-fixture`, the real guarded stem producer,
@@ -464,8 +477,10 @@ The guarded observer trial script now stages this producer and a read-only
 Deck 4 with the existing off/on pilot, starts a transient producer, requires
 the published ring's pilot peak to stay below 1000 ppm, and stops the
 producer during the existing automatic restore. The `stem-measure` action
-reads the active ring for a later local-deck comparison. These actions have
-not run on the changed Engine ELF because the preflight blocks them.
+reads the active ring for a later local-deck comparison. On the changed
+Engine ELF, the quiet-pilot `stem` and `stem-measure` actions passed in the
+live test above. A local-deck response and mixer controls still need live
+validation.
 
 1. Capture the local decks before Deck 4 Line In is added. Do not send the
    post-mix playback channels as the local stem once remote insertion is on.

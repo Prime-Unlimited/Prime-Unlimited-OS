@@ -293,9 +293,16 @@ def main():
                "/deck-render-pcm-meter && test -x " + TRIAL +
                "/observer-stem-meter && echo ready").strip() != b"ready":
             raise RuntimeError("combined trial is not active")
-        pcm_status = ssh(TRIAL + "/deck-render-pcm-meter /dev/shm/" + SHM[1:]).decode()
-        if pcm_status.count("pcm=ready") != 4:
-            raise RuntimeError("four live PCM channels required")
+        pcm_status = ""
+        for _ in range(30):
+            pcm_status = ssh(TRIAL + "/deck-render-pcm-meter /dev/shm/" + SHM[1:]).decode()
+            if pcm_status.count("pcm=ready") == 4:
+                break
+            time.sleep(1)
+        else:
+            observer_status = ssh(TRIAL + "/deck-render-observer-meter /dev/shm/" + SHM[1:]).decode()
+            raise RuntimeError("four live PCM channels required after 30 seconds:\n" +
+                               observer_status + pcm_status)
         meter = TRIAL + "/deck-render-observer-meter /dev/shm/" + SHM[1:]
 
         def window(require_quiet=False):
