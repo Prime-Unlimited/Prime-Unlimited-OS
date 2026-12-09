@@ -359,7 +359,7 @@ def main():
                                      timeout=15).decode().strip()
                     match = re.fullmatch(r"local_stem_reads=(\d+) last_frames=(\d+) peak_ppm=(\d+)", ring_meter)
                     if match is None or int(match[1]) < 10 or int(match[3]) > 1000:
-                        raise RuntimeError("remote pilot leaked into published local stem")
+                        raise RuntimeError("published local stem failed quiet-pilot check: " + ring_meter)
                 except Exception:
                     ssh("systemctl stop " + STEM_UNIT + ".service 2>/dev/null || true; rm -f " + STEM_RING)
                     raise

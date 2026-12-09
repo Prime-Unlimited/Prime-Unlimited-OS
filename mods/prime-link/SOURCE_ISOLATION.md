@@ -425,6 +425,19 @@ removed its files, and left `engine.service` active. This validates live
 Deck 4 pilot exclusion and ring publication on the newer build; it does not
 yet validate local deck audio in that ring or a network session.
 
+A follow-up on 2026-12-09 first failed the quiet-pilot check because Deck 1
+was already playing during calibration; the operator confirmed the early
+start. After stopping Deck 1, the repeated quiet calibration selected slot 4,
+identity `0xaaab1772d1e0`, generation `10743692857113887001`. Off/on pilot
+peaks were `(0, 0, 133, 115)` and `(0, 0, 153, 20069)` ppm. The local stem
+pilot peak was 156 ppm, and the published ring's peak was 222 ppm. During a
+subsequent 35-window Deck 1 and channel-fader exercise, four quiet windows
+were 220–362 ppm, while most open-channel windows were 583,472–983,019 ppm.
+The operator confirmed the track played continuously and only the channel
+fader moved. This establishes a live local signal in the outgoing ring and
+channel-fader control of its level. Engine and launcher hashes were verified
+after the trial, with the service active and all temporary files removed.
+
 An isolated JP24 end-to-end test on 2026-12-09 used a synthetic observer
 record in `/dev/shm/prime-link-deck-fixture`, the real guarded stem producer,
 and the read-only stem meter. The Deck 4 pilot was excluded: 50 quiet reads
