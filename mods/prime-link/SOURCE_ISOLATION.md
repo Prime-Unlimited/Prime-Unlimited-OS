@@ -412,6 +412,14 @@ modified launcher SHA-256
 `5de85ab65f7cd41ad5058dccf066dc35bf3392038c0c89065bdd2f3341371eb6`.
 No live Engine hook has yet run on the newer build.
 
+An isolated JP24 end-to-end test on 2026-12-09 used a synthetic observer
+record in `/dev/shm/prime-link-deck-fixture`, the real guarded stem producer,
+and the read-only stem meter. The Deck 4 pilot was excluded: 50 quiet reads
+had a peak of 0 ppm. After the fixture enabled a local channel, the next 50
+reads reached 200,000 ppm. The fixture, producer, meter, and both temporary
+shared-memory files were removed; `engine.service` remained active. This
+validates the ring data path without claiming live Engine routing.
+
 ## Required validation before live input
 
 An offline `local_stem_ring` producer now accepts the pilot-calibrated
