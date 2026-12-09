@@ -20,6 +20,9 @@
 #define MIXER_VTABLE_ENTRY 0x2cb3798u
 #define MIXER_FUNCTION 0x17e1ce0u
 #define LINE_IN_VTABLE_ENTRY 0x2cb3288u
+#define NEW_MIXER_VTABLE_ENTRY 0x2e19c30u
+#define NEW_MIXER_FUNCTION 0x18e1040u
+#define NEW_LINE_IN_VTABLE_ENTRY 0x2e19720u
 
 typedef uintptr_t (*render_fn)(void *, uintptr_t, void *, uint32_t, void *,
                                uint32_t, void *, void *);
@@ -177,7 +180,7 @@ static int main_binary(struct dl_phdr_info *info, size_t size, void *data) {
     return 1;
 }
 
-static int valid_engine_file(int mixer_channel) {
+static int valid_engine_fd(int fd, int mixer_channel) {
     static const unsigned char build_id[20] = {
         0x04, 0x03, 0x35, 0x91, 0x8d, 0xb1, 0x14, 0x4f, 0x0c, 0x34,
         0x52, 0xd6, 0xf2, 0x30, 0x88, 0xd3, 0xc3, 0xa9, 0x46, 0x13
@@ -185,9 +188,9 @@ static int valid_engine_file(int mixer_channel) {
     unsigned char actual[20];
     uint32_t words[8];
     struct stat status;
-    int fd = open("/proc/self/exe", O_RDONLY | O_CLOEXEC);
     if (fd < 0) return 0;
-    int valid = fstat(fd, &status) == 0 && status.st_size == 49089864 &&
+    int stat_ok = fstat(fd, &status) == 0;
+    int valid = stat_ok && status.st_size == 49089864 &&
                 pread(fd, actual, sizeof(actual), 0x2e0) == (ssize_t)sizeof(actual) &&
                 memcmp(actual, build_id, sizeof(actual)) == 0 &&
                 pread(fd, &words[0], sizeof(uint32_t),
@@ -209,8 +212,43 @@ static int valid_engine_file(int mixer_channel) {
                  (words[3] == 0x1f010040u && words[4] == 0x910282a1u &&
                   words[5] == 0x9102e2a0u && words[6] == 0x9a811000u &&
                   words[7] == 0xf9400274u));
-    close(fd);
-    return valid;
+    if (valid) return 1;
+    if (!mixer_channel || !stat_ok || status.st_size != 50607944) return 0;
+    static const unsigned char new_build_id[20] = {
+        0xaa, 0x7f, 0x6c, 0xc4, 0xb0, 0x63, 0x96, 0xd6, 0x9a, 0x49,
+        0x8e, 0x5e, 0x02, 0x28, 0x64, 0x9a, 0xd5, 0x8f, 0x97, 0x29
+    };
+    static const off_t places[] = {
+        NEW_MIXER_FUNCTION, 0x18e1068, 0x18e10bc, 0x18e10c0,
+        0x18e10d8, 0x18e1130, 0x18e118c
+    };
+    static const uint32_t expected[] = {
+        0xd503233f, 0xaa0403f8, 0x910282a1, 0x9102e2a0,
+        0x9a811000, 0xf9400274, 0xf9402841
+    };
+    if (pread(fd, actual, sizeof(actual), 0x2e0) != (ssize_t)sizeof(actual) ||
+        memcmp(actual, new_build_id, sizeof(actual)) != 0) return 0;
+    for (unsigned i = 0; i < sizeof(places) / sizeof(places[0]); ++i) {
+        uint32_t word;
+        if (pread(fd, &word, sizeof(word), places[i]) != sizeof(word) ||
+            word != expected[i]) return 0;
+    }
+    return 2;
+}
+
+static int valid_engine_file(int mixer_channel) {
+    int fd = open("/proc/self/exe", O_RDONLY | O_CLOEXEC);
+    int build = valid_engine_fd(fd, mixer_channel);
+    if (fd >= 0) close(fd);
+    return build;
+}
+
+int prime_link_observer_test_engine_file(const char *path, int mixer_channel) {
+    if (path == NULL) return 0;
+    int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    int build = valid_engine_fd(fd, mixer_channel);
+    if (fd >= 0) close(fd);
+    return build;
 }
 
 __attribute__((constructor)) static void observer_init(void) {
@@ -224,7 +262,9 @@ __attribute__((constructor)) static void observer_init(void) {
     capture_mixer_pcm = mixer_channel &&
                         getenv("PRIME_LINK_OBSERVER_PCM_CAPTURE") != NULL;
     if (target != NULL && !mixer_channel && strcmp(target, "track-deck") != 0) return;
-    if (strcmp(exe, "/usr/Engine/Engine") != 0 || !valid_engine_file(mixer_channel)) return;
+    if (strcmp(exe, "/usr/Engine/Engine") != 0) return;
+    int build = valid_engine_file(mixer_channel);
+    if (build == 0) return;
     const char *name = getenv("PRIME_LINK_DECK_SHM");
     if (name == NULL || strncmp(name, "/prime-link-deck-", 17) != 0 ||
         strchr(name + 1, '/') != NULL || strlen(name) > 80) return;
@@ -252,10 +292,13 @@ __attribute__((constructor)) static void observer_init(void) {
     }
     uintptr_t base = 0;
     dl_iterate_phdr(main_binary, &base);
-    void **entry = (void **)(base + (mixer_channel ? MIXER_VTABLE_ENTRY : RENDER_VTABLE_ENTRY));
-    render_fn expected = (render_fn)(base + (mixer_channel ? MIXER_FUNCTION : RENDER_FUNCTION));
+    void **entry = (void **)(base + (mixer_channel ?
+        (build == 2 ? NEW_MIXER_VTABLE_ENTRY : MIXER_VTABLE_ENTRY) : RENDER_VTABLE_ENTRY));
+    render_fn expected = (render_fn)(base + (mixer_channel ?
+        (build == 2 ? NEW_MIXER_FUNCTION : MIXER_FUNCTION) : RENDER_FUNCTION));
     if (mixer_channel &&
-        *(void **)(base + LINE_IN_VTABLE_ENTRY) != (void *)expected) {
+        *(void **)(base + (build == 2 ? NEW_LINE_IN_VTABLE_ENTRY : LINE_IN_VTABLE_ENTRY)) !=
+            (void *)expected) {
         munmap(mapping, sizeof(struct observer_record));
         record = NULL;
         shm_unlink(name);

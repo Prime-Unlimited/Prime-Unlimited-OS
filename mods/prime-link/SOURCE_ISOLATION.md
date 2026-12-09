@@ -398,8 +398,19 @@ On 2026-12-07 the JP24 reported a different Engine ELF: SHA-256
 Engine was active. The guarded trial preflight rejected the new ELF before
 any restart or preload. An offline disassembly at the former MixerChannel
 function address `0x17e1ce0` showed unrelated audio conversion instructions,
-so the prior hook offsets cannot be reused. New Engine layout analysis and
-fresh on-device validation are required before the live stem trial.
+so the prior hook offsets cannot be reused.
+
+Offline RTTI relocations in the newer ELF identify a MixerChannel vtable
+entry at `0x2e19c30` and the matching LineInChannel entry at `0x2e19720`;
+both resolve to `0x18e1040`. Disassembly at that function shows the expected
+audio arguments and the MixerChannel source vector at offsets `0xa0`/`0xb8`.
+The observer now has a separate mixer-only guard for this exact ELF size,
+build ID and seven instruction words. A read-only JP24 guard test accepted
+the new file for MixerChannel, rejected it for TrackDeck, and the isolated
+observer hook test passed. The guarded trial preflight then passed with
+modified launcher SHA-256
+`5de85ab65f7cd41ad5058dccf066dc35bf3392038c0c89065bdd2f3341371eb6`.
+No live Engine hook has yet run on the newer build.
 
 ## Required validation before live input
 

@@ -2,6 +2,7 @@
 #include "deck_render_observer.h"
 
 #include <dlfcn.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,11 +34,17 @@ int main(int argc, char **argv) {
     int (*install)(void **, void *, struct observer_record *) =
         dlsym(library, "prime_link_observer_test_install");
     struct observer_record record = {0};
+    setenv("PRIME_LINK_OBSERVER_TEST", "1", 1);
     setenv("PRIME_LINK_OBSERVER_TEST_MIXER", "1", 1);
     setenv("PRIME_LINK_OBSERVER_TEST_PCM", "1", 1);
     if (install == NULL || install(&table[4], (void *)main, &record) == 0)
         return 6; /* wrong target must not be patched */
-    if (install(&table[4], (void *)fake_render, &record) != 0) return 7;
+    int install_result = install(&table[4], (void *)fake_render, &record);
+    if (install_result != 0) {
+        fprintf(stderr, "test install failed: result=%d errno=%d entry=%p expected=%p\n",
+                install_result, errno, table[4], (void *)fake_render);
+        return 7;
+    }
     float left[PRIME_LINK_PCM_FRAMES], right[PRIME_LINK_PCM_FRAMES];
     float *output[2] = {left, right};
     uintptr_t source1 = 0x1111, source2 = 0x2222;

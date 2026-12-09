@@ -42,6 +42,9 @@ struct observer_record {
 
 int prime_link_observer_test_install(void **entry, void *expected,
                                      struct observer_record *output);
+/* Returns 1 for the original guarded Engine, 2 for the newer mixer-only
+ * layout, and 0 for an unsupported or mismatched file. No hook is installed. */
+int prime_link_observer_test_engine_file(const char *path, int mixer_channel);
 int prime_link_observer_pcm_copy(const struct observer_record *record,
                                  unsigned instance, uint64_t call,
                                  struct observer_pcm_copy *output);

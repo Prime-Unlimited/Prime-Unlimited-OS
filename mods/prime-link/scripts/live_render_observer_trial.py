@@ -31,6 +31,7 @@ LAUNCHERS = {
 }
 RUNTIME_SHA = "3bb2581573594ed8b775202634325d3cfcbdbbb865d52e96f071eec7690a7c03"
 ENGINE_SHA = "63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed"
+ENGINE_SHA_MIXER_NEW = "15962b58e8772b8f664dde1a532af54a627a4711b3a6802e1d5481dd11494903"
 
 
 def sha(data):
@@ -140,8 +141,11 @@ def main():
                 "sha256sum /data/prime-unlimited/lib/libprime-runtime.so.1"
         ).decode().split()[0] != RUNTIME_SHA:
             raise RuntimeError("Prime runtime library SHA-256 changed")
-        if ssh("sha256sum " + ENGINE).decode().split()[0] != ENGINE_SHA:
-            raise RuntimeError("Engine ELF SHA-256 changed")
+        engine_sha = ssh("sha256sum " + ENGINE).decode().split()[0]
+        if engine_sha != ENGINE_SHA and not (
+                args.observer_target == "mixer-channel" and
+                engine_sha == ENGINE_SHA_MIXER_NEW):
+            raise RuntimeError("Engine ELF SHA-256 unsupported for this observer target")
         modified = transformed(original, LAUNCHERS[baseline_sha],
                                args.line_in_probe, args.observer_target,
                                args.pcm_capture)
