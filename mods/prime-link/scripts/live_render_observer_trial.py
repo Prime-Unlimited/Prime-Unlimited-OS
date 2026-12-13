@@ -250,6 +250,7 @@ def main():
                        "test \"$(sha256sum " + TRIAL + "/original | cut -d' ' -f1)\" = " + baseline_sha + "\n"
                        "test \"$(sha256sum " + LAUNCHER + " | cut -d' ' -f1)\" = " + baseline_sha + "\n"
                        "systemctl stop " + STEM_UNIT + ".service 2>/dev/null || true\n"
+                       "systemctl reset-failed " + STEM_UNIT + ".service 2>/dev/null || true\n"
                        "rm -f " + STEM_RING + "\n"
                        "if test -x " + TRIAL + "/probe-select && test -e /dev/shm/" +
                        PROBE_SHM[1:] + "; then " + TRIAL + "/probe-select /dev/shm/" +
@@ -380,7 +381,8 @@ def main():
                     raise RuntimeError("local stem ring already exists")
                 if ssh("systemctl is-active --quiet " + STEM_UNIT + ".service && echo active || true").strip():
                     raise RuntimeError("local stem producer already active")
-                command = ("systemd-run --quiet --unit=" + STEM_UNIT +
+                ssh("systemctl reset-failed " + STEM_UNIT + ".service 2>/dev/null || true")
+                command = ("systemd-run --quiet --collect --unit=" + STEM_UNIT +
                            " --property=Type=exec --property=RuntimeMaxSec=120 " +
                            TRIAL + "/local-stem-producer /dev/shm/" + SHM[1:] +
                            " " + STEM_RING + " " +
@@ -394,7 +396,9 @@ def main():
                     if match is None or int(match[1]) < 10 or int(match[3]) > 1000:
                         raise RuntimeError("published local stem failed quiet-pilot check: " + ring_meter)
                 except Exception:
-                    ssh("systemctl stop " + STEM_UNIT + ".service 2>/dev/null || true; rm -f " + STEM_RING)
+                    ssh("systemctl stop " + STEM_UNIT + ".service 2>/dev/null || true; " +
+                        "systemctl reset-failed " + STEM_UNIT + ".service 2>/dev/null || true; " +
+                        "rm -f " + STEM_RING)
                     raise
         finally:
             ssh(TRIAL + "/probe-select /dev/shm/" + PROBE_SHM[1:] + " 0")

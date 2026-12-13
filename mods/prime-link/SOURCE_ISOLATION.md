@@ -481,7 +481,21 @@ producer had consumed only the newest complete block and treated a missed
 poll as fatal. It now replays each still-resident, aligned callback in order,
 up to the bounded history limit; a missing or overwritten block still
 deactivates the ring. Host and isolated JP24 ARM64 tests pass for catch-up
-and unrecoverable gaps. A live duration check is still required.
+and unrecoverable gaps. The first live duration attempt could not start the
+producer because systemd still held the failed transient unit from the
+earlier EQ run. The trial restored Engine without publishing a ring. The
+script now resets a failed unit before launch, uses `systemd-run --collect`,
+and clears its state on restore.
+
+In the repeated JP24 run on 2026-12-13, Deck 4 calibration selected slot 3;
+the quiet pilot measured 104 ppm in the local stem and 185 ppm peak / 102 ppm
+RMS in the published ring. All 40 consecutive one-second windows remained
+readable, advancing the ring by 2,330,112 frames. Peak was at most 249 ppm
+and RMS at most 129 ppm. This passes the previous 26-second failure point,
+but does not yet prove long-session stability or EQ behavior. After the run,
+original Engine and launcher SHA-256 values, active service, absence of the
+`/run` drop-in, ring and trial directory, and unloading of the transient
+producer unit were verified.
 
 An isolated JP24 end-to-end test on 2026-12-09 used a synthetic observer
 record in `/dev/shm/prime-link-deck-fixture`, the real guarded stem producer,
