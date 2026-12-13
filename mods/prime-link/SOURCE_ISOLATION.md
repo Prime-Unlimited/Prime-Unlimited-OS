@@ -438,6 +438,35 @@ fader moved. This establishes a live local signal in the outgoing ring and
 channel-fader control of its level. Engine and launcher hashes were verified
 after the trial, with the service active and all temporary files removed.
 
+An EQ trial started with Deck 1 still and passed Deck 4 calibration on the
+newer Engine: the pilot selected slot 1, with 214 ppm in the local stem and
+274 ppm peak / 97 ppm RMS in the published ring. The chat session was
+interrupted during the subsequent normal-EQ baseline, so no complete EQ
+comparison was captured. On 2026-12-13 the device had rebooted and the
+transient systemd restore timer was gone; the temporary launcher edit had
+remained on disk, although its one-shot marker was absent. The manual `stop`
+action restored the original launcher SHA-256
+`76ee552f40dc056d0364628a32bc3a3f68d42010f6c985111a3f1a8997662b2e`.
+Engine stayed active, and trial and ring files were removed. The root
+filesystem is read-only, so a persistent `/etc/systemd/system` timer is not
+available on this device.
+
+To remove that reboot risk, the guarded trial now stages copies of the
+reviewed Engine starter scripts and its modified launcher inside the trial
+directory. A temporary `engine.service` drop-in under `/run` selects those
+copies; the original launcher and its hard link are never edited. Both the
+drop-in and the existing 180-second timer disappear on reboot, so Engine then
+starts from its original scripts. The explicit `stop` action removes the
+drop-in, reloads systemd, restarts Engine and deletes trial files. Exact
+SHA-256 guards cover both starter scripts and the existing Prime UI drop-in.
+The new path passed a read-only JP24 preflight and local syntax checks. A
+short live JP24 restart on 2026-12-13 then reached four ready PCM channels.
+The explicit stop removed the `/run` drop-in, restored the original
+`ExecStart`, restarted Engine and removed trial and ring files. SHA-256 values
+for Engine, launcher, wrapper and original starter remained unchanged, and
+`engine.service` was active. This validates the boot-safe trial launch and
+cleanup; the interrupted EQ comparison still needs a fresh test.
+
 An isolated JP24 end-to-end test on 2026-12-09 used a synthetic observer
 record in `/dev/shm/prime-link-deck-fixture`, the real guarded stem producer,
 and the read-only stem meter. The Deck 4 pilot was excluded: 50 quiet reads

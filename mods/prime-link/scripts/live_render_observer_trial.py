@@ -16,7 +16,10 @@ LAUNCHER = "/usr/Engine/Scripts/engine"
 LINK = "/data/prime-unlimited/bin/engine-hooked.sh"
 ENGINE = "/usr/Engine/Engine"
 TRIAL = "/data/prime-unlimited/prime-link-render-trial"
-MARKER = "/tmp/prime-link-render-trial-once"
+WRAPPER = "/usr/Engine/Scripts/runengine"
+WRAPPER_REAL = "/data/prime-unlimited/bin/runengine.real"
+DROPIN_DIR = "/run/systemd/system/engine.service.d"
+DROPIN = DROPIN_DIR + "/zz-prime-link-render-trial.conf"
 SHM = "/prime-link-deck-trial"
 PROBE_SHM = "/prime-link-probe-render"
 OUTPUT_SHM = "/prime-link-output-render"
@@ -30,6 +33,9 @@ LAUNCHERS = {
         "LD_PRELOAD=/data/prime-unlimited/lib/libprime-runtime.so.1:/data/prime-unlimited/lib/libprime-ui-hook.so",
 }
 RUNTIME_SHA = "3bb2581573594ed8b775202634325d3cfcbdbbb865d52e96f071eec7690a7c03"
+WRAPPER_SHA = "25067b79d71607e256dc60f7bb93a8f945ae383e0a0633fb21612750c13352d2"
+WRAPPER_REAL_SHA = "101e3ed16cf2644bca892f1522bc003fb00f4da8d326e1d8d71b13a36a456cfc"
+UI_DROPIN_SHA = "dd99ad647898fca48105e022fc411635c477e3b36a7c98d6100cd615e06a4cac"
 ENGINE_SHA = "63dc843feb6738d463eb68a62c9f1bd2cd86dcb562fcaa77a4fef607fefdf0ed"
 ENGINE_SHA_MIXER_NEW = "15962b58e8772b8f664dde1a532af54a627a4711b3a6802e1d5481dd11494903"
 
@@ -47,7 +53,6 @@ def transformed(original, preload_line, line_in_probe=False,
         raise RuntimeError("launcher differs from the reviewed original")
     index = matches[0]
     line = lines[index]
-    indent = line[:len(line) - len(line.lstrip())]
     preload = TRIAL + "/libprime-link-deck-observer.so:"
     environment = ("PRIME_LINK_DECK_SHM=" + SHM + " " +
                    "PRIME_LINK_OBSERVER_TARGET=" + observer_target + " ")
@@ -61,10 +66,24 @@ def transformed(original, preload_line, line_in_probe=False,
                         "PRIME_LINK_TAP_SHM=" + OUTPUT_SHM + " ")
     observed = line.replace(preload_line, environment + "LD_PRELOAD=" + preload +
                             preload_line.removeprefix("LD_PRELOAD="))
-    lines[index] = (indent + "if test -e " + MARKER + "; then\n" +
-                    indent + "    rm -f " + MARKER + "\n" + observed +
-                    indent + "else\n" + line + indent + "fi\n")
+    lines[index] = observed
     return "".join(lines).encode()
+
+
+def redirected_starters(wrapper, real):
+    wrapper_text = wrapper.decode("utf-8")
+    original_exec = 'exec /data/prime-unlimited/bin/runengine.real "$@"'
+    if wrapper_text.count(original_exec) != 1:
+        raise RuntimeError("Engine wrapper differs from the reviewed original")
+    redirected_wrapper = wrapper_text.replace(original_exec,
+                                                'exec ' + TRIAL + '/runengine.real "$@"')
+    real_text = real.decode("utf-8")
+    original_launch = 'LD_LIBRARY_PATH=/usr/qt/lib /usr/Engine/Scripts/engine $APPNAME &'
+    if real_text.count(original_launch) != 1:
+        raise RuntimeError("Engine starter differs from the reviewed original")
+    redirected_real = real_text.replace(original_launch,
+                                         'LD_LIBRARY_PATH=/usr/qt/lib ' + TRIAL + '/modified $APPNAME &')
+    return redirected_wrapper.encode(), redirected_real.encode()
 
 
 def parse_channel_meter(output):
@@ -150,11 +169,22 @@ def main():
                                args.line_in_probe, args.observer_target,
                                args.pcm_capture)
         ssh("sh -n", modified)
+        wrapper = ssh("cat " + WRAPPER)
+        real = ssh("cat " + WRAPPER_REAL)
+        if sha(wrapper) != WRAPPER_SHA or sha(real) != WRAPPER_REAL_SHA:
+            raise RuntimeError("Engine starter SHA-256 changed")
+        if ssh("sha256sum " + DROPIN_DIR + "/99-prime-ui.conf").decode().split()[0] != UI_DROPIN_SHA:
+            raise RuntimeError("Prime UI service drop-in changed")
+        redirected_wrapper, redirected_real = redirected_starters(wrapper, real)
+        ssh("sh -n", redirected_wrapper)
+        ssh("sh -n", redirected_real)
         inodes = ssh("stat -c '%i' " + LAUNCHER + " " + LINK).decode().split()
         if len(inodes) != 2 or inodes[0] != inodes[1]:
             raise RuntimeError("Engine launcher hard link changed")
         if ssh("test -e " + TRIAL + " && echo exists || true").strip():
             raise RuntimeError("render trial already exists")
+        if ssh("test -e " + DROPIN + " && echo exists || true").strip():
+            raise RuntimeError("render service drop-in already exists")
         if ssh("test -e /dev/shm/" + SHM[1:] + " && echo exists || true").strip():
             raise RuntimeError("render observer ring already exists")
         if args.line_in_probe and ssh("test -e /dev/shm/" + PROBE_SHM[1:] +
@@ -170,7 +200,7 @@ def main():
             raise RuntimeError("Engine is not active")
         if args.action == "check":
             print("preflight ok: Engine and launcher hashes, hard link, service, trial path")
-            print("reviewed modified launcher SHA-256:", sha(modified))
+            print("reviewed temporary launcher SHA-256:", sha(modified))
             return
 
         with tempfile.TemporaryDirectory(prefix="prime-link-render-build-") as temporary:
@@ -195,7 +225,7 @@ def main():
                                  "channel_calibration.c", "local_stem.c",
                                  "deck_render_observer.c", "-ldl", "-lrt", "-lm"]))
                 recipes.append(("local-stem-ring-meter", "local_stem_ring_meter.c",
-                                ["-lrt"]))
+                                ["-lrt", "-lm"]))
             if args.line_in_probe:
                 recipes.extend([
                     ("libprime-link-probe.so", "input_probe.c",
@@ -218,23 +248,26 @@ def main():
                                                     CGO_ENABLED="0", GOCACHE=str(output / "go-cache")))
             restore = ("#!/bin/sh\nset -eu\n"
                        "test \"$(sha256sum " + TRIAL + "/original | cut -d' ' -f1)\" = " + baseline_sha + "\n"
-                       "rm -f " + MARKER + "\n"
+                       "test \"$(sha256sum " + LAUNCHER + " | cut -d' ' -f1)\" = " + baseline_sha + "\n"
                        "systemctl stop " + STEM_UNIT + ".service 2>/dev/null || true\n"
                        "rm -f " + STEM_RING + "\n"
                        "if test -x " + TRIAL + "/probe-select && test -e /dev/shm/" +
                        PROBE_SHM[1:] + "; then " + TRIAL + "/probe-select /dev/shm/" +
                        PROBE_SHM[1:] + " 0 || true; fi\n"
-                       "cat " + TRIAL + "/original > " + LAUNCHER + "\n"
+                       "rm -f " + DROPIN + "\n"
+                       "systemctl daemon-reload\n"
                        "systemctl restart engine.service\n"
                        "rm -f /dev/shm/" + SHM[1:] + "\n"
                        "rm -f /dev/shm/" + PROBE_SHM[1:] + "\n"
                        "rm -f /dev/shm/" + OUTPUT_SHM[1:] + "\n"
                        "rm -rf " + TRIAL + "\n").encode()
-            staged = timer_armed = modified_written = False
+            staged = timer_armed = dropin_written = False
             try:
                 ssh("umask 077; mkdir -m 700 " + TRIAL)
                 staged = True
                 for name, data in (("original", original), ("modified", modified),
+                                   ("runengine", redirected_wrapper),
+                                   ("runengine.real", redirected_real),
                                    ("restore.sh", restore)) + tuple(
                                        (name, (output / name).read_bytes()) for name, _, _ in recipes):
                     ssh("cat > " + TRIAL + "/" + name + "; chmod 700 " + TRIAL + "/" + name, data)
@@ -244,13 +277,13 @@ def main():
                 hashes = ssh("sha256sum " + TRIAL + "/original " + TRIAL + "/modified").decode()
                 if baseline_sha not in hashes or sha(modified) not in hashes:
                     raise RuntimeError("staged launcher hash mismatch")
+                dropin = ("[Service]\nExecStart=\nExecStart=" + TRIAL + "/runengine\n").encode()
                 ssh("systemd-run --quiet --on-active=180s --unit=" + TIMER +
                     " /bin/sh " + TRIAL + "/restore.sh")
                 timer_armed = True
-                modified_written = True
-                ssh("touch " + MARKER + "; cat " + TRIAL + "/modified > " + LAUNCHER +
-                    "; test \"$(sha256sum " + LAUNCHER + " | cut -d' ' -f1)\" = " +
-                    sha(modified) + "; systemctl restart engine.service", timeout=45)
+                dropin_written = True
+                ssh("cat > " + DROPIN + " && systemctl daemon-reload && " +
+                    "systemctl restart engine.service", dropin, timeout=45)
                 for _ in range(30):
                     ready = ssh("test -e /dev/shm/" + SHM[1:] +
                                 " && echo ready || true").strip() == b"ready"
@@ -268,7 +301,7 @@ def main():
             except Exception:
                 if staged:
                     try:
-                        if modified_written:
+                        if dropin_written:
                             ssh("/bin/sh " + TRIAL + "/restore.sh", timeout=45)
                         else:
                             if timer_armed:
@@ -357,7 +390,7 @@ def main():
                     time.sleep(.25)
                     ring_meter = ssh(TRIAL + "/local-stem-ring-meter " + STEM_RING,
                                      timeout=15).decode().strip()
-                    match = re.fullmatch(r"local_stem_reads=(\d+) last_frames=(\d+) peak_ppm=(\d+)", ring_meter)
+                    match = re.fullmatch(r"local_stem_reads=(\d+) last_frames=(\d+) peak_ppm=(\d+) rms_ppm=(\d+)", ring_meter)
                     if match is None or int(match[1]) < 10 or int(match[3]) > 1000:
                         raise RuntimeError("published local stem failed quiet-pilot check: " + ring_meter)
                 except Exception:
@@ -378,7 +411,7 @@ def main():
     else:
         ssh("/bin/sh " + TRIAL + "/restore.sh", timeout=45)
         ssh("systemctl stop " + TIMER + ".timer 2>/dev/null || true")
-        print("original launcher and Engine restored; trial files removed")
+        print("temporary Engine start override removed; Engine restarted; trial files removed")
 
 
 if __name__ == "__main__":
