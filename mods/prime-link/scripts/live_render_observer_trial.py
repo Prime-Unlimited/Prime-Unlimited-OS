@@ -26,6 +26,8 @@ OUTPUT_SHM = "/prime-link-output-render"
 TIMER = "prime-link-render-restore"
 STEM_UNIT = "prime-link-stem-trial"
 STEM_RING = "/dev/shm/prime-link-local-stem"
+METER_UNIT = "prime-link-stem-meter-trial"
+METER_LOG = "/data/prime-unlimited/prime-link-stem-last-measurements.log"
 LAUNCHERS = {
     "f76856afc9b380d75c0fbafffb3e44a94badc52ff6c9ce33be35363ccc11137d":
         "LD_PRELOAD=/data/prime-unlimited/lib/libprime-ui-hook.so",
@@ -126,7 +128,7 @@ def pilot_candidate(off, on):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check", "start", "status", "select", "measure", "calibrate", "stem", "stem-measure", "stop"))
+    parser.add_argument("action", choices=("check", "start", "status", "select", "measure", "calibrate", "stem", "stem-measure", "stem-record", "stem-log", "stop"))
     parser.add_argument("--device", required=True)
     parser.add_argument("--ssh-port", type=int, default=2222)
     parser.add_argument("--identity-file", type=Path,
@@ -249,6 +251,8 @@ def main():
             restore = ("#!/bin/sh\nset -eu\n"
                        "test \"$(sha256sum " + TRIAL + "/original | cut -d' ' -f1)\" = " + baseline_sha + "\n"
                        "test \"$(sha256sum " + LAUNCHER + " | cut -d' ' -f1)\" = " + baseline_sha + "\n"
+                       "systemctl stop " + METER_UNIT + ".service 2>/dev/null || true\n"
+                       "systemctl reset-failed " + METER_UNIT + ".service 2>/dev/null || true\n"
                        "systemctl stop " + STEM_UNIT + ".service 2>/dev/null || true\n"
                        "systemctl reset-failed " + STEM_UNIT + ".service 2>/dev/null || true\n"
                        "rm -f " + STEM_RING + "\n"
@@ -272,6 +276,17 @@ def main():
                                    ("restore.sh", restore)) + tuple(
                                        (name, (output / name).read_bytes()) for name, _, _ in recipes):
                     ssh("cat > " + TRIAL + "/" + name + "; chmod 700 " + TRIAL + "/" + name, data)
+                if args.pcm_capture:
+                    recorder = ("#!/bin/sh\nset -eu\numask 077\n: > " + METER_LOG + "\n"
+                                "i=0\nwhile test \"$i\" -lt 90; do\n"
+                                "  printf '%s ' \"$(date +%s)\" >> " + METER_LOG + "\n"
+                                "  if ! " + TRIAL + "/local-stem-ring-meter " + STEM_RING +
+                                " >> " + METER_LOG + "; then\n"
+                                "    echo meter-failed >> " + METER_LOG + "\n"
+                                "    exit 1\n  fi\n  i=$((i + 1))\ndone\n").encode()
+                    ssh("sh -n", recorder)
+                    ssh("cat > " + TRIAL + "/record.sh; chmod 700 " + TRIAL +
+                        "/record.sh", recorder)
                 if args.line_in_probe:
                     ssh("cat > " + TRIAL + "/tonemeter; chmod 700 " + TRIAL + "/tonemeter",
                         (output / "tonemeter").read_bytes())
@@ -409,6 +424,22 @@ def main():
     elif args.action == "stem-measure":
         print(ssh(TRIAL + "/local-stem-ring-meter " + STEM_RING,
                   timeout=15).decode().strip())
+    elif args.action == "stem-record":
+        if ssh("test -x " + TRIAL + "/record.sh && test -e " + STEM_RING +
+               " && echo ready || true").strip() != b"ready":
+            raise RuntimeError("calibrated local stem ring required")
+        if ssh("test -e " + METER_LOG + " && echo exists || true").strip():
+            raise RuntimeError("previous stem measurement log must be reviewed before recording")
+        if ssh("systemctl is-active --quiet " + METER_UNIT +
+               ".service && echo active || true").strip():
+            raise RuntimeError("stem recorder already active")
+        ssh("systemctl reset-failed " + METER_UNIT + ".service 2>/dev/null || true")
+        ssh("systemd-run --quiet --collect --unit=" + METER_UNIT +
+            " --property=Type=exec --property=RuntimeMaxSec=100 " +
+            TRIAL + "/record.sh")
+        print("recording up to 90 one-second stem windows at", METER_LOG)
+    elif args.action == "stem-log":
+        print(ssh("cat " + METER_LOG).decode().strip())
     elif args.action == "measure":
         print(ssh(TRIAL + "/tonemeter -path /dev/shm/" + OUTPUT_SHM[1:] +
                   " -duration 2s", timeout=15).decode().strip())

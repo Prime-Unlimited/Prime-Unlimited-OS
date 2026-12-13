@@ -497,6 +497,29 @@ original Engine and launcher SHA-256 values, active service, absence of the
 `/run` drop-in, ring and trial directory, and unloading of the transient
 producer unit were verified.
 
+A later EQ comparison on 2026-12-13 calibrated Deck 4 successfully and
+recorded a six-window normal-EQ Deck 1 level of 282,176–710,173 ppm peak
+and 99,015–255,775 ppm RMS. The earlier twelve baseline windows were still
+quiet despite the operator reporting audible playback later, so only those
+six windows establish a valid normal-EQ baseline. The chat session was
+interrupted during the EQ-minimum phase and its local command output was
+lost. The Prime rebooted before the next turn. Its `/run` service override,
+stem ring and timer were gone, Engine and launcher hashes were original,
+and Engine was active. A stale trial directory was removed after confirming
+that no live unit or shared-memory file referenced it. No EQ conclusion is
+recorded from this interrupted comparison.
+
+For subsequent interactive comparisons, `stem-record` starts a bounded
+transient meter that writes up to 90 one-second peak/RMS windows to a
+root-only file under `/data/prime-unlimited`, outside the temporary trial
+directory. A chat interruption or reboot therefore preserves completed
+measurement lines. The restore action stops the recorder before stopping
+the stem producer. `stem-log` retrieves the file; a new recording refuses
+to overwrite an existing one. This logging path has passed syntax and
+read-only device preflight checks. An isolated JP24 `systemd-run --collect`
+probe wrote three timestamped synthetic meter lines and removed its
+temporary script and log. It has not yet recorded the live stem ring.
+
 An isolated JP24 end-to-end test on 2026-12-09 used a synthetic observer
 record in `/dev/shm/prime-link-deck-fixture`, the real guarded stem producer,
 and the read-only stem meter. The Deck 4 pilot was excluded: 50 quiet reads
