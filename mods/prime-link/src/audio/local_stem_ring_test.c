@@ -16,6 +16,15 @@ int prime_link_observer_local_stem(const struct observer_record *observer,
     return 1;
 }
 
+int prime_link_observer_local_stem_at(const struct observer_record *observer,
+                                      const struct prime_link_stem_gate *gate,
+                                      uint64_t target,
+                                      int32_t output[PRIME_LINK_PCM_FRAMES * 2],
+                                      uint64_t *sequence) {
+    next_sequence = target;
+    return prime_link_observer_local_stem(observer, gate, output, sequence);
+}
+
 int main(void) {
     struct prime_link_stem_ring *ring = malloc(sizeof(*ring));
     struct observer_record observer = {.engine_generation = 42};

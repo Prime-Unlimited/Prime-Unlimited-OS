@@ -30,6 +30,10 @@ void prime_link_stem_ring_init(struct prime_link_stem_ring *ring);
 int prime_link_stem_ring_publish(struct prime_link_stem_ring *ring,
                                  const struct observer_record *observer,
                                  const struct prime_link_stem_gate *gate);
+int prime_link_stem_ring_publish_at(struct prime_link_stem_ring *ring,
+                                    const struct observer_record *observer,
+                                    const struct prime_link_stem_gate *gate,
+                                    uint64_t target);
 void prime_link_stem_ring_deactivate(struct prime_link_stem_ring *ring);
 
 #endif

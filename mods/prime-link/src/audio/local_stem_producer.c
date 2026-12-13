@@ -62,11 +62,15 @@ int prime_link_stem_producer_step(struct prime_link_stem_ring *ring,
     uint64_t target = newest - 1;
     uint64_t previous = atomic_load_explicit(&ring->block_seq, memory_order_acquire);
     if (target == previous) return 0;
-    if (previous != 0 && target != previous + 1) {
+    if (previous != 0 && (target < previous ||
+        target - previous >= PRIME_LINK_PCM_BLOCKS)) {
         prime_link_stem_ring_deactivate(ring);
         return -1;
     }
-    if (!prime_link_stem_ring_publish(ring, observer, gate)) return -1;
+    uint64_t first = previous == 0 ? target : previous + 1;
+    for (uint64_t call = first; call <= target; ++call) {
+        if (!prime_link_stem_ring_publish_at(ring, observer, gate, call)) return -1;
+    }
     return 1;
 }
 

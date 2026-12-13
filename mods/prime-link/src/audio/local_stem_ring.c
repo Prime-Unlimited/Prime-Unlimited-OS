@@ -32,9 +32,10 @@ void prime_link_stem_ring_deactivate(struct prime_link_stem_ring *ring) {
     if (ring != NULL) atomic_store_explicit(&ring->active, 0, memory_order_release);
 }
 
-int prime_link_stem_ring_publish(struct prime_link_stem_ring *ring,
-                                 const struct observer_record *observer,
-                                 const struct prime_link_stem_gate *gate) {
+int prime_link_stem_ring_publish_at(struct prime_link_stem_ring *ring,
+                                    const struct observer_record *observer,
+                                    const struct prime_link_stem_gate *gate,
+                                    uint64_t target) {
     if (ring == NULL) return 0;
     if (atomic_load_explicit(&ring->faulted, memory_order_acquire)) return 0;
     if (memcmp(ring->magic, "PLS1", 4) != 0 || ring->version != 1 ||
@@ -46,7 +47,11 @@ int prime_link_stem_ring_publish(struct prime_link_stem_ring *ring,
     }
     int32_t block[PRIME_LINK_PCM_FRAMES * 2];
     uint64_t sequence = 0;
-    if (!prime_link_observer_local_stem(observer, gate, block, &sequence)) {
+    int observed = target ? prime_link_observer_local_stem_at(observer, gate,
+                                                               target, block, &sequence) :
+                            prime_link_observer_local_stem(observer, gate,
+                                                            block, &sequence);
+    if (!observed || (target && sequence != target)) {
         return fail(ring);
     }
     uint64_t previous = atomic_load_explicit(&ring->block_seq, memory_order_acquire);
@@ -76,4 +81,10 @@ int prime_link_stem_ring_publish(struct prime_link_stem_ring *ring,
     atomic_store_explicit(&ring->guard, guard + 2, memory_order_release);
     atomic_store_explicit(&ring->active, 1, memory_order_release);
     return 1;
+}
+
+int prime_link_stem_ring_publish(struct prime_link_stem_ring *ring,
+                                 const struct observer_record *observer,
+                                 const struct prime_link_stem_gate *gate) {
+    return prime_link_stem_ring_publish_at(ring, observer, gate, 0);
 }

@@ -14,6 +14,17 @@ int prime_link_observer_local_stem(const struct observer_record *observer,
     return 1;
 }
 
+int prime_link_observer_local_stem_at(const struct observer_record *observer,
+                                      const struct prime_link_stem_gate *gate,
+                                      uint64_t target,
+                                      int32_t output[PRIME_LINK_PCM_FRAMES * 2],
+                                      uint64_t *sequence) {
+    if (observer->engine_generation != gate->engine_generation || target == 0) return 0;
+    for (unsigned i = 0; i < PRIME_LINK_PCM_FRAMES * 2; ++i) output[i] = 1234;
+    *sequence = target;
+    return 1;
+}
+
 int main(void) {
     struct observer_record *observer = calloc(1, sizeof(*observer));
     struct prime_link_stem_ring *ring = malloc(sizeof(*ring));
@@ -33,8 +44,13 @@ int main(void) {
     if (prime_link_stem_producer_step(ring, observer, &gate) != 1 ||
         atomic_load(&ring->write_seq) != 512) return 4;
     for (unsigned i = 0; i < 4; ++i) atomic_store(&observer->instance_calls[i], 6);
+    if (prime_link_stem_producer_step(ring, observer, &gate) != 1 ||
+        atomic_load(&ring->write_seq) != 1024 ||
+        atomic_load(&ring->block_seq) != 5) return 5;
+    for (unsigned i = 0; i < 4; ++i)
+        atomic_store(&observer->instance_calls[i], 6 + PRIME_LINK_PCM_BLOCKS);
     if (prime_link_stem_producer_step(ring, observer, &gate) != -1 ||
-        atomic_load(&ring->active)) return 5;
+        atomic_load(&ring->active)) return 6;
     free(observer);
     free(ring);
     puts("local-stem-producer-test: ok");

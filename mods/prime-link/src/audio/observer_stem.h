@@ -18,4 +18,12 @@ int prime_link_observer_local_stem(const struct observer_record *record,
                                    int32_t output[PRIME_LINK_PCM_FRAMES * 2],
                                    uint64_t *sequence);
 
+/* Reads a specific complete callback from the observer's bounded history.
+ * Returns zero if it was overwritten or has not completed on every channel. */
+int prime_link_observer_local_stem_at(const struct observer_record *record,
+                                      const struct prime_link_stem_gate *gate,
+                                      uint64_t target,
+                                      int32_t output[PRIME_LINK_PCM_FRAMES * 2],
+                                      uint64_t *sequence);
+
 #endif

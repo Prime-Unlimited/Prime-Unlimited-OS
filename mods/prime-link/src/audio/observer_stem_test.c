@@ -30,6 +30,9 @@ int main(void) {
     uint64_t sequence = 0;
     if (!prime_link_observer_local_stem(r, &gate, output, &sequence) ||
         sequence != 2 || output[0] != 805306368) return 3;
+    if (!prime_link_observer_local_stem_at(r, &gate, 2, output, &sequence) ||
+        sequence != 2 || output[0] != 805306368) return 7;
+    if (prime_link_observer_local_stem_at(r, &gate, 1, output, &sequence)) return 8;
     gate.engine_generation = 124;
     if (prime_link_observer_local_stem(r, &gate, output, &sequence) ||
         sequence != 0 || output[0] != 0) return 4;

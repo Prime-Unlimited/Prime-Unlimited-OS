@@ -467,6 +467,22 @@ for Engine, launcher, wrapper and original starter remained unchanged, and
 `engine.service` was active. This validates the boot-safe trial launch and
 cleanup; the interrupted EQ comparison still needs a fresh test.
 
+A new EQ attempt on 2026-12-13 again passed quiet Deck 4 calibration: slot 2,
+151 ppm in the local stem and 203 ppm peak / 92 ppm RMS in the published
+ring. With Deck 1 playing at normal EQ, the last four one-second windows
+reached 467,093–612,464 ppm peak and 149,578–187,206 ppm RMS. Before an
+EQ-minimum window completed, the transient stem producer exited with code 6
+and removed its ring. No EQ conclusion can be drawn. The original Engine and
+launcher hashes, active service and removal of all trial files were
+verified after the manual stop.
+
+The observer already retains 64 PCM blocks per channel, but the prototype
+producer had consumed only the newest complete block and treated a missed
+poll as fatal. It now replays each still-resident, aligned callback in order,
+up to the bounded history limit; a missing or overwritten block still
+deactivates the ring. Host and isolated JP24 ARM64 tests pass for catch-up
+and unrecoverable gaps. A live duration check is still required.
+
 An isolated JP24 end-to-end test on 2026-12-09 used a synthetic observer
 record in `/dev/shm/prime-link-deck-fixture`, the real guarded stem producer,
 and the read-only stem meter. The Deck 4 pilot was excluded: 50 quiet reads
