@@ -518,7 +518,26 @@ the stem producer. `stem-log` retrieves the file; a new recording refuses
 to overwrite an existing one. This logging path has passed syntax and
 read-only device preflight checks. An isolated JP24 `systemd-run --collect`
 probe wrote three timestamped synthetic meter lines and removed its
-temporary script and log. It has not yet recorded the live stem ring.
+temporary script and log before the following live comparison.
+
+A supervised EQ comparison on 2026-12-13 then used the on-device bounded
+recorder. Quiet Deck 4 calibration selected observer slot 4; pilot leakage
+was 147 ppm in the local stem and 154 ppm peak / 54 ppm RMS in the published
+ring. The 92-line raw trace is preserved in
+`evidence/jp24-eq-2026-12-13.log`; 87 complete timestamped meter rows were
+parsed. After the Deck 1 track became visible, 27 stable normal-EQ windows
+had median peak 462,636 ppm and median RMS 207,095 ppm. With all three EQ
+controls at minimum, 17 stable windows had median peak 166 ppm and median
+RMS 65 ppm. After restoring normal EQ, 17 stable windows had median peak
+786,571 ppm and median RMS 359,255 ppm. The operator confirmed Deck 1 played
+continuously, the channel fader stayed up, and only the three EQ controls
+moved. Thus the local stem follows combined EQ kill and recovery. This test
+does not identify the individual bands' transfer functions or prove behavior
+for other decks. The ring advanced 3,860,736 frames across parsed windows.
+The original Engine and launcher hashes, active service, unloaded recorder,
+and absence of trial files and the `/run` drop-in were verified after stop.
+The device copy of the log was removed after its SHA-256 matched the saved
+project file.
 
 An isolated JP24 end-to-end test on 2026-12-09 used a synthetic observer
 record in `/dev/shm/prime-link-deck-fixture`, the real guarded stem producer,
