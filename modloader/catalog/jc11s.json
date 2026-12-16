@@ -141,8 +141,8 @@
         "panel": "remote-touch-fx/ui/Panel.qml",
         "tile": "remote-touch-fx/ui/tile.png"
       },
-      "description": "Engine OS 5.4.0 Touch FX control with Android and paired HTTP clients.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/834694308",
+      "description": "Existing JC11S implementation with hardened cold-start bridge lifecycle.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/888119892",
       "entrypoint": "remote-touch-fx/start.sh",
       "firmware": [
         "5.4.0"
@@ -154,19 +154,19 @@
       "name": "Remote Touch FX",
       "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
       "release": {
-        "artifactSha256": "7ebe6ba125e00acd0b3a0e4c595f2096809a02451876ae890522dfee8c0f53ae",
+        "artifactSha256": "4a8811cd9c8abcbd1066c10e3fb133bc0b1b213b535e9a4a06c8709de2552465",
         "hardwareVerification": "not-performed"
       },
-      "revision": 7,
+      "revision": 11,
       "service": {
         "binary": "remote-touch-fx/bin/server",
         "capability": "remote-control",
-        "sha256": "6cffdbb53aeb006a81fe9b6eb05219f40757c46a9a4583d19b09f9b5d6883f6e"
+        "sha256": "a4bc1000546ac0e212abc80baed950d10d3f12d910a04625a469509b35057f92"
       },
-      "sha256": "7ebe6ba125e00acd0b3a0e4c595f2096809a02451876ae890522dfee8c0f53ae",
-      "size": 23187,
+      "sha256": "4a8811cd9c8abcbd1066c10e3fb133bc0b1b213b535e9a4a06c8709de2552465",
+      "size": 23482,
       "status": "development",
-      "version": "0.2.0"
+      "version": "0.2.4"
     },
     {
       "abi": "gnueabihf",

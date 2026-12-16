@@ -101,6 +101,47 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "aarch64",
+      "controlCenter": {
+        "panel": "remote-touch-fx/ui/Panel.qml",
+        "tile": "remote-touch-fx/ui/tile.png"
+      },
+      "description": "JP24 development build with cold-start overlay discovery and resilient QML heartbeat; physical hardware confirmation required.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/888119969",
+      "entrypoint": "remote-touch-fx/start.sh",
+      "firmware": [
+        "5.3.0",
+        "5.4.0"
+      ],
+      "id": "remote-touch-fx-jp24",
+      "models": [
+        "JP24"
+      ],
+      "name": "Remote Touch FX",
+      "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
+      "release": {
+        "artifactSha256": "2519ee3b2228b0cfd3af1cf5d019714842dbe03dc593fe5bdea79bb4767f402d",
+        "hardwareVerification": "not-performed"
+      },
+      "revision": 11,
+      "service": {
+        "binary": "remote-touch-fx/bin/server",
+        "capability": "remote-control",
+        "sha256": "1fa0dded60708689704f5bb26368bdbd543ed7e72893ad3daa88410100498978"
+      },
+      "sha256": "2519ee3b2228b0cfd3af1cf5d019714842dbe03dc593fe5bdea79bb4767f402d",
+      "size": 23761,
+      "status": "development",
+      "version": "0.2.4"
+    },
+    {
+      "abi": "gnu",
+      "approval": {
+        "devices": [
+          "JP24"
+        ],
+        "maintainer": "Prime Unlimited"
+      },
+      "architecture": "aarch64",
       "description": "Splash Manager display and controls confirmed by the JP24 owner on Engine OS 5.4.0.",
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/836327985",
       "entrypoint": "splash-manager/start.sh",
