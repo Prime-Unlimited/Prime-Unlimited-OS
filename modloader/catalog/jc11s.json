@@ -141,8 +141,8 @@
         "panel": "remote-touch-fx/ui/Panel.qml",
         "tile": "remote-touch-fx/ui/tile.png"
       },
-      "description": "JC11S build restoring native Touch FX identifiers after delayed surface activation.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/888217761",
+      "description": "JC11S build retaining native Touch FX identifiers with verified adaptive confirmation.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/888313562",
       "entrypoint": "remote-touch-fx/start.sh",
       "firmware": [
         "5.4.0"
@@ -154,19 +154,19 @@
       "name": "Remote Touch FX",
       "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
       "release": {
-        "artifactSha256": "14868ef5788069f1b668211f6bbf2b588a8eaa4a122065dcea868a9627283e1e",
+        "artifactSha256": "7041cc3e236a17744be15eddd51c0e350d108a4c19cc957f6ea0d7f7c1ccbc11",
         "hardwareVerification": "not-performed"
       },
-      "revision": 12,
+      "revision": 13,
       "service": {
         "binary": "remote-touch-fx/bin/server",
         "capability": "remote-control",
         "sha256": "a4bc1000546ac0e212abc80baed950d10d3f12d910a04625a469509b35057f92"
       },
-      "sha256": "14868ef5788069f1b668211f6bbf2b588a8eaa4a122065dcea868a9627283e1e",
-      "size": 23500,
+      "sha256": "7041cc3e236a17744be15eddd51c0e350d108a4c19cc957f6ea0d7f7c1ccbc11",
+      "size": 23754,
       "status": "development",
-      "version": "0.2.5"
+      "version": "0.2.6"
     },
     {
       "abi": "gnueabihf",

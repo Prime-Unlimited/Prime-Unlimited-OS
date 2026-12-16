@@ -105,8 +105,8 @@
         "panel": "remote-touch-fx/ui/Panel.qml",
         "tile": "remote-touch-fx/ui/tile.png"
       },
-      "description": "JP24 development build resolving UI effect positions to native Engine identifiers; physical hardware confirmation required.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/888217837",
+      "description": "JP24 development build falling back to numeric Engine effect positions only when native identifiers are not confirmed.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/888313725",
       "entrypoint": "remote-touch-fx/start.sh",
       "firmware": [
         "5.3.0",
@@ -119,19 +119,19 @@
       "name": "Remote Touch FX",
       "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
       "release": {
-        "artifactSha256": "9f7afa715fdb502ef2c2532323eaf96aa813785f24e7514b8c16529f1a1df75a",
+        "artifactSha256": "9d68da145970a9278cf6b8a09e76c9ef465b125e84ddea373cb6b371e3e54165",
         "hardwareVerification": "not-performed"
       },
-      "revision": 12,
+      "revision": 13,
       "service": {
         "binary": "remote-touch-fx/bin/server",
         "capability": "remote-control",
         "sha256": "1fa0dded60708689704f5bb26368bdbd543ed7e72893ad3daa88410100498978"
       },
-      "sha256": "9f7afa715fdb502ef2c2532323eaf96aa813785f24e7514b8c16529f1a1df75a",
-      "size": 23779,
+      "sha256": "9d68da145970a9278cf6b8a09e76c9ef465b125e84ddea373cb6b371e3e54165",
+      "size": 24033,
       "status": "development",
-      "version": "0.2.5"
+      "version": "0.2.6"
     },
     {
       "abi": "gnu",
