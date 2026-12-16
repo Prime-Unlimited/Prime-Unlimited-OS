@@ -130,7 +130,8 @@ class QmlContractTests(unittest.TestCase):
     def test_remote_touch_fx_resolves_native_effect_id_after_activation_delay(self):
         text = (Path(__file__).parents[2] / "mods" / "remote-touch-fx" / "src" / "ui" / "RemoteTouchFxBridge.qml").read_text(encoding="utf-8")
         self.assertIn("touchFx.selectEffect(touchFx.fxList[pendingEffectIndex])", text)
-        self.assertNotIn("touchFx.selectEffect(pendingEffectIndex)", text)
+        self.assertIn("touchFx.selectEffect(pendingEffectIndex)", text)
+        self.assertIn("String(touchFx.loadedEffectName) === pendingEffectName", text)
 
     def test_usb_copy_device_catalog_id_receives_media_bridge(self):
         text = Path(__file__).with_name("OverlayHost.qml").read_text(encoding="utf-8")
