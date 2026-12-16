@@ -44,3 +44,8 @@ overlay discovery is supplied by Modloader r35, while the bridge remains
 timer-active when visually hidden, retains asynchronous state requests and
 serializes the native effect list into plain JSON values. The JP24 package
 remains development-only until it has been confirmed on physical hardware.
+
+Version 0.2.5 preserves the delayed surface-activation workaround but resolves
+the selected UI position through the native `touchFx.fxList` before calling
+`selectEffect`. This restores the native-ID behavior introduced in 0.1.2 and
+prevents Engine from reconciling a temporary selection back to Filter Echo.

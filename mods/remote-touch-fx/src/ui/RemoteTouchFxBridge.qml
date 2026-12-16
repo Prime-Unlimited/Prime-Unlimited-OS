@@ -107,7 +107,8 @@ Item {
         onTriggered: {
             if (!touchFx || pendingEffectIndex < 0) return
             bridge.activateRemoteSurface()
-            touchFx.selectEffect(pendingEffectIndex)
+            if (touchFx.fxList && pendingEffectIndex < touchFx.fxList.length)
+                touchFx.selectEffect(touchFx.fxList[pendingEffectIndex])
             pendingEffectIndex = -1
         }
     }
