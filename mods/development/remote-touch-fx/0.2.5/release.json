@@ -1,0 +1,17 @@
+{
+  "assets": {
+    "jc11s": {
+      "id": 888217761,
+      "name": "remote-touch-fx-v0.2.5-jc11s.zip",
+      "sha256": "14868ef5788069f1b668211f6bbf2b588a8eaa4a122065dcea868a9627283e1e",
+      "size": 23500
+    },
+    "jp24": {
+      "id": 888217837,
+      "name": "remote-touch-fx-v0.2.5-jp24.zip",
+      "sha256": "9f7afa715fdb502ef2c2532323eaf96aa813785f24e7514b8c16529f1a1df75a",
+      "size": 23779
+    }
+  },
+  "tag": "mod-remote-touch-fx-v0.2.5"
+}

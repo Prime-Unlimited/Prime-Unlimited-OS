@@ -105,8 +105,8 @@
         "panel": "remote-touch-fx/ui/Panel.qml",
         "tile": "remote-touch-fx/ui/tile.png"
       },
-      "description": "JP24 development build with cold-start overlay discovery and resilient QML heartbeat; physical hardware confirmation required.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/888119969",
+      "description": "JP24 development build resolving UI effect positions to native Engine identifiers; physical hardware confirmation required.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/888217837",
       "entrypoint": "remote-touch-fx/start.sh",
       "firmware": [
         "5.3.0",
@@ -119,19 +119,19 @@
       "name": "Remote Touch FX",
       "overlay": "remote-touch-fx/ui/RemoteTouchFxBridge.qml",
       "release": {
-        "artifactSha256": "2519ee3b2228b0cfd3af1cf5d019714842dbe03dc593fe5bdea79bb4767f402d",
+        "artifactSha256": "9f7afa715fdb502ef2c2532323eaf96aa813785f24e7514b8c16529f1a1df75a",
         "hardwareVerification": "not-performed"
       },
-      "revision": 11,
+      "revision": 12,
       "service": {
         "binary": "remote-touch-fx/bin/server",
         "capability": "remote-control",
         "sha256": "1fa0dded60708689704f5bb26368bdbd543ed7e72893ad3daa88410100498978"
       },
-      "sha256": "2519ee3b2228b0cfd3af1cf5d019714842dbe03dc593fe5bdea79bb4767f402d",
-      "size": 23761,
+      "sha256": "9f7afa715fdb502ef2c2532323eaf96aa813785f24e7514b8c16529f1a1df75a",
+      "size": 23779,
       "status": "development",
-      "version": "0.2.4"
+      "version": "0.2.5"
     },
     {
       "abi": "gnu",
