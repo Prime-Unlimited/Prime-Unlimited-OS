@@ -49,3 +49,7 @@ Version 0.2.5 preserves the delayed surface-activation workaround but resolves
 the selected UI position through the native `touchFx.fxList` before calling
 `selectEffect`. This restores the native-ID behavior introduced in 0.1.2 and
 prevents Engine from reconciling a temporary selection back to Filter Echo.
+
+Version 0.2.6 verifies the selection through `loadedEffectName`. JC11S keeps
+the native `fxList` call while JP24 automatically falls back to the numeric
+position when its Engine build silently ignores the native value.

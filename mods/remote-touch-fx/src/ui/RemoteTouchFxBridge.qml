@@ -8,6 +8,8 @@ Item {
     property var touchFx: (PlanckGUI && PlanckGUI.views) ? PlanckGUI.views.touchFxView : null
     property string lastCommand: ""
     property int pendingEffectIndex: -1
+    property string pendingEffectName: ""
+    property int effectSelectionAttempts: 0
     property var stateRequest: null
 
     function activateRemoteSurface() {
@@ -75,6 +77,8 @@ Item {
                 var effectIndex = effects.indexOf(document.value)
                 if (effectIndex >= 0) {
                     pendingEffectIndex = effectIndex
+                    pendingEffectName = document.value
+                    effectSelectionAttempts = 0
                     effectSelectionTimer.restart()
                 }
             } else if (document.type === "channel") {
@@ -102,14 +106,34 @@ Item {
 
     Timer {
         id: effectSelectionTimer
-        interval: 120
-        repeat: false
+        interval: 200
+        repeat: true
         onTriggered: {
-            if (!touchFx || pendingEffectIndex < 0) return
-            bridge.activateRemoteSurface()
-            if (touchFx.fxList && pendingEffectIndex < touchFx.fxList.length)
+            if (!touchFx || pendingEffectIndex < 0) {
+                stop()
+                return
+            }
+            if (String(touchFx.loadedEffectName) === pendingEffectName) {
+                pendingEffectIndex = -1
+                pendingEffectName = ""
+                stop()
+                return
+            }
+            // JC11S expects the native entry from fxList. JP24 exposes the
+            // same list but accepts its numeric position instead. Try the
+            // native contract first, then fall back only when Engine does not
+            // confirm the requested effect.
+            if (effectSelectionAttempts === 0 && touchFx.fxList && pendingEffectIndex < touchFx.fxList.length)
                 touchFx.selectEffect(touchFx.fxList[pendingEffectIndex])
-            pendingEffectIndex = -1
+            else
+                touchFx.selectEffect(pendingEffectIndex)
+            effectSelectionAttempts++
+            if (effectSelectionAttempts >= 30) {
+                lastCommand = JSON.stringify({ error: "effect selection was not confirmed", effect: pendingEffectName })
+                pendingEffectIndex = -1
+                pendingEffectName = ""
+                stop()
+            }
         }
     }
 
