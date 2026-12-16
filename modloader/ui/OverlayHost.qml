@@ -277,6 +277,7 @@ Item {
             }
         }
         request.open("GET", "http://127.0.0.1:8098/api/v1/overlays")
+        authorized(request)
         request.send()
     }
 

@@ -38,3 +38,9 @@ Version 0.2.3 also packages the same service and UI bridge for JP24/aarch64.
 That target is deliberately development-only until its Engine 5.3/5.4 Touch FX
 interface has been confirmed on JP24 hardware; publishing it does not imply a
 hardware approval or change the verified JC11S path.
+
+Version 0.2.4 hardens the Engine-side bridge for cold starts: authenticated
+overlay discovery is supplied by Modloader r35, while the bridge remains
+timer-active when visually hidden, retains asynchronous state requests and
+serializes the native effect list into plain JSON values. The JP24 package
+remains development-only until it has been confirmed on physical hardware.

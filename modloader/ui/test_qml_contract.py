@@ -106,6 +106,27 @@ class QmlContractTests(unittest.TestCase):
         self.assertIn("planckQuickView.isMainScreen", text)
         self.assertIn("model: host.mainScreen ? host.overlays : []", text)
 
+    def test_overlay_host_authorizes_overlay_discovery(self):
+        text = Path(__file__).with_name("OverlayHost.qml").read_text(encoding="utf-8")
+        refresh = text[text.index("function refresh()") : text.index("Timer {", text.index("function refresh()"))]
+        self.assertIn('request.open("GET", "http://127.0.0.1:8098/api/v1/overlays")', refresh)
+        self.assertLess(refresh.index("authorized(request)"), refresh.index("request.send()"))
+
+    def test_remote_touch_fx_bridge_status_is_serialization_safe(self):
+        text = (Path(__file__).parents[2] / "mods" / "remote-touch-fx" / "src" / "ui" / "RemoteTouchFxBridge.qml").read_text(encoding="utf-8")
+        self.assertIn("function sendState()", text)
+        self.assertIn("bridgeError", text)
+        self.assertIn("effects.push(String(nativeEffects[index]))", text)
+        self.assertIn("onTriggered: bridge.sendState()", text)
+        self.assertNotIn("JSON.stringify(bridge.stateDocument())", text)
+        self.assertIn("property var stateRequest: null", text)
+        self.assertIn("if (stateRequest) return", text)
+        self.assertIn("bridge.stateRequest = null", text)
+        self.assertIn("return xhr", text)
+        self.assertIn("opacity: 0", text)
+        self.assertIn("enabled: false", text)
+        self.assertNotIn("visible: false", text)
+
     def test_usb_copy_device_catalog_id_receives_media_bridge(self):
         text = Path(__file__).with_name("OverlayHost.qml").read_text(encoding="utf-8")
         self.assertIn('id === "usb-copy" || id.indexOf("usb-copy-") === 0', text)

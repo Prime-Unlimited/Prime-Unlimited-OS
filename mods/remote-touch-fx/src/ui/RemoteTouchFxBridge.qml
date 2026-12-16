@@ -3,10 +3,12 @@ import Planck 1.0
 
 Item {
     id: bridge
-    visible: false
+    opacity: 0
+    enabled: false
     property var touchFx: (PlanckGUI && PlanckGUI.views) ? PlanckGUI.views.touchFxView : null
     property string lastCommand: ""
     property int pendingEffectIndex: -1
+    property var stateRequest: null
 
     function activateRemoteSurface() {
         if (!touchFx) return
@@ -22,6 +24,7 @@ Item {
                 callback(xhr.status, xhr.responseText)
         }
         xhr.send(body || "")
+        return xhr
     }
 
     function safeValue(object, name) {
@@ -40,8 +43,25 @@ Item {
             if (value !== undefined) result[key] = value
         }
         try { result.properties = Object.keys(touchFx).slice(0, 256) } catch (error) { result.inspectError = String(error) }
-        try { result.fxList = touchFx.fxList } catch (error) {}
+        try {
+            var nativeEffects = touchFx.fxList
+            var effects = []
+            for (var index = 0; nativeEffects && index < nativeEffects.length; index++)
+                effects.push(String(nativeEffects[index]))
+            result.fxList = effects
+        } catch (error) { result.fxListError = String(error) }
         return result
+    }
+
+    function sendState() {
+        if (stateRequest) return
+        try {
+            var document = bridge.stateDocument()
+            stateRequest = bridge.request("POST", "/v1/bridge/state", JSON.stringify(document), function() { bridge.stateRequest = null })
+        } catch (error) {
+            var fallback = { available: false, bridgeError: String(error), lastCommand: bridge.lastCommand }
+            stateRequest = bridge.request("POST", "/v1/bridge/state", JSON.stringify(fallback), function() { bridge.stateRequest = null })
+        }
     }
 
     function applyCommand(document) {
@@ -109,6 +129,6 @@ Item {
         repeat: true
         running: true
         triggeredOnStart: true
-        onTriggered: bridge.request("POST", "/v1/bridge/state", JSON.stringify(bridge.stateDocument()))
+        onTriggered: bridge.sendState()
     }
 }
