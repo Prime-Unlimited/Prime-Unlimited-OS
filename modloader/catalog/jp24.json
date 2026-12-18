@@ -142,8 +142,8 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "aarch64",
-      "description": "Prioritized visible waveform and slip waveform diagnostics.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/899933140",
+      "description": "Focused diagnostic of native RotateableSlipWaveform objects, visible first.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/899992490",
       "entrypoint": "scratch-trainer-probe/start.sh",
       "firmware": [
         "5.4.0"
@@ -155,14 +155,14 @@
       "name": "Scratch Trainer Probe",
       "overlay": "scratch-trainer-probe/ui/WaveformSlotProbe.qml",
       "release": {
-        "artifactSha256": "4e69feeb4a1a407c0a2fa4ca522003bd83f17b818a1375b7fc91d00cb0d509a9",
+        "artifactSha256": "80003fbb2cbf5d0d091dcddec8cfcdac9fbec785821c344364fa1c49560e79ee",
         "hardwareVerification": "not-performed"
       },
       "revision": 1,
-      "sha256": "4e69feeb4a1a407c0a2fa4ca522003bd83f17b818a1375b7fc91d00cb0d509a9",
-      "size": 1374,
+      "sha256": "80003fbb2cbf5d0d091dcddec8cfcdac9fbec785821c344364fa1c49560e79ee",
+      "size": 1411,
       "status": "development",
-      "version": "0.0.4"
+      "version": "0.0.5"
     },
     {
       "abi": "gnu",
