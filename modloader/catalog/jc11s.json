@@ -181,8 +181,8 @@
         "panel": "scratch-trainer-probe/ui/Panel.qml",
         "tile": "scratch-trainer-probe/ui/tile.png"
       },
-      "description": "Scratch Trainer control center tile and exercise panel for JC11S, Engine OS 5.4.0; layout and hardware integration pending.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/902433543",
+      "description": "JC11S development demo: Control Center exercise selection, Start/Stop, reversible middle waveform rows, BPM and demo rounds; synthetic input only, hardware mapping pending.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/902813864",
       "entrypoint": "scratch-trainer-probe/start.sh",
       "firmware": [
         "5.4.0"
@@ -192,15 +192,16 @@
         "JC11S"
       ],
       "name": "Scratch Trainer Probe",
+      "overlay": "scratch-trainer-probe/ui/WaveformSlotProbe.qml",
       "release": {
-        "artifactSha256": "8aeb35d27abced9fc14c9daa9ae498fba6cb98d5eab53d3cf9848de8f9c7a673",
+        "artifactSha256": "ccb555a1310d88fa3ebfc620d607043598184b8bcbaa4394634d456e681a4f03",
         "hardwareVerification": "not-performed"
       },
       "revision": 1,
-      "sha256": "8aeb35d27abced9fc14c9daa9ae498fba6cb98d5eab53d3cf9848de8f9c7a673",
-      "size": 9597,
+      "sha256": "ccb555a1310d88fa3ebfc620d607043598184b8bcbaa4394634d456e681a4f03",
+      "size": 15110,
       "status": "development",
-      "version": "0.0.9"
+      "version": "0.0.10"
     },
     {
       "abi": "gnueabihf",
