@@ -142,8 +142,8 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "aarch64",
-      "description": "Development-only QML waveform slot probe with visible load indicator. Select four decks manually before enabling.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/899823529",
+      "description": "Development-only visible QML tree diagnostic. Tap diagnostic panel to rescan after selecting four decks.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/899870432",
       "entrypoint": "scratch-trainer-probe/start.sh",
       "firmware": [
         "5.4.0"
@@ -155,14 +155,14 @@
       "name": "Scratch Trainer Probe",
       "overlay": "scratch-trainer-probe/ui/WaveformSlotProbe.qml",
       "release": {
-        "artifactSha256": "6ecc6c10d9f20914787c423a9773cb46189defcfdd500a165abd769e656d26a2",
+        "artifactSha256": "ca90cea79c1bd198b6cb5a47cd820989625a864bd6ef7caf6de77b887fb9c117",
         "hardwareVerification": "not-performed"
       },
       "revision": 1,
-      "sha256": "6ecc6c10d9f20914787c423a9773cb46189defcfdd500a165abd769e656d26a2",
-      "size": 1541,
+      "sha256": "ca90cea79c1bd198b6cb5a47cd820989625a864bd6ef7caf6de77b887fb9c117",
+      "size": 1168,
       "status": "development",
-      "version": "0.0.1"
+      "version": "0.0.2"
     },
     {
       "abi": "gnu",
