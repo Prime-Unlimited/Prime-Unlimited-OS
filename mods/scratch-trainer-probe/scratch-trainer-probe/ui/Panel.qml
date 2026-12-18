@@ -1,4 +1,5 @@
 import QtQuick 2.12
+import "TrainingLogic.js" as Logic
 Rectangle {
  id: panel
  color: "#101419"
@@ -9,7 +10,42 @@ Rectangle {
  property int rounds: 4
  property var exercises: ["Baby Scratch","Forward Scratch","Backward Scratch","Chirp","Transform","One-click Flare","Two-click Flare","Crab"]
  property var levels: ["Beginner","Intermediate","Advanced"]
- property string notice: "Training input and layout switching pending hardware integration"
+ property string notice: "Demo only. Select the four-waveform layout before starting. Close Control Center after Start."
+ property var controller: null
+ property bool restored: false
+ function refreshController() {
+   try { controller=Logic.findController(panel) } catch(e) { controller=null }
+   if (controller && !restored && controller.hasConfig) {
+     var c=controller.config
+     var i=exercises.indexOf(c.exercise), j=levels.indexOf(c.level)
+     if(i>=0)selected=i
+     if(j>=0)difficulty=j
+     bpm=c.bpm;rounds=c.rounds
+     restored=true
+   }
+ }
+ function toggleTraining() {
+   refreshController()
+   if(!controller) {
+     notice="Training overlay not available. Enable this mod, wait briefly, and retry."
+     return
+   }
+   if(controller.sessionActive) {
+     controller.stopDemo()
+     notice="Demo stopped. Native waveforms restored."
+     return
+   }
+   // The existing Control Center Loader destroys this panel on closeRequested.
+   // Preserve the selected values in the independent session overlay first.
+   var tab=panel.parent && panel.parent.parent ? panel.parent.parent : null
+   if (controller.beginDemo(exercises[selected],levels[difficulty],bpm,rounds,tab)) {
+     panel.closeRequested()
+   } else {
+     notice="Could not start demo. Retry after stopping the existing session."
+   }
+ }
+ Component.onCompleted: refreshController()
+ Timer { interval: 1000; repeat: true; running: panel.visible && !panel.controller; onTriggered: panel.refreshController() }
  MouseArea { anchors.fill: parent }
  Rectangle {
    x:0;y:0;width:parent.width;height:82;color:"#1b2027"
@@ -34,8 +70,14 @@ Rectangle {
      MouseArea { anchors.fill:parent;onClicked:panel.selected=index }
    }
  }
- Column {
-   x:panel.width*0.57;y:102;width:panel.width*0.40;spacing:16
+ Flickable {
+   x:panel.width*0.57;y:102;width:panel.width*0.40
+   height:Math.max(0,startButton.y-y-12)
+   contentWidth:width;contentHeight:settings.implicitHeight
+   clip:true
+   Column {
+   id:settings
+   width:parent.width;spacing:12
    Text { text:"TRAINING SETTINGS";color:"#ff5a1f";font.pixelSize:20;font.bold:true }
    Text { text:panel.exercises[panel.selected];color:"#f2f0ea";font.pixelSize:28;font.bold:true }
    Text { text:"DIFFICULTY";color:"#aeb6bf";font.pixelSize:16 }
@@ -67,6 +109,19 @@ Rectangle {
      }
    }
    Text { width:parent.width;wrapMode:Text.WordWrap;text:panel.notice;color:"#aeb6bf";font.pixelSize:16 }
+   }
+ }
+ Rectangle {
+   id:startButton
+   x:panel.width*0.57;width:panel.width*0.40;height:56
+   anchors.bottom:parent.bottom;anchors.bottomMargin:18
+   radius:6;color:"#ff5a1f"
+   Text {
+     anchors.centerIn:parent
+     text:panel.controller && panel.controller.sessionActive ? "STOP TRAINING" : "START TRAINING"
+     color:"#101419";font.pixelSize:24;font.bold:true
+   }
+   MouseArea { anchors.fill:parent;onClicked:panel.toggleTraining() }
  }
  Text { x:28;anchors.bottom:parent.bottom;anchors.bottomMargin:22;text:"PRIME UNLIMITED  /  TRAINING PREVIEW";color:"#858e98";font.pixelSize:15 }
 }

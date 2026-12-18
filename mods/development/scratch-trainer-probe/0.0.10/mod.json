@@ -1,0 +1,27 @@
+{
+  "id": "scratch-trainer-probe",
+  "name": "Scratch Trainer Probe",
+  "version": "0.0.10",
+  "revision": 1,
+  "firmware": [
+    "5.4.0"
+  ],
+  "entrypoint": "scratch-trainer-probe/start.sh",
+  "hardwareVerification": "not-performed",
+  "approval": {
+    "maintainer": "Prime Unlimited",
+    "devices": [
+      "JC11S"
+    ]
+  },
+  "targets": {
+    "jc11s": {
+      "description": "JC11S development demo: Control Center exercise selection, Start/Stop, reversible middle waveform rows, BPM and demo rounds; synthetic input only, hardware mapping pending."
+    }
+  },
+  "controlCenter": {
+    "tile": "scratch-trainer-probe/ui/tile.png",
+    "panel": "scratch-trainer-probe/ui/Panel.qml"
+  },
+  "overlay": "scratch-trainer-probe/ui/WaveformSlotProbe.qml"
+}
