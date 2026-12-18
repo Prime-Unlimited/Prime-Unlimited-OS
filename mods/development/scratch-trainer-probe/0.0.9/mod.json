@@ -1,0 +1,26 @@
+{
+  "id": "scratch-trainer-probe",
+  "name": "Scratch Trainer Probe",
+  "version": "0.0.9",
+  "revision": 1,
+  "firmware": [
+    "5.4.0"
+  ],
+  "entrypoint": "scratch-trainer-probe/start.sh",
+  "hardwareVerification": "not-performed",
+  "approval": {
+    "maintainer": "Prime Unlimited",
+    "devices": [
+      "JP24"
+    ]
+  },
+  "targets": {
+    "jp24": {
+      "description": "Scratch Trainer control center tile and full panel with exercise list and training settings; layout and hardware integration pending."
+    }
+  },
+  "controlCenter": {
+    "tile": "scratch-trainer-probe/ui/tile.png",
+    "panel": "scratch-trainer-probe/ui/Panel.qml"
+  }
+}
