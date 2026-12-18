@@ -142,8 +142,8 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "aarch64",
-      "description": "Native waveform markers with absolute geometry, name-based deck detection and bounded retries.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/900533723",
+      "description": "Scratch training target and synthetic actual curves with synchronized demo playhead in native waveform slots.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/900578087",
       "entrypoint": "scratch-trainer-probe/start.sh",
       "firmware": [
         "5.4.0"
@@ -155,14 +155,14 @@
       "name": "Scratch Trainer Probe",
       "overlay": "scratch-trainer-probe/ui/WaveformSlotProbe.qml",
       "release": {
-        "artifactSha256": "6db78501e2c069a14c5d5e70f6cf4d5dc9141054c155e23f758b731e2706c1bd",
+        "artifactSha256": "ceb2d7e3fda58e5711b96c377cf1d441177ce36c4251bf54932b662a31a2fc93",
         "hardwareVerification": "not-performed"
       },
       "revision": 1,
-      "sha256": "6db78501e2c069a14c5d5e70f6cf4d5dc9141054c155e23f758b731e2706c1bd",
-      "size": 1314,
+      "sha256": "ceb2d7e3fda58e5711b96c377cf1d441177ce36c4251bf54932b662a31a2fc93",
+      "size": 2042,
       "status": "development",
-      "version": "0.0.7"
+      "version": "0.0.8"
     },
     {
       "abi": "gnu",
