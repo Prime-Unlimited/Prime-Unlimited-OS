@@ -11,12 +11,16 @@
   "approval": {
     "maintainer": "Prime Unlimited",
     "devices": [
-      "JP24"
+      "JP24",
+      "JC11S"
     ]
   },
   "targets": {
     "jp24": {
       "description": "Scratch Trainer control center tile and full panel with exercise list and training settings; layout and hardware integration pending."
+    },
+    "jc11s": {
+      "description": "Scratch Trainer control center tile and exercise panel for JC11S, Engine OS 5.4.0; layout and hardware integration pending."
     }
   },
   "controlCenter": {
