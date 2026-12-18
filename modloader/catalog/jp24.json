@@ -142,8 +142,12 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "aarch64",
-      "description": "Scratch training target and synthetic actual curves with synchronized demo playhead in native waveform slots.",
-      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/900578087",
+      "controlCenter": {
+        "panel": "scratch-trainer-probe/ui/Panel.qml",
+        "tile": "scratch-trainer-probe/ui/tile.png"
+      },
+      "description": "Scratch Trainer control center tile and full panel with exercise list and training settings; layout and hardware integration pending.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/900652789",
       "entrypoint": "scratch-trainer-probe/start.sh",
       "firmware": [
         "5.4.0"
@@ -153,16 +157,15 @@
         "JP24"
       ],
       "name": "Scratch Trainer Probe",
-      "overlay": "scratch-trainer-probe/ui/WaveformSlotProbe.qml",
       "release": {
-        "artifactSha256": "ceb2d7e3fda58e5711b96c377cf1d441177ce36c4251bf54932b662a31a2fc93",
+        "artifactSha256": "8aeb35d27abced9fc14c9daa9ae498fba6cb98d5eab53d3cf9848de8f9c7a673",
         "hardwareVerification": "not-performed"
       },
       "revision": 1,
-      "sha256": "ceb2d7e3fda58e5711b96c377cf1d441177ce36c4251bf54932b662a31a2fc93",
-      "size": 2042,
+      "sha256": "8aeb35d27abced9fc14c9daa9ae498fba6cb98d5eab53d3cf9848de8f9c7a673",
+      "size": 9597,
       "status": "development",
-      "version": "0.0.8"
+      "version": "0.0.9"
     },
     {
       "abi": "gnu",
