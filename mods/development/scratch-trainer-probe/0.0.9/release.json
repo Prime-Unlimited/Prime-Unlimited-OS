@@ -5,6 +5,12 @@
       "name": "scratch-trainer-probe-v0.0.9-jp24.zip",
       "sha256": "8aeb35d27abced9fc14c9daa9ae498fba6cb98d5eab53d3cf9848de8f9c7a673",
       "size": 9597
+    },
+    "jc11s": {
+      "id": 902433543,
+      "name": "scratch-trainer-probe-v0.0.9-jc11s.zip",
+      "sha256": "8aeb35d27abced9fc14c9daa9ae498fba6cb98d5eab53d3cf9848de8f9c7a673",
+      "size": 9597
     }
   },
   "tag": "mod-scratch-trainer-probe-v0.0.9"

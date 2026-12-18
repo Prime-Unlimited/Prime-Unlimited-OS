@@ -177,6 +177,40 @@
         "maintainer": "Prime Unlimited"
       },
       "architecture": "armv7l",
+      "controlCenter": {
+        "panel": "scratch-trainer-probe/ui/Panel.qml",
+        "tile": "scratch-trainer-probe/ui/tile.png"
+      },
+      "description": "Scratch Trainer control center tile and exercise panel for JC11S, Engine OS 5.4.0; layout and hardware integration pending.",
+      "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/902433543",
+      "entrypoint": "scratch-trainer-probe/start.sh",
+      "firmware": [
+        "5.4.0"
+      ],
+      "id": "scratch-trainer-probe-jc11s",
+      "models": [
+        "JC11S"
+      ],
+      "name": "Scratch Trainer Probe",
+      "release": {
+        "artifactSha256": "8aeb35d27abced9fc14c9daa9ae498fba6cb98d5eab53d3cf9848de8f9c7a673",
+        "hardwareVerification": "not-performed"
+      },
+      "revision": 1,
+      "sha256": "8aeb35d27abced9fc14c9daa9ae498fba6cb98d5eab53d3cf9848de8f9c7a673",
+      "size": 9597,
+      "status": "development",
+      "version": "0.0.9"
+    },
+    {
+      "abi": "gnueabihf",
+      "approval": {
+        "devices": [
+          "JC11S"
+        ],
+        "maintainer": "Prime Unlimited"
+      },
+      "architecture": "armv7l",
       "description": "Development update for the managed splash service with a clean retry after verified package replacement.",
       "downloadUrl": "https://api.github.com/repos/Prime-Unlimited/Prime-Unlimited-OS/releases/assets/783278122",
       "entrypoint": "splash-manager/start.sh",
