@@ -8,13 +8,14 @@ Item {
  function scan() {
    var root=probe, depth=0
    while(root.parent && depth<64){root=root.parent;depth++}
-   var queue=[root], seen=0, hits=[], geometry=[], named=0, visibleHits=[], slip=[]
+   var queue=[root], seen=0, hits=[], geometry=[], named=0, visibleHits=[], slip=[], exact=[]
    while(queue.length && seen<20000){
      var o=queue.pop(); if(!o || o===probe) continue; seen++
      var n=String(o.objectName||""), t=String(o)
      if(n) named++
      if(/waveform|slipwave/i.test(n+" "+t)){
        var pt=o.mapToItem ? o.mapToItem(probe,0,0) : {x:0,y:0}
+       if(/^RotateableSlipWaveform/i.test(n)) exact.push("v="+o.visible+" "+n+" d="+o.deckIndex+" @"+Math.round(pt.x)+","+Math.round(pt.y)+" "+Math.round(o.width)+"x"+Math.round(o.height))
        if(/rotateable|slipwave/i.test(n+" "+t)) slip.push("v="+o.visible+" "+n+" "+t.split("(")[0]+" d="+o.deckIndex+" @"+Math.round(pt.x)+","+Math.round(pt.y)+" "+Math.round(o.width)+"x"+Math.round(o.height))
        if(o.visible && o.width>0 && o.height>0) visibleHits.push(n+" "+t.split("(")[0]+" d="+o.deckIndex+" @"+Math.round(pt.x)+","+Math.round(pt.y)+" "+Math.round(o.width)+"x"+Math.round(o.height))
        hits.push("v="+o.visible+" "+n+" "+t.split("(")[0]+" d="+o.deckIndex+" @"+Math.round(pt.x)+","+Math.round(pt.y)+" "+Math.round(o.width)+"x"+Math.round(o.height))
@@ -26,7 +27,7 @@ Item {
      }
      var c=o.children; if(c) for(var j=c.length-1;j>=0;j--) queue.push(c[j])
    }
-   report="SCRATCH 0.0.4 | nodes "+seen+" named "+named+" depth "+depth+" | geometry "+geometry.length+" | visible "+visibleHits.length+" | slip "+slip.length+" | hits "+hits.length+"\n"+(visibleHits.length ? visibleHits.slice(0,10).concat(slip.slice(0,4)) : slip.length ? slip.slice(0,8).concat(geometry.slice(0,6)) : geometry.slice(0,14)).join("\n")
+   report="SCRATCH 0.0.5 | nodes "+seen+" named "+named+" depth "+depth+" | geometry "+geometry.length+" | visible "+visibleHits.length+" | slip "+slip.length+" | hits "+hits.length+"\n"+exact.sort(function(a,b){return (b.indexOf("v=true")===0?1:0)-(a.indexOf("v=true")===0?1:0)}).slice(0,20).join("\n")
    console.log(report)
  }
  Rectangle {
