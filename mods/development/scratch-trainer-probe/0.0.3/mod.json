@@ -1,0 +1,23 @@
+{
+  "id": "scratch-trainer-probe",
+  "name": "Scratch Trainer Probe",
+  "version": "0.0.3",
+  "revision": 1,
+  "firmware": [
+    "5.4.0"
+  ],
+  "entrypoint": "scratch-trainer-probe/start.sh",
+  "overlay": "scratch-trainer-probe/ui/WaveformSlotProbe.qml",
+  "hardwareVerification": "not-performed",
+  "approval": {
+    "maintainer": "Prime Unlimited",
+    "devices": [
+      "JP24"
+    ]
+  },
+  "targets": {
+    "jp24": {
+      "description": "QML diagnostic including hidden waveform objects and geometry candidates."
+    }
+  }
+}

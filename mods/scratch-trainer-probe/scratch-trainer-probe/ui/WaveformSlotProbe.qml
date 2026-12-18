@@ -8,18 +8,23 @@ Item {
  function scan() {
    var root=probe, depth=0
    while(root.parent && depth<64){root=root.parent;depth++}
-   var queue=[root], seen=0, hits=[], named=0
+   var queue=[root], seen=0, hits=[], geometry=[], named=0
    while(queue.length && seen<20000){
      var o=queue.pop(); if(!o || o===probe) continue; seen++
      var n=String(o.objectName||""), t=String(o)
      if(n) named++
-     if(/waveform|slipwave/i.test(n+" "+t) && o.visible && o.width>0 && o.height>0){
-       var pt=o.mapToItem(probe,0,0)
-       hits.push(n+" "+t.split("(")[0]+" d="+o.deckIndex+" @"+Math.round(pt.x)+","+Math.round(pt.y)+" "+Math.round(o.width)+"x"+Math.round(o.height))
+     if(/waveform|slipwave/i.test(n+" "+t)){
+       var pt=o.mapToItem ? o.mapToItem(probe,0,0) : {x:0,y:0}
+       hits.push("v="+o.visible+" "+n+" "+t.split("(")[0]+" d="+o.deckIndex+" @"+Math.round(pt.x)+","+Math.round(pt.y)+" "+Math.round(o.width)+"x"+Math.round(o.height))
+     }
+     if(o.visible && o.mapToItem && o.width>probe.width*0.45 && o.height>8 && o.height<probe.height*0.4){
+       var g=o.mapToItem(probe,0,0)
+       if(g.y>probe.height*0.35 && g.y<probe.height*0.85)
+         geometry.push(n+" "+t.split("(")[0]+" @"+Math.round(g.x)+","+Math.round(g.y)+" "+Math.round(o.width)+"x"+Math.round(o.height))
      }
      var c=o.children; if(c) for(var j=c.length-1;j>=0;j--) queue.push(c[j])
    }
-   report="SCRATCH 0.0.2 | nodes "+seen+" named "+named+" depth "+depth+" | hits "+hits.length+"\n"+hits.slice(0,12).join("\n")
+   report="SCRATCH 0.0.3 | nodes "+seen+" named "+named+" depth "+depth+" | geometry "+geometry.length+" | hits "+hits.length+"\n"+(hits.length ? hits.slice(0,14) : geometry.slice(0,14)).join("\n")
    console.log(report)
  }
  Rectangle {
