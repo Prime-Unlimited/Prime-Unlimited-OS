@@ -539,6 +539,33 @@ and absence of trial files and the `/run` drop-in were verified after stop.
 The device copy of the log was removed after its SHA-256 matched the saved
 project file.
 
+A follow-up Deck 2/Deck 3 comparison used the same guarded trial and bounded
+recorder. Quiet Deck 4 calibration selected slot 4; pilot leakage was 111 ppm
+in the local stem and 155 ppm peak / 81 ppm RMS in the published ring. With
+only Deck 2 playing, 27 stable windows had median peak 306,385 ppm and median
+RMS 127,264 ppm, confirming Deck 2 appears in the outgoing local stem. The
+subsequent Deck 3 window stayed at the noise floor (median peak 160 ppm),
+but the owner could not load a track because channel 3 was still set to
+`Line In`. That window is not a valid test of internal Deck 3. The raw
+metrics are in `evidence/jp24-deck2-deck3-2026-12-13.log`. Engine and
+launcher hashes, active service and removal of trial resources were
+verified. The device copy of the log was removed after its SHA-256 matched
+the saved project file. The owner then switched channel 3 to `Engine` for
+a later internal-deck check.
+
+In that follow-up, channel 3 unexpectedly returned to `Line In` before the
+track was started. Once the owner selected `Engine` again and the loaded
+track played, the observer showed strong PCM on a non-excluded MixerChannel
+instance and the published local stem rose from its prior 150–230 ppm noise
+floor. Eleven stable windows after the owner's audible Deck 3 confirmation
+had median RMS 750,953 ppm. Every one reached a 1,000,000 ppm peak, the S32
+full-scale limit. The owner did not deliberately adjust channel Gain. This
+proves that internal Deck 3 reaches the local stem, but the apparent digital
+clipping needs investigation before network audio is enabled. The 89-line
+raw trace is `evidence/jp24-deck3-2026-12-13.log`. Engine and launcher
+hashes, active service and removal of trial resources were verified; the
+device log was removed after its SHA-256 matched the saved project file.
+
 An isolated JP24 end-to-end test on 2026-12-09 used a synthetic observer
 record in `/dev/shm/prime-link-deck-fixture`, the real guarded stem producer,
 and the read-only stem meter. The Deck 4 pilot was excluded: 50 quiet reads
