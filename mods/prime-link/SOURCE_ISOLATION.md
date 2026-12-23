@@ -566,6 +566,32 @@ raw trace is `evidence/jp24-deck3-2026-12-13.log`. Engine and launcher
 hashes, active service and removal of trial resources were verified; the
 device log was removed after its SHA-256 matched the saved project file.
 
+The observer's earlier PCM meter capped its reported peak at 1,000,000 ppm,
+so the Deck 3 trace alone cannot distinguish an exactly full-scale Engine
+sample from a sample clipped while converting the local sum to S32. The
+diagnostic meter now also reports its uncapped float peak and the number of
+samples at or above full scale in each observed block. The ARM64 build
+passes; the added fields still require a live Deck 3 comparison. The audio
+conversion and sender gate are unchanged.
+
+A short Deck 3 raw-float trial on 2026-12-23 took 50 one-block snapshots per
+second while only Deck 3 was intended to play. In 34 post-start snapshots,
+24 had nonzero Deck 3 PCM, with maximum observed raw peak 351,213 ppm and
+zero samples at or above full scale. The other three instances remained
+zero in those snapshots. The raw trace is
+`evidence/jp24-deck3-raw-2026-12-23.log`. This does not resolve the earlier
+full-scale ring peak: a single 256-frame snapshot each second can miss a
+short transient. The meter now also supports `--window`, which reads every
+available PCM callback over one second and reports each instance's uncapped
+peak and full-scale sample count. Its ARM64 build passes; the window mode
+also passed an isolated JP24 fixture: 170 complete blocks per channel were
+read, a single 1.5-times-full-scale transient in channel 3 was reported as
+1,500,000 ppm with two full-scale samples, and the other channels stayed at
+zero. The fixture and binaries were removed. The window mode still needs a
+live measurement. Engine and launcher hashes, active service,
+absence of trial files and the `/run` drop-in were verified after stop. The
+device log was removed after its hash matched the saved project file.
+
 An isolated JP24 end-to-end test on 2026-12-09 used a synthetic observer
 record in `/dev/shm/prime-link-deck-fixture`, the real guarded stem producer,
 and the read-only stem meter. The Deck 4 pilot was excluded: 50 quiet reads

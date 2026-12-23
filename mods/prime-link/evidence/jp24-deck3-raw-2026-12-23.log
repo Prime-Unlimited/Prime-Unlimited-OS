@@ -1,0 +1,251 @@
+T 1798043594
+instance=1 pcm=ready call=2267 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=2267 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=2267 frames=256 peak_ppm=81 raw_peak_ppm=81 fullscale_samples=0
+instance=4 pcm=ready call=2267 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043595
+instance=1 pcm=ready call=2440 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=2440 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=2440 frames=256 peak_ppm=67 raw_peak_ppm=67 fullscale_samples=0
+instance=4 pcm=ready call=2440 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043596
+instance=1 pcm=ready call=2613 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=2613 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=2613 frames=256 peak_ppm=64 raw_peak_ppm=64 fullscale_samples=0
+instance=4 pcm=ready call=2613 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043597
+instance=1 pcm=ready call=2786 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=2786 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=2786 frames=256 peak_ppm=94 raw_peak_ppm=94 fullscale_samples=0
+instance=4 pcm=ready call=2786 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043598
+instance=1 pcm=ready call=2959 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=2959 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=2959 frames=256 peak_ppm=70 raw_peak_ppm=70 fullscale_samples=0
+instance=4 pcm=ready call=2959 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043599
+instance=1 pcm=ready call=3133 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=3133 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=3133 frames=256 peak_ppm=61 raw_peak_ppm=61 fullscale_samples=0
+instance=4 pcm=ready call=3133 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043600
+instance=1 pcm=ready call=3306 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=3306 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=3306 frames=256 peak_ppm=87 raw_peak_ppm=87 fullscale_samples=0
+instance=4 pcm=ready call=3306 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043601
+instance=1 pcm=ready call=3480 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=3480 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=3480 frames=256 peak_ppm=72 raw_peak_ppm=72 fullscale_samples=0
+instance=4 pcm=ready call=3480 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+PHASE_DECK3 1798043602
+T 1798043602
+instance=1 pcm=ready call=3653 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=3653 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=3653 frames=256 peak_ppm=55 raw_peak_ppm=55 fullscale_samples=0
+instance=4 pcm=ready call=3653 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043603
+instance=1 pcm=ready call=3826 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=3826 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=3826 frames=256 peak_ppm=86 raw_peak_ppm=86 fullscale_samples=0
+instance=4 pcm=ready call=3826 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043604
+instance=1 pcm=ready call=4000 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=4000 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=4000 frames=256 peak_ppm=99 raw_peak_ppm=99 fullscale_samples=0
+instance=4 pcm=ready call=4000 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043605
+instance=1 pcm=ready call=4173 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=4173 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=4173 frames=256 peak_ppm=71 raw_peak_ppm=71 fullscale_samples=0
+instance=4 pcm=ready call=4173 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043606
+instance=1 pcm=ready call=4346 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=4346 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=4346 frames=256 peak_ppm=99 raw_peak_ppm=99 fullscale_samples=0
+instance=4 pcm=ready call=4346 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043607
+instance=1 pcm=ready call=4519 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=4519 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=4519 frames=256 peak_ppm=68 raw_peak_ppm=68 fullscale_samples=0
+instance=4 pcm=ready call=4519 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043608
+instance=1 pcm=ready call=4692 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=4692 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=4692 frames=256 peak_ppm=78 raw_peak_ppm=78 fullscale_samples=0
+instance=4 pcm=ready call=4692 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043609
+instance=1 pcm=ready call=4866 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=4866 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=4866 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=4866 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043610
+instance=1 pcm=ready call=5039 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=5039 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=5039 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=5039 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043611
+instance=1 pcm=ready call=5212 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=5212 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=5212 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=5212 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043613
+instance=1 pcm=ready call=5385 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=5385 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=5385 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=5385 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043614
+instance=1 pcm=ready call=5558 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=5558 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=5558 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=5558 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043615
+instance=1 pcm=ready call=5732 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=5732 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=5732 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=5732 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043616
+instance=1 pcm=ready call=5905 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=5905 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=5905 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=5905 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043617
+instance=1 pcm=ready call=6078 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=6078 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=6078 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=6078 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043618
+instance=1 pcm=ready call=6251 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=6251 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=6251 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=6251 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043619
+instance=1 pcm=ready call=6425 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=6425 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=6425 frames=256 peak_ppm=122786 raw_peak_ppm=122786 fullscale_samples=0
+instance=4 pcm=ready call=6425 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043620
+instance=1 pcm=ready call=6598 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=6598 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=6598 frames=256 peak_ppm=175383 raw_peak_ppm=175383 fullscale_samples=0
+instance=4 pcm=ready call=6598 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043621
+instance=1 pcm=ready call=6771 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=6771 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=6771 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=6771 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043622
+instance=1 pcm=ready call=6944 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=6944 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=6944 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=4 pcm=ready call=6944 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043623
+instance=1 pcm=ready call=7118 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=7118 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=7118 frames=256 peak_ppm=37715 raw_peak_ppm=37715 fullscale_samples=0
+instance=4 pcm=ready call=7118 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043624
+instance=1 pcm=ready call=7291 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=7291 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=7291 frames=256 peak_ppm=278308 raw_peak_ppm=278308 fullscale_samples=0
+instance=4 pcm=ready call=7291 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043625
+instance=1 pcm=ready call=7465 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=7465 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=7465 frames=256 peak_ppm=237348 raw_peak_ppm=237348 fullscale_samples=0
+instance=4 pcm=ready call=7465 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043626
+instance=1 pcm=ready call=7638 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=7638 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=7638 frames=256 peak_ppm=331003 raw_peak_ppm=331003 fullscale_samples=0
+instance=4 pcm=ready call=7638 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043627
+instance=1 pcm=ready call=7811 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=7811 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=7811 frames=256 peak_ppm=166359 raw_peak_ppm=166359 fullscale_samples=0
+instance=4 pcm=ready call=7811 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043628
+instance=1 pcm=ready call=7984 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=7984 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=7984 frames=256 peak_ppm=250862 raw_peak_ppm=250862 fullscale_samples=0
+instance=4 pcm=ready call=7984 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043629
+instance=1 pcm=ready call=8158 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=8158 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=8157 frames=256 peak_ppm=58743 raw_peak_ppm=58743 fullscale_samples=0
+instance=4 pcm=ready call=8158 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043630
+instance=1 pcm=ready call=8331 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=8331 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=8331 frames=256 peak_ppm=91768 raw_peak_ppm=91768 fullscale_samples=0
+instance=4 pcm=ready call=8331 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043631
+instance=1 pcm=ready call=8505 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=8505 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=8505 frames=256 peak_ppm=186003 raw_peak_ppm=186003 fullscale_samples=0
+instance=4 pcm=ready call=8505 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043632
+instance=1 pcm=ready call=8678 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=8678 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=8678 frames=256 peak_ppm=284671 raw_peak_ppm=284671 fullscale_samples=0
+instance=4 pcm=ready call=8678 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043633
+instance=1 pcm=ready call=8851 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=8851 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=8851 frames=256 peak_ppm=351213 raw_peak_ppm=351213 fullscale_samples=0
+instance=4 pcm=ready call=8851 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043634
+instance=1 pcm=ready call=9024 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=9024 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=9024 frames=256 peak_ppm=345226 raw_peak_ppm=345226 fullscale_samples=0
+instance=4 pcm=ready call=9024 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043635
+instance=1 pcm=ready call=9198 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=9198 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=9198 frames=256 peak_ppm=99882 raw_peak_ppm=99882 fullscale_samples=0
+instance=4 pcm=ready call=9198 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043636
+instance=1 pcm=ready call=9371 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=9371 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=9371 frames=256 peak_ppm=218223 raw_peak_ppm=218223 fullscale_samples=0
+instance=4 pcm=ready call=9371 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043637
+instance=1 pcm=ready call=9544 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=9544 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=9544 frames=256 peak_ppm=290861 raw_peak_ppm=290861 fullscale_samples=0
+instance=4 pcm=ready call=9544 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043638
+instance=1 pcm=ready call=9718 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=9718 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=9718 frames=256 peak_ppm=288211 raw_peak_ppm=288211 fullscale_samples=0
+instance=4 pcm=ready call=9718 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043639
+instance=1 pcm=ready call=9891 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=9891 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=9891 frames=256 peak_ppm=333021 raw_peak_ppm=333021 fullscale_samples=0
+instance=4 pcm=ready call=9891 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043640
+instance=1 pcm=ready call=10064 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=10064 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=10064 frames=256 peak_ppm=189453 raw_peak_ppm=189453 fullscale_samples=0
+instance=4 pcm=ready call=10064 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043641
+instance=1 pcm=ready call=10237 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=10237 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=10237 frames=256 peak_ppm=242222 raw_peak_ppm=242222 fullscale_samples=0
+instance=4 pcm=ready call=10237 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043642
+instance=1 pcm=ready call=10411 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=10411 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=10411 frames=256 peak_ppm=232398 raw_peak_ppm=232398 fullscale_samples=0
+instance=4 pcm=ready call=10411 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043643
+instance=1 pcm=ready call=10584 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=10584 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=10584 frames=256 peak_ppm=82853 raw_peak_ppm=82853 fullscale_samples=0
+instance=4 pcm=ready call=10584 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+T 1798043644
+instance=1 pcm=ready call=10757 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=2 pcm=ready call=10757 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
+instance=3 pcm=ready call=10757 frames=256 peak_ppm=186003 raw_peak_ppm=186003 fullscale_samples=0
+instance=4 pcm=ready call=10757 frames=256 peak_ppm=0 raw_peak_ppm=0 fullscale_samples=0
